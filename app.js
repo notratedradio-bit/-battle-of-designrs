@@ -8,7 +8,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { lock: asy
 const STYLES = ['Streetwear', 'Avant-garde', 'Vintage / Thrift', 'Luxury'];
 const TEST_STYLES = { 'Streetwear': 1, 'Avant-garde': 1, 'Vintage / Thrift': 1 };
 const MIN = 60e3;
-const FAN_GOAL = 500;
+const FAN_GOAL = 1000;
 
 const S = { routeId: 0, user: null, profile: null, designers: [], byId: {}, posts: {}, battles: [], myDesigner: null, rstyle: 'Streetwear', photos: [null, null, null, null], chatSub: null, battleSub: null, timers: [] };
 const main = document.getElementById('main');
@@ -604,7 +604,7 @@ function startPopTimer() {
       <button class="x" data-act="popclose" aria-label="Close">×</button>
       <img src="needles.jpg" alt="">
       <div class="in"><h2 style="font-size:30px">SHARE US &amp; FOLLOW US</h2>
-      <p class="body">Help us hit 500 viewers and unlock test day. Follow <b>@battleofdesignrs</b> on Instagram and share the app with a friend.</p>
+      <p class="body">Help us hit 1,000 viewers and unlock test day. Follow <b>@battleofdesignrs</b> on Instagram and share the app with a friend.</p>
       <a class="btn full" href="${IG}" target="_blank" rel="noopener" data-act="popclose" data-keep="1">Follow on Instagram</a>
       <button class="btn ghost full" data-act="popshare">Share the app</button>
       <button class="back" style="align-self:center" data-act="popclose">Not now</button></div></div></div>`);
