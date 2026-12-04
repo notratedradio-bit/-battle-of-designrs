@@ -10,20 +10,28 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #222;position:sticky;top:0;background:rgba(11,11,11,.97);z-index:5}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;isolation:isolate}
+/* Lime glow behind the app, like the poster. Fixed so it stays put while scrolling. */
+.app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 50% 0%,rgba(200,240,49,.42),transparent 75%),
+             radial-gradient(55% 40% at 0% 70%,rgba(200,240,49,.2),transparent 70%),
+             radial-gradient(55% 40% at 100% 100%,rgba(200,240,49,.24),transparent 70%);
+  animation:glow 6s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.65}to{opacity:1}}
+.card{backdrop-filter:blur(2px)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #222;position:sticky;top:0;background:rgba(11,11,11,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:5}
 .top img{width:40px;height:40px;border-radius:10px;flex:none}
 .word{font-family:Anton,Impact,sans-serif;font-size:22px;letter-spacing:1px;line-height:1}
 .word b{font-weight:400;color:var(--lime)}
 .sub{font-size:12px;color:var(--muted);font-weight:700}
 .who{margin-left:auto;font-size:12px;font-weight:800;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);white-space:nowrap;text-decoration:none}
 main{flex:1;padding:16px 16px 110px;display:flex;flex-direction:column;gap:14px}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(11,11,11,.97);border-top:1px solid #222;padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:6}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(11,11,11,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #222;padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:6}
 nav a{min-height:52px;color:var(--muted);font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-decoration:none}
 nav a::before{content:"";width:6px;height:6px;border-radius:3px;background:transparent}
 nav a.on{color:var(--lime)}nav a.on::before{background:var(--lime)}
 
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card{background:rgba(22,22,22,.88);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .card.dash{border-style:dashed}.card.hot{border-color:var(--red)}.card.lime{border-color:var(--lime)}
 .lbl{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
 .lbl.red{color:var(--red)}.lbl.lime{color:var(--lime)}
