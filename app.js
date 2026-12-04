@@ -118,7 +118,7 @@ function viewHome() {
   <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span> <span class="small">of ${FAN_GOAL} viewers</span></span><span class="small">${c.fans >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - c.fans} to go`}</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.fans / FAN_GOAL * 100)}%"></i></div>
   ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
-  const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">Designers go 1v1 live, showing 4 pieces each. Viewers vote, and the winner climbs the rankings for the title of best designer.</p><span class="btn ghost full">How it works &amp; the rules</span></a>`;
+  const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   return `${test}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
@@ -342,9 +342,16 @@ async function viewAdmin() {
 }
 
 function viewAbout() {
-  return `<a class="back" href="#/">← Home</a><h1>HOW IT WORKS</h1>
-  <p class="body">Battle of Designrs is where designers battle 1v1, live, for the title of best designer. Viewers watch, chat and vote. The winner earns points and climbs the rankings in their style.</p>
-  <div class="card dash"><p class="lbl lime">This is the test version</p><p class="body">The rules below are for our first test. After the test, Battle of Designrs opens up as a full platform: designers challenge each other, and brands, stores and event hosts run their own battles, online and live.</p></div>
+  return `<a class="back" href="#/">← Home</a><h1>WHAT IS BATTLE OF DESIGNRS?</h1>
+  <p class="body">Battle of Designrs is a platform for live fashion design battles. Designers face off 1v1 and show their work live, viewers watch, chat and vote, and the winners climb the rankings for the title of best designer in their style.</p>
+  <div class="card"><p class="lbl lime">The platform</p>
+  <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li><b>For designers:</b> challenge another designer to a face-off, build your page, earn points and grow your following.</li>
+  <li><b>For clothing brands, boutiques and stores:</b> host your own designer battles, online or as a live event, including full tournament brackets. Find new talent, bring a crowd and give your winner a prize, like a spot in your store.</li>
+  <li><b>For viewers:</b> watch live, chat, vote and follow the designers you believe in.</li></ul></div>
+  <div class="card dash"><p class="lbl lime">The test: our first example</p><p class="body">Before the platform opens, we're running a test: 6 designers, 3 battles, one day. It shows exactly how a battle on the platform works, from the coin flip to the final vote. Once it's done, the same tools open up for designers to set up their own face-offs and for brands and stores to host their own events.</p>
+  <p class="small">Test day unlocks at ${FAN_GOAL} viewers and 6 designers.</p></div>
+  <h2 style="font-size:26px;margin-top:6px">HOW THE TEST WORKS</h2>
   <div class="card"><p class="lbl lime">A battle, start to finish</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>Battles are scheduled ahead of time, so set a reminder.</li>
