@@ -67,6 +67,16 @@ async function loadProfile() {
   if (!S.user) { S.profile = null; return; }
   const { data } = await sb.from('profiles').select('*').eq('id', S.user.id).maybeSingle();
   S.profile = data;
+  let pending = null; try { pending = localStorage.getItem('bod-optin'); } catch {}
+  if (data && pending !== null) {
+    try { localStorage.removeItem('bod-optin'); } catch {}
+    if (pending === '1' && !data.wants_updates) await setUpdates(true, true);
+  }
+}
+async function setUpdates(on, quiet) {
+  const { error } = await sb.from('profiles').update({ wants_updates: on, updates_opted_at: on ? new Date().toISOString() : null }).eq('id', S.user.id);
+  if (error) { if (!quiet) toast(error.message); return; }
+  S.profile.wants_updates = on; if (!quiet) toast(on ? 'You\'ll get battle updates by email.' : 'You\'re unsubscribed from updates.');
 }
 function setWho() {
   const w = document.getElementById('who');
@@ -253,7 +263,8 @@ async function viewDesigner(handle) {
 
 async function viewMe() {
   if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Fans:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
-  <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><button class="btn full">Email me a sign-in link</button>
+  <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="optin" style="width:22px;height:22px;accent-color:var(--lime);flex:none"> Email me battle updates (test day, designers, results). Unsubscribe anytime.</label>
+  <button class="btn full">Email me a sign-in link</button>
   <p class="small" id="sent"></p></form>`;
   const { data: apps } = await sb.from('applications').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
   const app = apps?.[0];
@@ -266,6 +277,7 @@ async function viewMe() {
   <h1>${esc((S.profile?.display_name || 'You').toUpperCase())}</h1><p class="small">${esc(S.user.email)}</p>
   <form id="namef" class="say"><input id="dn" maxlength="24" value="${esc(S.profile?.display_name || '')}" aria-label="Display name"><button class="btn sm">Save name</button></form>
   <p class="small">This is the name people see in chat.</p>
+  <div class="card"><div class="between"><div><p class="bold">Battle updates by email</p><p class="small">Test day, the designers, results.</p></div><button class="btn sm ${S.profile?.wants_updates ? 'ghost' : ''}" data-act="updates" data-on="${S.profile?.wants_updates ? 1 : 0}">${S.profile?.wants_updates ? 'On ✓' : 'Turn on'}</button></div></div>
   <div class="card"><p class="lbl">Following</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Follow designers to keep up with their battles.</p>'}</div>
   ${designerBlock}
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
@@ -289,6 +301,7 @@ async function viewAdmin() {
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
   <div class="stats"><div><b>${S.counts?.fans ?? 0}</b><span>Fans signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
+  <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
     <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
@@ -345,6 +358,7 @@ function bindPage(p) {
   const si = document.getElementById('signin');
   if (si) si.onsubmit = async e => {
     e.preventDefault(); const em = document.getElementById('em').value.trim();
+    try { localStorage.setItem('bod-optin', document.getElementById('optin').checked ? '1' : '0'); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
     document.getElementById('sent').textContent = error ? error.message : 'Check your email and tap the link to sign in. You can close this tab.';
   };
@@ -415,6 +429,15 @@ document.addEventListener('click', async e => {
   if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} return; }
   if (a === 'rstyle') { S.rstyle = el.dataset.s; return route(); }
   if (a === 'signout') { await sb.auth.signOut(); return; }
+  if (a === 'updates') { await setUpdates(el.dataset.on !== '1'); return route(); }
+  if (a === 'copylist') {
+    const { data, error } = await sb.rpc('update_list'); if (error) return toast(error.message);
+    const list = (data || []).map(r => r.email).join('\n');
+    if (!list) return toast('Nobody has opted in yet.');
+    try { await navigator.clipboard.writeText(list); toast(`Copied ${data.length} emails. Paste them into your newsletter tool.`); }
+    catch { sheet(`<h2 style="font-size:24px">UPDATE LIST</h2><p class="small">Select all and copy:</p><textarea style="width:100%;min-height:200px;background:var(--tile);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px">${esc(list)}</textarea><button class="btn full" data-act="close">Done</button>`); }
+    return;
+  }
   if (!S.user && ['vote', 'follow', 'alert'].includes(a)) { toast('Sign in first.'); location.hash = '#/me'; return; }
   el.disabled = true;
   try {
