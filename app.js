@@ -31,13 +31,13 @@ function stageOf(b, now = Date.now()) {
   if (b.status === 'ended') return 'done';
   if (now < s) return 'upcoming';
   if (now < s + 1 * MIN) return 'flip';
-  if (now < s + 16 * MIN) return 'live1';
-  if (now < s + 31 * MIN) return 'live2';
+  if (now < s + (16 + (b.extra_live1 || 0)) * MIN) return 'live1';
+  if (now < new Date(b.vote_opens_at).getTime()) return 'live2';
   if (now < close) return 'voting';
   return 'done';
 }
 const order = b => b.first_slot === 1 ? [[b.designer_b, b.youtube_b], [b.designer_a, b.youtube_a]] : [[b.designer_a, b.youtube_a], [b.designer_b, b.youtube_b]];
-const stageEnd = (b, st) => { const s = new Date(b.starts_at).getTime(); return { upcoming: s, flip: s + MIN, live1: s + 16 * MIN, live2: s + 31 * MIN, voting: new Date(b.vote_closes_at).getTime() }[st]; };
+const stageEnd = (b, st) => { const s = new Date(b.starts_at).getTime(); return { upcoming: s, flip: s + MIN, live1: s + (16 + (b.extra_live1 || 0)) * MIN, live2: new Date(b.vote_opens_at).getTime(), voting: new Date(b.vote_closes_at).getTime() }[st]; };
 const tagFor = (b, st) => ({ upcoming: `<span class="tag ${b.main_event ? 'main' : ''}">${b.main_event ? 'Main event' : 'Upcoming'}</span>`, flip: '<span class="tag live">Coin flip</span>', live1: '<span class="tag live">Live</span>', live2: '<span class="tag live">Live</span>', voting: '<span class="tag vote">Voting</span>', done: '<span class="tag">Final</span>' })[st];
 const handleOf = id => S.byId[id]?.handle || '?';
 
@@ -314,11 +314,12 @@ async function viewAdmin() {
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
-    <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
+    <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${(b.extra_live1 || b.extra_live2 || b.extra_vote) ? ` · extra time: +${b.extra_live1 + b.extra_live2 + b.extra_vote} min` : ''}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
     <div class="field"><label for="ya-${b.id}">${esc(handleOf(b.designer_a))} YouTube link</label><input id="ya-${b.id}" value="${esc(b.youtube_a)}" placeholder="https://youtube.com/live/..."></div>
     <div class="field"><label for="yb-${b.id}">${esc(handleOf(b.designer_b))} YouTube link</label><input id="yb-${b.id}" value="${esc(b.youtube_b)}" placeholder="https://youtube.com/live/..."></div>
     <div class="field"><label for="st-${b.id}">Start time</label><input id="st-${b.id}" type="datetime-local" value="${local(b.starts_at)}"></div>
     <div class="wrap"><button class="btn sm" data-act="savebattle" data-id="${b.id}">Save</button><a class="btn ghost sm" href="#/battle/${b.id}">Watch</a>
+    ${['live1', 'live2', 'voting'].includes(st) ? `<button class="btn sm" data-act="plus5" data-id="${b.id}" data-st="${st}">+5 min ${st === 'voting' ? 'voting' : 'for ' + esc(handleOf((st === 'live1' ? order(b)[0] : order(b)[1])[0]))}</button>` : ''}
     ${st !== 'done' && st !== 'upcoming' ? `<button class="btn ghost sm" data-act="pause" data-id="${b.id}">${b.status === 'paused' ? 'Resume' : 'Pause'}</button><button class="btn red sm" data-act="endb" data-id="${b.id}">End battle</button>` : ''}
     ${st !== 'done' ? `<button class="btn ghost sm" data-act="noshow" data-id="${b.id}" data-d="${b.designer_a}">${esc(handleOf(b.designer_a))} no-show</button><button class="btn ghost sm" data-act="noshow" data-id="${b.id}" data-d="${b.designer_b}">${esc(handleOf(b.designer_b))} no-show</button>` : ''}
     ${st === 'upcoming' ? `<button class="btn ghost sm" data-act="delb" data-id="${b.id}">Delete</button>` : ''}</div></div>`; }).join('') || '<p class="small">No battles yet.</p>'}
@@ -502,15 +503,16 @@ document.addEventListener('click', async e => {
     } else if (a === 'decide') {
       const { error } = await sb.rpc('approve_application', { app: id, approve: el.dataset.ok === '1' }); if (error) throw error;
       toast(el.dataset.ok === '1' ? 'Approved. Their page is live.' : 'Declined.'); await loadCore(); route();
-    } else if (['savebattle', 'pause', 'endb', 'noshow', 'delb'].includes(a)) {
+    } else if (['savebattle', 'plus5', 'pause', 'endb', 'noshow', 'delb'].includes(a)) {
       const b = S.battles.find(x => x.id === id); let patch = null, q;
       if (a === 'savebattle') patch = { youtube_a: document.getElementById('ya-' + id).value.trim(), youtube_b: document.getElementById('yb-' + id).value.trim(), starts_at: new Date(document.getElementById('st-' + id).value).toISOString() };
+      if (a === 'plus5') { const col = { live1: 'extra_live1', live2: 'extra_live2', voting: 'extra_vote' }[el.dataset.st]; patch = { [col]: (b[col] || 0) + 5 }; }
       if (a === 'pause') patch = { status: b.status === 'paused' ? 'scheduled' : 'paused' };
       if (a === 'endb') { if (!confirmed(el, 'Tap again to end it')) return; patch = { status: 'ended' }; }
       if (a === 'noshow') { if (!confirmed(el, 'Tap again to confirm')) return; patch = { no_show: el.dataset.d }; }
       if (a === 'delb') { if (!confirmed(el, 'Tap again to delete')) return; q = sb.from('battles').delete().eq('id', id); }
       const { error } = await (q || sb.from('battles').update(patch).eq('id', id)); if (error) throw error;
-      toast('Saved.'); await loadCore(); route();
+      toast(a === 'plus5' ? 'Added 5 minutes. Everyone\'s clock updates now.' : 'Saved.'); await loadCore(); route();
     }
   } catch (x) { toast(x.message || 'Something went wrong.'); }
   finally { el.disabled = false; }
