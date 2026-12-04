@@ -8,7 +8,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { lock: asy
 const STYLES = ['Streetwear', 'Avant-garde', 'Vintage / Thrift', 'Luxury'];
 const TEST_STYLES = { 'Streetwear': 1, 'Avant-garde': 1, 'Vintage / Thrift': 1 };
 const MIN = 60e3;
-const FAN_GOAL = 200;
+const FAN_GOAL = 500;
 
 const S = { routeId: 0, user: null, profile: null, designers: [], byId: {}, posts: {}, battles: [], myDesigner: null, rstyle: 'Streetwear', photos: [null, null, null, null], chatSub: null, battleSub: null, timers: [] };
 const main = document.getElementById('main');
@@ -114,11 +114,12 @@ function viewHome() {
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
   ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>
-  <div class="card"><p class="lbl">Viewers</p><p class="body">Test day unlocks at <b>200 viewers</b> and 6 designers. Sign up and share the link so we get there faster.</p>
+  <div class="card"><p class="lbl">Viewers</p><p class="body">Test day unlocks at <b>${FAN_GOAL} viewers</b> and 6 designers. Sign up and share the link so we get there faster.</p>
   <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span> <span class="small">of ${FAN_GOAL} viewers</span></span><span class="small">${c.fans >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - c.fans} to go`}</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.fans / FAN_GOAL * 100)}%"></i></div>
   ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
-  return `${test}${hero}
+  const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">Designers go 1v1 live, showing 4 pieces each. Viewers vote, and the winner climbs the rankings for the title of best designer.</p><span class="btn ghost full">How it works &amp; the rules</span></a>`;
+  return `${test}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
@@ -340,6 +341,38 @@ async function viewAdmin() {
   <p class="small">Chat: open a battle and tap Remove on a message.</p>`;
 }
 
+function viewAbout() {
+  return `<a class="back" href="#/">← Home</a><h1>HOW IT WORKS</h1>
+  <p class="body">Battle of Designrs is where designers battle 1v1, live, for the title of best designer. Viewers watch, chat and vote. The winner earns points and climbs the rankings in their style.</p>
+  <div class="card"><p class="lbl lime">A battle, start to finish</p>
+  <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>Battles are scheduled ahead of time, so set a reminder.</li>
+  <li>A coin flip decides who goes first.</li>
+  <li>Each designer goes live for up to 15 minutes to show 4 pieces they made.</li>
+  <li>Viewers vote for 1 hour after both designers have shown.</li>
+  <li>The winner is revealed and points are added to the rankings.</li></ol></div>
+  <div class="card"><p class="lbl lime">Voting rules</p>
+  <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>Sign in to vote. One vote per person per battle.</li>
+  <li>Under 10 votes, it's a no contest: no win, no loss.</li>
+  <li>A tie gets 10 more minutes of voting, then a coin flip decides it.</li></ul></div>
+  <div class="card"><p class="lbl lime">Points</p><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>No-show</span><b>−2</b></div>
+  <p class="small">Each style has its own ranking: Streetwear, Avant-garde, Vintage / Thrift, and Luxury after the test. Seasons reset every 3 months, and the #1 designer in each style holds the title.</p></div>
+  <div class="card"><p class="lbl lime">Designer rules</p>
+  <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>Apply with 4 pieces you made yourself. We approve every designer.</li>
+  <li>Your pieces must be your own original work.</li>
+  <li>Show up on time with your YouTube live ready. Missing your battle costs 2 points.</li>
+  <li>You only battle designers in your own style.</li></ul></div>
+  <div class="card"><p class="lbl lime">Chat rules</p>
+  <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>No hate or harassment: no racism, threats or attacks on a designer.</li>
+  <li>No spam or links.</li>
+  <li>Hype and trash talk about the clothes are fine. Nothing about the person.</li>
+  <li>First break: removed from that battle's chat. Second: banned.</li></ul></div>
+  <a class="btn full" href="#/me">Sign up</a>`;
+}
+
 function viewPartner() {
   return `<a class="back" href="#/">← Home</a><h1>SPONSORS &amp; INVESTORS</h1>
   <p class="body">Battle of Designrs is building a home for live designer battles, where fans pick the winner. We're open to working with sponsors, brands and investors ahead of our first test day.</p>
@@ -357,7 +390,7 @@ function viewPartner() {
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null;
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -370,6 +403,7 @@ async function route() {
     else if (p === 'me') html = await viewMe();
     else if (p === 'admin') html = await viewAdmin();
     else if (p === 'partner') html = viewPartner();
+    else if (p === 'about') html = viewAbout();
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
