@@ -564,6 +564,18 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'INITIAL_SESSION' || (was === S.user?.id && ev !== 'SIGNED_IN')) return;
   setTimeout(async () => { await loadProfile(); await loadCore(); route(); }, 0);
 });
+function addGlitch() {
+  const g = document.createElement('div'); g.className = 'glitch'; g.setAttribute('aria-hidden', 'true');
+  const cols = ['#C8F031', '#C8F031', '#C8F031', '#F2F0EA', '#3df2ff', '#ff3dbb'];
+  let h = '';
+  for (let i = 0; i < 36; i++) {
+    const thin = i % 4 === 0, c = cols[i % cols.length];
+    h += `<i class="${thin ? 't' : ''}" style="top:${(Math.random() * 100).toFixed(1)}%;left:${(Math.random() * 85).toFixed(1)}%;width:${thin ? 40 + Math.random() * 55 : 6 + Math.random() * 40}%;background:${c};--d:${(2.5 + Math.random() * 5).toFixed(2)}s;--w:-${(Math.random() * 6).toFixed(2)}s"></i>`;
+  }
+  g.innerHTML = h; document.querySelector('.app').prepend(g);
+}
+addGlitch();
+
 (async () => {
   let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
   if (!seen) document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><img src="poster.jpg" alt="Battle of Designrs: coming soon. Let the best designer win."><button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`);
