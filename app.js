@@ -240,6 +240,7 @@ async function viewRankings() {
 function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
   return `<h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
+  <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>
   ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}`;
 }
 
@@ -266,7 +267,10 @@ async function viewMe() {
   if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Fans:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
   <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="optin" style="width:22px;height:22px;accent-color:var(--lime);flex:none"> Email me battle updates (test day, designers, results). Unsubscribe anytime.</label>
   <button class="btn full">Email me a sign-in link</button>
-  <p class="small" id="sent"></p></form>`;
+  <p class="small" id="sent"></p></form>
+  <form id="codef" class="card" style="display:none"><p class="body">Using the app from your home screen? Type the 6-digit code from the email here instead of tapping the link.</p>
+  <div class="field"><label for="code">Code from the email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>
+  <button class="btn full">Sign in with code</button><p class="err" id="code-err"></p></form>`;
   const { data: apps } = await sb.from('applications').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
   const app = apps?.[0];
   const { data: fl } = await sb.from('follows').select('designer_id');
@@ -379,7 +383,15 @@ function bindPage(p) {
     e.preventDefault(); const em = document.getElementById('em').value.trim();
     try { localStorage.setItem('bod-optin', document.getElementById('optin').checked ? '1' : '0'); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
-    document.getElementById('sent').textContent = error ? error.message : 'Check your email and tap the link to sign in. You can close this tab.';
+    document.getElementById('sent').textContent = error ? error.message : 'Check your email (and spam). Tap the link, or type the code below.';
+    if (!error) { S.pendingEmail = em; document.getElementById('codef').style.display = 'flex'; }
+  };
+  const cf = document.getElementById('codef');
+  if (cf) cf.onsubmit = async e => {
+    e.preventDefault(); const token = document.getElementById('code').value.replace(/\s/g, '');
+    const email = S.pendingEmail || document.getElementById('em').value.trim();
+    const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+    if (error) document.getElementById('code-err').textContent = 'That code didn\'t work. Check it, or request a new email.';
   };
   const pf = document.getElementById('pf');
   if (pf) pf.onsubmit = async e => {
