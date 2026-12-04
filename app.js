@@ -130,7 +130,7 @@ function viewHome() {
 
 function viewBattles() {
   const up = S.battles.filter(b => stageOf(b) !== 'done'), done = S.battles.filter(b => stageOf(b) === 'done').reverse();
-  return `<h1>BATTLES</h1><p class="small">Each designer gets up to 15 minutes live, then fans vote for 1 hour.</p>
+  return `<h1>BATTLES</h1><p class="small">Each designer gets up to 15 minutes live. Voting stays open for 1 hour after, so people who missed it can still vote.</p>
   ${up.map(schedRow).join('') || '<p class="small">Nothing scheduled.</p>'}
   ${done.length ? `<p class="lbl">Finished</p>${done.map(schedRow).join('')}` : ''}`;
 }
@@ -280,7 +280,7 @@ async function viewMe() {
   const { data: fl } = await sb.from('follows').select('designer_id');
   let designerBlock = '';
   if (S.myDesigner) designerBlock = `<div class="card lime"><p class="lbl lime">You're an approved designer</p><a class="btn full" href="#/d/${encodeURIComponent(S.myDesigner.handle)}">View my page</a></div>`;
-  else if (app && app.status === 'pending') designerBlock = `<div class="card"><p class="lbl">Submission sent</p><p class="body">We review every submission to make sure you fit a style. Check back here for the result.</p></div>`;
+  else if (app && app.status === 'pending') designerBlock = `<div class="card"><p class="lbl">Submission sent</p><p class="body">We review every application and will get back to you if you made it. Check back here for the result.</p></div>`;
   else designerBlock = `${app?.status === 'declined' ? '<div class="card"><p class="lbl">Not this time</p><p class="body">Your last submission wasn\'t approved. You can apply again with new pieces.</p></div>' : ''}${applyForm()}`;
   return `${isAdmin() ? '<a class="btn full" href="#/admin">Open admin panel</a>' : ''}
   <h1>${esc((S.profile?.display_name || 'You').toUpperCase())}</h1><p class="small">${esc(S.user.email)}</p>
@@ -293,7 +293,7 @@ async function viewMe() {
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
 }
 function applyForm() {
-  return `<h1 style="font-size:26px">APPLY AS A DESIGNER</h1><p class="body">We're picking 6 designers for the test. Send 4 pieces you've made. We review every submission.</p>
+  return `<h1 style="font-size:26px">APPLY AS A DESIGNER</h1><p class="body">We're picking 6 designers for the test. Send 4 pieces you've made. We review every application and will get back to you if you made it.</p>
   <form id="af" style="display:flex;flex-direction:column;gap:14px">
   <div class="field"><span class="l">4 pieces</span><div class="slots">${S.photos.map((p, i) => `<label class="slot" for="ph${i}">${p ? `<img src="${esc(p.preview)}" alt="">` : '+'}</label><input type="file" accept="image/*" id="ph${i}" data-i="${i}" hidden>`).join('')}</div></div>
   <div class="field"><label for="a-name">Designer or brand name</label><input id="a-name" required maxlength="40"></div>
@@ -350,7 +350,7 @@ function viewAbout() {
   <li>Battles are scheduled ahead of time, so set a reminder.</li>
   <li>A coin flip decides who goes first.</li>
   <li>Each designer goes live for up to 15 minutes to show 4 pieces they made.</li>
-  <li>Viewers vote for 1 hour after both designers have shown.</li>
+  <li>Voting stays open for 1 hour after the battle, so people who missed it live can still vote.</li>
   <li>The winner is revealed and points are added to the rankings.</li></ol></div>
   <div class="card"><p class="lbl lime">Voting rules</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
@@ -361,7 +361,7 @@ function viewAbout() {
   <p class="small">Each style has its own ranking: Streetwear, Avant-garde, Vintage / Thrift, and Luxury after the test. Seasons reset every 3 months, and the #1 designer in each style holds the title.</p></div>
   <div class="card"><p class="lbl lime">Designer rules</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
-  <li>Apply with 4 pieces you made yourself. We approve every designer.</li>
+  <li>Apply with 4 pieces you made yourself. We review every application and will get back to you if you made it.</li>
   <li>Your pieces must be your own original work.</li>
   <li>Show up on time with your YouTube live ready. Missing your battle costs 2 points.</li>
   <li>You only battle designers in your own style.</li></ul></div>
