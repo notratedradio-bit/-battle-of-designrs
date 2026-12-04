@@ -139,3 +139,7 @@ nav a.on{color:var(--lime)}
 .pop img{display:block;width:100%;height:180px;object-fit:cover}
 .pop .in{padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
 .pop .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:20px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:22px;line-height:40px}
+.testzone{position:relative;display:flex;flex-direction:column;gap:14px}
+.testmark{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden;z-index:5}
+.testmark span{font-family:Anton,Impact,sans-serif;font-size:110px;letter-spacing:12px;color:rgba(255,77,46,.16);transform:rotate(-28deg);white-space:nowrap}
+.tlime{color:var(--lime)}
