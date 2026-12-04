@@ -2,13 +2,14 @@
 // Supabase project: Battle of Designrs. The key below is the public (anon) key; data is protected by row-level security.
 const SUPABASE_URL = 'https://vajqkvrwokvogdavghyq.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZhanFrdnJ3b2t2b2dkYXZnaHlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDI5NTcsImV4cCI6MjExMTkxODk1N30.WxJU2Ze2G0d7uA_vj_ug6pk6ScniljGeUecWtUgKX3U';
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// No cross-tab lock: an old, stuck tab of the app can otherwise block every new one.
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { lock: async (_name, _timeout, fn) => await fn() } });
 
 const STYLES = ['Streetwear', 'Avant-garde', 'Vintage / Thrift', 'Luxury'];
 const TEST_STYLES = { 'Streetwear': 1, 'Avant-garde': 1, 'Vintage / Thrift': 1 };
 const MIN = 60e3;
 
-const S = { user: null, profile: null, designers: [], byId: {}, posts: {}, battles: [], myDesigner: null, rstyle: 'Streetwear', photos: [null, null, null, null], chatSub: null, battleSub: null, timers: [] };
+const S = { routeId: 0, user: null, profile: null, designers: [], byId: {}, posts: {}, battles: [], myDesigner: null, rstyle: 'Streetwear', photos: [null, null, null, null], chatSub: null, battleSub: null, timers: [] };
 const main = document.getElementById('main');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -355,7 +356,8 @@ async function route() {
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
   const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
-  let html;
+  let html; const myTurn = ++S.routeId;
+  const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
   try {
     if (p === 'battle') html = await viewBattle(arg);
     else if (p === 'battles') html = viewBattles();
@@ -367,6 +369,7 @@ async function route() {
     else if (p === 'partner') html = viewPartner();
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
+  clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = html; setWho();
   bindPage(p, arg);
   S.timers.push(setInterval(tick, 1000));
