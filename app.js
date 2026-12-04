@@ -352,6 +352,7 @@ function viewAbout() {
   <div class="card dash"><p class="lbl lime">The test: our first example</p><p class="body">Before the platform opens, we're running a test: 6 designers, 3 battles, one day. It shows exactly how a battle on the platform works, from the coin flip to the final vote. Once it's done, the same tools open up for designers to set up their own face-offs and for brands and stores to host their own events.</p>
   <p class="small">Test day unlocks at ${FAN_GOAL} viewers and 6 designers.</p></div>
   <h2 style="font-size:26px;margin-top:6px">HOW THE TEST WORKS</h2>
+  <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Rules are subject to change as we work out the testing phase. We'll post any updates here.</p>
   <div class="card"><p class="lbl lime">A battle, start to finish</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>Battles are scheduled ahead of time, so set a reminder.</li>
