@@ -364,7 +364,7 @@ function viewAbout() {
   <li>Apply with 4 pieces you made yourself. We review every application and will get back to you if you made it.</li>
   <li>Your pieces must be your own original work.</li>
   <li>Show up on time with your YouTube live ready. Missing your battle costs 2 points.</li>
-  <li>You only battle designers in your own style.</li></ul></div>
+  <li>Pick the style you design in when you apply, so we can match you with an opponent in the same style. For example, a Streetwear designer battles another Streetwear designer, and a Vintage / Thrift designer battles another Vintage / Thrift designer.</li></ul></div>
   <div class="card"><p class="lbl lime">Chat rules</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>No hate or harassment: no racism, threats or attacks on a designer.</li>
