@@ -8,6 +8,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { lock: asy
 const STYLES = ['Streetwear', 'Avant-garde', 'Vintage / Thrift', 'Luxury'];
 const TEST_STYLES = { 'Streetwear': 1, 'Avant-garde': 1, 'Vintage / Thrift': 1 };
 const MIN = 60e3;
+const FAN_GOAL = 200;
 
 const S = { routeId: 0, user: null, profile: null, designers: [], byId: {}, posts: {}, battles: [], myDesigner: null, rstyle: 'Streetwear', photos: [null, null, null, null], chatSub: null, battleSub: null, timers: [] };
 const main = document.getElementById('main');
@@ -113,8 +114,9 @@ function viewHome() {
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
   ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>
-  <div class="card"><p class="lbl">Fans</p><p class="body">Sign up now so you're ready to watch and vote on battle day.</p>
-  <div class="between"><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span><span class="small">fans signed up</span></div>
+  <div class="card"><p class="lbl">Fans</p><p class="body">Test day unlocks at <b>200 fans</b> and 6 designers. Sign up and share the link so we get there faster.</p>
+  <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span> <span class="small">of ${FAN_GOAL} fans</span></span><span class="small">${c.fans >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - c.fans} to go`}</span></div>
+  <div class="bar"><i class="w" style="width:${Math.min(100, c.fans / FAN_GOAL * 100)}%"></i></div>
   ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a fan</a>'}</div>`;
   return `${test}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
@@ -308,7 +310,7 @@ async function viewAdmin() {
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
-  <div class="stats"><div><b>${S.counts?.fans ?? 0}</b><span>Fans signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
+  <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Fans signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
