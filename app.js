@@ -516,7 +516,14 @@ document.addEventListener('click', async e => {
   const a = el.dataset.act, id = el.dataset.id;
   if (a === 'rules') return sheet(`<h2 style="font-size:26px">CHAT RULES</h2><div class="body">No hate or harassment: no racism, threats or attacks on a designer.<br>No spam or links.<br>Hype and trash talk about the clothes are fine. Nothing about the person.</div><p class="small">First break: removed from that battle's chat. Second: banned.</p><button class="btn full" data-act="close">Got it</button>`);
   if (a === 'close') { if (el.dataset.overlay && e.target !== el) return; return sheet(''); }
-  if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} return; }
+  if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} startPopTimer(); return; }
+  if (a === 'popclose') { if (el.dataset.overlay && e.target !== el) return; document.querySelector('.pop')?.remove(); return; }
+  if (a === 'popshare') {
+    const data = { title: 'Battle of Designrs', text: 'Designers battle 1v1 live and viewers pick the winner. Sign up so we can unlock test day:', url: APP_URL };
+    try { if (navigator.share) { await navigator.share(data); document.querySelector('.pop')?.remove(); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it anywhere to share.'); } catch { toast(APP_URL); }
+    return;
+  }
   if (a === 'rstyle') { S.rstyle = el.dataset.s; if (el.dataset.go && location.hash !== '#/rankings') { location.hash = '#/rankings'; return; } return route(); }
   if (a === 'signout') { await sb.auth.signOut(); return; }
   if (a === 'updates') { await setUpdates(el.dataset.on !== '1'); return route(); }
@@ -584,8 +591,29 @@ function addGlitch() {
 }
 addGlitch();
 
+// Share / follow pop-up: shows after 6 seconds in the app, at most once a day per phone
+const IG = 'https://www.instagram.com/battleofdesignrs';
+const APP_URL = 'https://notratedradio-bit.github.io/-battle-of-designrs/';
+function startPopTimer() {
+  let last = 0; try { last = +localStorage.getItem('bod-pop') || 0; } catch {}
+  if (Date.now() - last < 24 * 3600e3) return;
+  setTimeout(() => {
+    if (document.getElementById('splash') || document.querySelector('.pop')) return;
+    try { localStorage.setItem('bod-pop', String(Date.now())); } catch {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="pop" data-act="popclose" data-overlay="1" role="dialog" aria-modal="true" aria-label="Share and follow us"><div class="box">
+      <button class="x" data-act="popclose" aria-label="Close">×</button>
+      <img src="needles.jpg" alt="">
+      <div class="in"><h2 style="font-size:30px">SHARE US &amp; FOLLOW US</h2>
+      <p class="body">Help us hit 500 viewers and unlock test day. Follow <b>@battleofdesignrs</b> on Instagram and share the app with a friend.</p>
+      <a class="btn full" href="${IG}" target="_blank" rel="noopener" data-act="popclose" data-keep="1">Follow on Instagram</a>
+      <button class="btn ghost full" data-act="popshare">Share the app</button>
+      <button class="back" style="align-self:center" data-act="popclose">Not now</button></div></div></div>`);
+  }, 6000);
+}
+
 (async () => {
   let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
+  if (seen) startPopTimer();
   if (!seen) document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><img src="poster.jpg" alt="Battle of Designrs: coming soon. Let the best designer win."><button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`);
   const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
   await loadProfile(); await loadCore(); route();
