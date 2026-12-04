@@ -515,10 +515,12 @@ function sheet(html) { document.getElementById('sheet').innerHTML = html ? `<div
 
 // ---------- boot ----------
 window.addEventListener('hashchange', route);
-sb.auth.onAuthStateChange(async (ev, session) => {
+// Never await Supabase calls inside this callback: supabase-js holds a lock while it runs,
+// and waiting on another call from here freezes every request. Hand the work off instead.
+sb.auth.onAuthStateChange((ev, session) => {
   const was = S.user?.id; S.user = session?.user || null;
-  if (was === S.user?.id && ev !== 'SIGNED_IN') return;
-  await loadProfile(); await loadCore(); route();
+  if (ev === 'INITIAL_SESSION' || (was === S.user?.id && ev !== 'SIGNED_IN')) return;
+  setTimeout(async () => { await loadProfile(); await loadCore(); route(); }, 0);
 });
 (async () => {
   let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
