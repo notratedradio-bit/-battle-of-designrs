@@ -416,7 +416,7 @@ async function route() {
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
-  main.innerHTML = html; setWho();
+  main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad can be here<small>Tap to get in touch</small></a>') + html; setWho();
   bindPage(p, arg);
   S.timers.push(setInterval(tick, 1000));
   if (p === 'battle' && arg) {
