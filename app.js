@@ -114,10 +114,10 @@ function viewHome() {
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
   ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>
-  <div class="card"><p class="lbl">Fans</p><p class="body">Test day unlocks at <b>200 fans</b> and 6 designers. Sign up and share the link so we get there faster.</p>
-  <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span> <span class="small">of ${FAN_GOAL} fans</span></span><span class="small">${c.fans >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - c.fans} to go`}</span></div>
+  <div class="card"><p class="lbl">Viewers</p><p class="body">Test day unlocks at <b>200 viewers</b> and 6 designers. Sign up and share the link so we get there faster.</p>
+  <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span> <span class="small">of ${FAN_GOAL} viewers</span></span><span class="small">${c.fans >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - c.fans} to go`}</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.fans / FAN_GOAL * 100)}%"></i></div>
-  ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a fan</a>'}</div>`;
+  ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
   return `${test}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
@@ -267,7 +267,7 @@ async function viewDesigner(handle) {
 }
 
 async function viewMe() {
-  if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Fans:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
+  if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Viewers:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
   <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="optin" style="width:22px;height:22px;accent-color:var(--lime);flex:none"> Email me battle updates (test day, designers, results). Unsubscribe anytime.</label>
   <button class="btn full">Email me a sign-in link</button>
   <p class="small" id="sent"></p></form>
@@ -310,7 +310,7 @@ async function viewAdmin() {
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
-  <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Fans signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
+  <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Viewers signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
