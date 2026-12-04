@@ -245,6 +245,7 @@ async function viewRankings() {
 function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
   return `<h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
+  <a class="card lime" href="#/challenge" style="text-decoration:none"><p class="lbl lime">Designers: 1v1 challenges</p><p class="body">After the test, challenge any designer in your style to a 1v1 battle. See how it works.</p><span class="btn ghost full">Challenge a designer</span></a>
   <a class="card lime" href="#/host" style="text-decoration:none"><p class="lbl lime">Brands, boutiques &amp; stores</p><p class="body">Host your own designer battles and tournaments. See how it works.</p><span class="btn ghost full">Host a battle</span></a>
   <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>
   ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}`;
@@ -448,11 +449,72 @@ function viewHost(step) {
   return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
+function viewChallenge(step) {
+  const f = (l, ph) => `<div class="field"><label>${l}</label><input placeholder="${ph}"></div>`;
+  const pills = (a, on) => `<div class="wrap">${a.map(x => `<button type="button" class="pill" aria-pressed="${x === on}" onclick="this.parentNode.querySelectorAll('.pill').forEach(b=>b.setAttribute('aria-pressed',b===this))">${x}</button>`).join('')}</div>`;
+  const back = (h, t) => `<a class="back" href="#/challenge${h}">← ${t}</a>`;
+  const pieces = (lbl) => `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[1, 2, 3, 4].map(n => `<div class="slot" style="font-size:12px">${lbl} ${n}</div>`).join('')}</div>`;
+  const na = (t) => `<button class="btn full" disabled>${t} · Not yet available</button>`;
+  let b;
+  if (step === 'new') b = `${back('', 'How it works')}<h1>NEW CHALLENGE</h1>
+  <div class="field"><span class="l">Your style</span>${pills(['Streetwear', 'Avant-garde', 'Vintage / Thrift'], 'Streetwear')}</div>
+  <div class="field"><span class="l">Who do you want to battle?</span>${pills(['Pick a designer', 'Random match'], 'Pick a designer')}</div>
+  ${f('Designer', '@their_handle')}
+  <p class="small" style="margin:0">Random match pairs you with a designer in the same style.</p>
+  ${f('Battle date', 'Sat, Jan 17')}${f('Start time', '7:00 PM')}
+  <p class="small" style="margin:0">Battles must be set at least 48 hours ahead so fans can plan to watch.</p>
+  <div class="field"><span class="l">Your 4 pieces</span>${pieces('Piece')}<p class="small" style="margin:0">Pieces you already made. You show these live on battle day.</p></div>
+  ${f('Message (optional)', "Let's see what you got")}
+  ${na('Send challenge')}<a class="btn ghost full" href="#/challenge/incoming">Preview: what your opponent sees →</a>`;
+  else if (step === 'incoming') b = `${back('/new', 'New challenge')}<p class="lbl lime">Challenge received</p><h1>@DESIGNER_ONE WANTS TO BATTLE</h1>
+  <div class="card"><div class="between"><span class="small">Style</span><b>Streetwear</b></div><div class="between"><span class="small">When</span><b>Sat, Jan 17 · 7:00 PM</b></div><div class="between"><span class="small">Message</span><b>"Let's see what you got"</b></div></div>
+  <div class="card dash"><div class="between"><b>Respond within</b><b class="tlime">23:41:08</b></div><p class="small" style="margin:0">No answer in 24 hours and the challenge expires. No points lost.</p></div>
+  <div class="field"><span class="l">If you accept, pick your 4 pieces</span>${pieces('Piece')}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" disabled>Accept</button><button class="btn ghost" disabled>Decline</button></div>
+  <p class="small" style="text-align:center;margin:0">Not yet available</p>
+  <a class="btn ghost full" href="#/challenge/set">Preview: once it's accepted →</a>`;
+  else if (step === 'set') b = `${back('/incoming', 'Challenge')}<p class="lbl lime">Battle locked in</p>
+  <div class="card lime" style="align-items:center;text-align:center"><div class="between" style="width:100%"><b style="font-size:17px">@designer_one</b><span class="big tlime" style="font-size:30px">VS</span><b style="font-size:17px">@you</b></div>
+  <p class="small" style="margin:0">Streetwear · Sat, Jan 17 · 7:00 PM</p><p class="big" style="font-size:34px">12:06:41:08</p><p class="small" style="margin:0">days · hours · minutes · seconds</p></div>
+  <div class="card"><p class="lbl lime">Before battle day</p>
+  <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>Add your YouTube live link to the battle (at least 1 hour before).</li>
+  <li>Your 4 pieces are locked in. You can't swap them after accepting.</li>
+  <li>Your followers get a reminder 24 hours and 15 minutes before.</li>
+  <li>Be ready on time. A no-show costs 2 points.</li></ol></div>
+  <div class="card"><p class="lbl lime">On battle day</p>
+  <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>The app flips a coin to decide who goes first.</li>
+  <li>Each designer gets up to 15 minutes live to show their 4 pieces.</li>
+  <li>Fans vote for 1 hour after, one vote per person.</li>
+  <li>Win +3, loss +1. Under 10 votes is a no contest.</li></ol></div>
+  ${na('Add YouTube link')}`;
+  else b = `<a class="back" href="#/designers">← Designers</a><h1>CHALLENGE A DESIGNER</h1>
+  <p class="body">After the test, approved designers can challenge each other to a 1v1 battle any time. Here's how it will work.</p>
+  <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Challenges open after the testing phase. Rules may change as we test.</p>
+  <div class="card"><p class="lbl lime">The protocol</p>
+  <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li><b>Pick your style.</b> You battle designers in the same style.</li>
+  <li><b>Pick your opponent.</b> Challenge a designer by name, or get a random match.</li>
+  <li><b>Set the date.</b> At least 48 hours ahead, so fans can plan to watch.</li>
+  <li><b>Choose your 4 pieces.</b> Pieces you already made.</li>
+  <li><b>They accept or decline</b> within 24 hours. No answer and it expires, no points lost.</li>
+  <li><b>Battle day.</b> Coin flip, 15 minutes each live, 1 hour of voting, points to the rankings.</li></ol></div>
+  <div class="card"><p class="lbl lime">The fine print</p>
+  <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>Free for approved designers.</li>
+  <li>You can battle the same designer once a month.</li>
+  <li>Beat a higher-ranked designer for an upset bonus.</li>
+  <li>Declining a challenge never costs points.</li></ul></div>
+  <a class="btn full" href="#/challenge/new">Start a challenge</a>`;
+  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+}
+
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null;
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -467,6 +529,7 @@ async function route() {
     else if (p === 'partner') html = viewPartner();
     else if (p === 'about') html = viewAbout();
     else if (p === 'host') html = viewHost(arg);
+    else if (p === 'challenge') html = viewChallenge(arg);
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
