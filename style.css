@@ -13,9 +13,9 @@ button{cursor:pointer}
 .app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;isolation:isolate}
 /* Lime glow behind the app, like the poster. Fixed so it stays put while scrolling. */
 .app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(60% 40% at 50% 0%,rgba(200,240,49,.42),transparent 75%),
-             radial-gradient(55% 40% at 0% 70%,rgba(200,240,49,.2),transparent 70%),
-             radial-gradient(55% 40% at 100% 100%,rgba(200,240,49,.24),transparent 70%);
+  background:radial-gradient(60% 40% at 50% 0%,rgba(200,240,49,.55),transparent 78%),
+             radial-gradient(70% 45% at 0% 65%,rgba(200,240,49,.3),transparent 70%),
+             radial-gradient(70% 45% at 100% 100%,rgba(200,240,49,.34),transparent 70%);
   animation:glow 6s ease-in-out infinite alternate}
 @keyframes glow{from{opacity:.65}to{opacity:1}}
 .card{backdrop-filter:blur(2px)}
@@ -31,7 +31,7 @@ nav a{min-height:52px;color:var(--muted);font-size:11px;font-weight:800;display:
 nav a::before{content:"";width:6px;height:6px;border-radius:3px;background:transparent}
 nav a.on{color:var(--lime)}nav a.on::before{background:var(--lime)}
 
-.card{background:rgba(22,22,22,.88);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card{background:rgba(22,22,22,.8);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .card.dash{border-style:dashed}.card.hot{border-color:var(--red)}.card.lime{border-color:var(--lime)}
 .lbl{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
 .lbl.red{color:var(--red)}.lbl.lime{color:var(--lime)}
