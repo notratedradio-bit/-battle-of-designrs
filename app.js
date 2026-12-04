@@ -120,7 +120,8 @@ function viewHome() {
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
   <div class="styles">${STYLES.map(s => `<div class="st ${TEST_STYLES[s] ? 'on' : ''}"><div class="bold">${s}</div><div class="small">${TEST_STYLES[s] ? 'In the test' : 'After the test'}</div></div>`).join('')}</div>
-  <p class="small">Challenges between designers open after the test.</p>`;
+  <p class="small">Challenges between designers open after the test.</p>
+  <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>`;
 }
 
 function viewBattles() {
@@ -280,6 +281,7 @@ async function viewMe() {
   <div class="card"><div class="between"><div><p class="bold">Battle updates by email</p><p class="small">Test day, the designers, results.</p></div><button class="btn sm ${S.profile?.wants_updates ? 'ghost' : ''}" data-act="updates" data-on="${S.profile?.wants_updates ? 1 : 0}">${S.profile?.wants_updates ? 'On ✓' : 'Turn on'}</button></div></div>
   <div class="card"><p class="lbl">Following</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Follow designers to keep up with their battles.</p>'}</div>
   ${designerBlock}
+  <a class="btn ghost full" href="#/partner">Sponsors &amp; investors: get in touch</a>
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
 }
 function applyForm() {
@@ -297,6 +299,7 @@ function applyForm() {
 async function viewAdmin() {
   if (!isAdmin()) return '<p class="body">Admins only.</p>';
   const { data: apps } = await sb.from('applications').select('*').eq('status', 'pending').order('created_at');
+  const { data: inq } = await sb.from('inquiries').select('*').order('created_at', { ascending: false }).limit(50);
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
@@ -319,6 +322,8 @@ async function viewAdmin() {
   <div class="field"><label for="nb-t">Start time (your time zone)</label><input id="nb-t" type="datetime-local" required></div>
   <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nb-main" style="width:20px;height:20px;accent-color:var(--lime)"> Main event</label>
   <button class="btn full">Create battle</button><p class="small">The coin flip is decided when the battle is created and revealed when it starts.</p>`}</form>
+  <p class="lbl">Sponsor &amp; investor messages · ${(inq || []).length}</p>
+  ${(inq || []).map(q => `<div class="card"><div class="between"><span class="bold">${esc(q.name)}${q.company ? ' · ' + esc(q.company) : ''}</span><span class="tag main">${esc(q.kind)}</span></div><p class="small">${esc(day(q.created_at))} · <a href="mailto:${encodeURIComponent(q.email)}">${esc(q.email)}</a></p><p class="body" style="white-space:pre-wrap">${esc(q.message)}</p></div>`).join('') || '<p class="small">No messages yet.</p>'}
   <p class="lbl">Submissions · ${(apps || []).length} waiting</p>
   ${(apps || []).map(a => `<div class="card"><div class="between"><div><div class="bold">${esc(a.name)}</div><div class="small">${esc(a.handle)} · ${esc(a.city)}</div></div><span class="tag main">${esc(a.style)}</span></div>
     <div class="slots">${a.photos.map(p => `<a class="pc" style="aspect-ratio:1" href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt=""></a>`).join('')}</div>
@@ -327,11 +332,24 @@ async function viewAdmin() {
   <p class="small">Chat: open a battle and tap Remove on a message.</p>`;
 }
 
+function viewPartner() {
+  return `<a class="back" href="#/">← Home</a><h1>SPONSORS &amp; INVESTORS</h1>
+  <p class="body">Battle of Designrs is building a home for live designer battles, where fans pick the winner. We're open to working with sponsors, brands and investors ahead of our first test day.</p>
+  <form id="pf" class="card" style="display:flex;flex-direction:column;gap:14px">
+  <div class="field"><label for="p-kind">I'm interested as a</label><select id="p-kind"><option>Sponsor</option><option>Investor</option><option>Brand or store</option><option>Other</option></select></div>
+  <div class="field"><label for="p-name">Your name</label><input id="p-name" required maxlength="80" autocomplete="name"></div>
+  <div class="field"><label for="p-email">Email</label><input id="p-email" type="email" required maxlength="120" autocomplete="email"></div>
+  <div class="field"><label for="p-co">Company (optional)</label><input id="p-co" maxlength="120" autocomplete="organization"></div>
+  <div class="field"><label for="p-msg">Message</label><textarea id="p-msg" required maxlength="2000" rows="5" style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;color:var(--ink);font:inherit"></textarea></div>
+  <button class="btn full" id="pf-btn">Send</button><p class="small" id="pf-msg"></p></form>
+  <p class="small">Or email us directly: <a href="mailto:battleofdesignrs@gmail.com">battleofdesignrs@gmail.com</a></p>`;
+}
+
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null;
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html;
   try {
@@ -342,6 +360,7 @@ async function route() {
     else if (p === 'd') html = await viewDesigner(decodeURIComponent(arg || ''));
     else if (p === 'me') html = await viewMe();
     else if (p === 'admin') html = await viewAdmin();
+    else if (p === 'partner') html = viewPartner();
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   main.innerHTML = html; setWho();
@@ -361,6 +380,15 @@ function bindPage(p) {
     try { localStorage.setItem('bod-optin', document.getElementById('optin').checked ? '1' : '0'); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
     document.getElementById('sent').textContent = error ? error.message : 'Check your email and tap the link to sign in. You can close this tab.';
+  };
+  const pf = document.getElementById('pf');
+  if (pf) pf.onsubmit = async e => {
+    e.preventDefault(); const v = id => document.getElementById(id).value.trim(), btn = document.getElementById('pf-btn'), m = document.getElementById('pf-msg');
+    btn.disabled = true;
+    const { error } = await sb.from('inquiries').insert({ kind: v('p-kind'), name: v('p-name'), email: v('p-email'), company: v('p-co'), message: v('p-msg') });
+    btn.disabled = false;
+    if (error) { m.textContent = 'That didn\'t send. Try again, or email battleofdesignrs@gmail.com.'; return; }
+    pf.innerHTML = '<p class="lbl lime">Sent</p><p class="body">Thanks. We got your message and will reply by email.</p>';
   };
   const nf = document.getElementById('namef');
   if (nf) nf.onsubmit = async e => {
