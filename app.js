@@ -300,7 +300,7 @@ function applyForm() {
   <div class="field"><label for="a-h">Handle</label><input id="a-h" required maxlength="30" placeholder="@yourbrand"></div>
   <div class="field"><label for="a-social">Instagram or TikTok link</label><input id="a-social" required maxlength="120" placeholder="https://instagram.com/yourbrand"></div>
   <div class="field"><label for="a-city">City</label><input id="a-city" required maxlength="40"></div>
-  <div class="field"><label for="a-style">Style</label><select id="a-style">${STYLES.map(s => `<option>${s}</option>`).join('')}</select></div>
+  <div class="field"><label for="a-style">Style</label><select id="a-style">${STYLES.map(s => TEST_STYLES[s] ? `<option>${s}</option>` : `<option disabled>${s} (coming soon)</option>`).join('')}</select></div>
   <button class="btn full" id="af-btn">Send submission</button><p class="err" id="af-err"></p></form>`;
 }
 
