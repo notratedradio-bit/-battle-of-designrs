@@ -390,7 +390,8 @@ function bindPage(p) {
   if (cf) cf.onsubmit = async e => {
     e.preventDefault(); const token = document.getElementById('code').value.replace(/\s/g, '');
     const email = S.pendingEmail || document.getElementById('em').value.trim();
-    const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+    let { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+    if (error) ({ error } = await sb.auth.verifyOtp({ email, token, type: 'signup' }));
     if (error) document.getElementById('code-err').textContent = 'That code didn\'t work. Check it, or request a new email.';
   };
   const pf = document.getElementById('pf');
