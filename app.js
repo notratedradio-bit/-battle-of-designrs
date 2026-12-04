@@ -119,7 +119,7 @@ function viewHome() {
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
-  <div class="styles">${STYLES.map(s => `<div class="st ${TEST_STYLES[s] ? 'on' : ''}"><div class="bold">${s}</div><div class="small">${TEST_STYLES[s] ? 'In the test' : 'After the test'}</div></div>`).join('')}</div>
+  <div class="styles">${STYLES.map(s => `<button class="st ${TEST_STYLES[s] ? 'on' : ''}" data-act="rstyle" data-s="${esc(s)}" data-go="1" style="text-align:left;cursor:pointer"><div class="bold">${s}</div><div class="small">${TEST_STYLES[s] ? 'In the test · see rankings' : 'After the test'}</div></button>`).join('')}</div>
   <p class="small">Challenges between designers open after the test.</p>
   <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>`;
 }
@@ -233,7 +233,7 @@ async function viewRankings() {
   <div class="wrap">${STYLES.map(s => `<button class="pill" data-act="rstyle" data-s="${esc(s)}" aria-pressed="${S.rstyle === s}">${esc(s)}</button>`).join('')}</div>
   ${list.length ? `${list[0].s.points > 0 ? `<div class="title">Best ${esc(S.rstyle)} Designer: ${esc(list[0].d.name)}</div>` : ''}
   ${list.map((x, i) => `<a class="rk" href="#/d/${encodeURIComponent(x.d.handle)}"><span class="n">${i + 1}</span><span class="av ${i || !x.s.points ? '' : 'top'}">${S.posts[x.d.id]?.[0] ? `<img src="${esc(S.posts[x.d.id][0].image_url)}" alt="">` : ini(x.d)}</span><span><span class="handle">${esc(x.d.name)}</span><br><span class="small">${x.s.wins}–${x.s.losses} · ${esc(x.d.city)}</span></span><span class="p">${x.s.points}<small>pts</small></span></a>`).join('')}`
-    : `<div class="card dash"><p class="body">No ${esc(S.rstyle)} designers yet.</p></div>`}
+    : `<div class="card dash"><p class="body">${S.rstyle === 'Luxury' ? 'Luxury opens after the test.' : `No ${esc(S.rstyle)} designers yet. Rankings show up here once designers are picked and start battling.`}</p>${S.rstyle === 'Luxury' ? '' : '<a class="btn ghost full" href="#/me">Apply as a designer</a>'}</div>`}
   <div class="card"><p class="lbl">How points work</p><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small">Battling the same designer counts once a month. Under 10 votes is a no contest. Ties get 10 more minutes, then a coin flip. The upset bonus and once-a-month rule switch on after the test.</p></div>`;
 }
 
@@ -468,7 +468,7 @@ document.addEventListener('click', async e => {
   if (a === 'rules') return sheet(`<h2 style="font-size:26px">CHAT RULES</h2><div class="body">No hate or harassment: no racism, threats or attacks on a designer.<br>No spam or links.<br>Hype and trash talk about the clothes are fine. Nothing about the person.</div><p class="small">First break: removed from that battle's chat. Second: banned.</p><button class="btn full" data-act="close">Got it</button>`);
   if (a === 'close') { if (el.dataset.overlay && e.target !== el) return; return sheet(''); }
   if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} return; }
-  if (a === 'rstyle') { S.rstyle = el.dataset.s; return route(); }
+  if (a === 'rstyle') { S.rstyle = el.dataset.s; if (el.dataset.go && location.hash !== '#/rankings') { location.hash = '#/rankings'; return; } return route(); }
   if (a === 'signout') { await sb.auth.signOut(); return; }
   if (a === 'updates') { await setUpdates(el.dataset.on !== '1'); return route(); }
   if (a === 'copylist') {
