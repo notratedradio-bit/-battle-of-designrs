@@ -347,7 +347,7 @@ function viewAbout() {
   <div class="card"><p class="lbl lime">The platform</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li><b>For designers:</b> challenge another designer to a face-off, build your page, earn points and grow your following.</li>
-  <li><b>For clothing brands, boutiques and stores:</b> host your own designer battles, online or as a live event, including full tournament brackets. Find new talent, bring a crowd and give your winner a prize, like a spot in your store.</li>
+  <li><b>For clothing brands, boutiques and stores:</b> host your own designer battles, online or as a live event, including full tournament brackets. Find new talent, bring a crowd and give your winner whatever prize you choose, like a spot in your shop, cash or gear.</li>
   <li><b>For viewers:</b> watch live, chat, vote and follow the designers you believe in.</li></ul></div>
   <div class="card dash"><p class="lbl lime">The test: our first example</p><p class="body">Before the platform opens, we're running a test: 6 designers, 3 battles, one day. It shows exactly how a battle on the platform works, from the coin flip to the final vote. Once it's done, the same tools open up for designers to set up their own face-offs and for brands and stores to host their own events.</p>
   <p class="small">Test day unlocks at ${FAN_GOAL} viewers and 6 designers.</p></div>
