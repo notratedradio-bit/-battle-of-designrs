@@ -568,9 +568,9 @@ function addGlitch() {
   const g = document.createElement('div'); g.className = 'glitch'; g.setAttribute('aria-hidden', 'true');
   const cols = ['#C8F031', '#C8F031', '#C8F031', '#F2F0EA', '#3df2ff', '#ff3dbb'];
   let h = '';
-  for (let i = 0; i < 36; i++) {
-    const thin = i % 4 === 0, c = cols[i % cols.length];
-    h += `<i class="${thin ? 't' : ''}" style="top:${(Math.random() * 100).toFixed(1)}%;left:${(Math.random() * 85).toFixed(1)}%;width:${thin ? 40 + Math.random() * 55 : 6 + Math.random() * 40}%;background:${c};--d:${(2.5 + Math.random() * 5).toFixed(2)}s;--w:-${(Math.random() * 6).toFixed(2)}s"></i>`;
+  for (let i = 0; i < 60; i++) {
+    const thin = i % 4 === 0, c = cols[i % cols.length], edge = Math.random() < .6;
+    h += `<i class="${thin ? 't' : ''}" style="top:${(Math.random() * 100).toFixed(1)}%;left:${edge ? (Math.random() < .5 ? -5 + Math.random() * 10 : 75 + Math.random() * 25) : Math.random() * 85}%;width:${thin ? 40 + Math.random() * 55 : 8 + Math.random() * 35}%;background:${c};color:${c};--h:${thin ? 2 : 3 + Math.floor(Math.random() * 5)}px;--d:${(2.5 + Math.random() * 5).toFixed(2)}s;--w:-${(Math.random() * 6).toFixed(2)}s"></i>`;
   }
   g.innerHTML = h; document.querySelector('.app').prepend(g);
 }

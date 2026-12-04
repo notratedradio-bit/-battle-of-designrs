@@ -31,7 +31,7 @@ nav a{min-height:52px;color:var(--muted);font-size:11px;font-weight:800;display:
 nav a::before{content:"";width:6px;height:6px;border-radius:3px;background:transparent}
 nav a.on{color:var(--lime)}nav a.on::before{background:var(--lime)}
 
-.card{background:rgba(22,22,22,.8);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card{background:rgba(22,22,22,.72);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .card.dash{border-style:dashed}.card.hot{border-color:var(--red)}.card.lime{border-color:var(--lime)}
 .lbl{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
 .lbl.red{color:var(--red)}.lbl.lime{color:var(--lime)}
@@ -118,8 +118,13 @@ nav a.on{color:var(--lime)}nav a.on::before{background:var(--lime)}
 .err{color:var(--red);font-size:14px;font-weight:700}
 /* Glitch layer: scanlines + flickering digital streaks, like the poster */
 .glitch{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:-1;pointer-events:none;overflow:hidden;
-  background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
-.glitch i{position:absolute;display:block;height:3px;opacity:0;animation:flick var(--d,4s) steps(1) var(--w,0s) infinite;mix-blend-mode:screen}
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px)}
+.glitch i{position:absolute;display:block;height:var(--h,5px);box-shadow:0 0 10px currentColor;opacity:0;animation:flick var(--d,4s) steps(1) var(--w,0s) infinite;mix-blend-mode:screen}
 .glitch i.t{height:1px;opacity:0}
-@keyframes flick{0%{opacity:0}70%{opacity:.9;transform:translateX(0)}74%{opacity:.4;transform:translateX(12px)}78%{opacity:.8;transform:translateX(-8px)}84%{opacity:.6;transform:translateX(4px)}90%{opacity:0}100%{opacity:0}}
+@keyframes flick{0%{opacity:0}45%{opacity:1;transform:translateX(0)}74%{opacity:.4;transform:translateX(12px)}78%{opacity:.8;transform:translateX(-8px)}84%{opacity:.6;transform:translateX(4px)}90%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.glitch i{animation:none;opacity:.35}}
+
+/* screen-wide glitch flash every few seconds */
+.glitch::after{content:"";position:absolute;left:0;right:0;height:18%;top:30%;background:linear-gradient(90deg,transparent,rgba(200,240,49,.25),rgba(61,242,255,.15),transparent);opacity:0;animation:band 5s steps(1) infinite}
+@keyframes band{0%{opacity:0;top:30%}92%{opacity:.9;top:22%}94%{opacity:.6;top:58%}96%{opacity:.9;top:71%}98%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.glitch::after{animation:none}}
