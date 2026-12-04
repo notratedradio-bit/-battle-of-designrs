@@ -1,0 +1,454 @@
+// Battle of Designrs — test version
+// Supabase project: Battle of Designrs. The key below is the public (anon) key; data is protected by row-level security.
+const SUPABASE_URL = 'https://vajqkvrwokvogdavghyq.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZhanFrdnJ3b2t2b2dkYXZnaHlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDI5NTcsImV4cCI6MjExMTkxODk1N30.WxJU2Ze2G0d7uA_vj_ug6pk6ScniljGeUecWtUgKX3U';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const STYLES = ['Streetwear', 'Avant-garde', 'Vintage / Thrift', 'Luxury'];
+const TEST_STYLES = { 'Streetwear': 1, 'Avant-garde': 1, 'Vintage / Thrift': 1 };
+const MIN = 60e3;
+
+const S = { user: null, profile: null, designers: [], byId: {}, posts: {}, battles: [], myDesigner: null, rstyle: 'Streetwear', photos: [null, null, null, null], chatSub: null, battleSub: null, timers: [] };
+const main = document.getElementById('main');
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ini = d => esc((d?.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
+const fmt = ms => { if (ms <= 0) return '0:00'; const s = Math.floor(ms / 1e3), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+const time = iso => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const day = iso => new Date(iso).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+const tz = iso => { const p = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' }).format(new Date(iso)); const e = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date(iso)); return `${p} PT · ${e} ET`; };
+let tt;
+const toast = m => { const t = document.getElementById('toast'); t.innerHTML = `<div class="toast">${esc(m)}</div>`; clearTimeout(tt); tt = setTimeout(() => t.innerHTML = '', 3200); };
+const isAdmin = () => S.profile?.role === 'admin';
+const photo = (d, i = 0) => { const p = (S.posts[d?.id] || [])[i]; return p ? `<img src="${esc(p.image_url)}" alt="" loading="lazy">` : '<span>No photo yet</span>'; };
+
+// ---------- timeline ----------
+function stageOf(b, now = Date.now()) {
+  const s = new Date(b.starts_at).getTime(), close = new Date(b.vote_closes_at).getTime();
+  if (b.no_show) return 'done';
+  if (b.status === 'ended') return 'done';
+  if (now < s) return 'upcoming';
+  if (now < s + 1 * MIN) return 'flip';
+  if (now < s + 16 * MIN) return 'live1';
+  if (now < s + 31 * MIN) return 'live2';
+  if (now < close) return 'voting';
+  return 'done';
+}
+const order = b => b.first_slot === 1 ? [[b.designer_b, b.youtube_b], [b.designer_a, b.youtube_a]] : [[b.designer_a, b.youtube_a], [b.designer_b, b.youtube_b]];
+const stageEnd = (b, st) => { const s = new Date(b.starts_at).getTime(); return { upcoming: s, flip: s + MIN, live1: s + 16 * MIN, live2: s + 31 * MIN, voting: new Date(b.vote_closes_at).getTime() }[st]; };
+const tagFor = (b, st) => ({ upcoming: `<span class="tag ${b.main_event ? 'main' : ''}">${b.main_event ? 'Main event' : 'Upcoming'}</span>`, flip: '<span class="tag live">Coin flip</span>', live1: '<span class="tag live">Live</span>', live2: '<span class="tag live">Live</span>', voting: '<span class="tag vote">Voting</span>', done: '<span class="tag">Final</span>' })[st];
+const handleOf = id => S.byId[id]?.handle || '?';
+
+function ytId(url) {
+  if (!url) return null;
+  try {
+    const u = new URL(url.trim());
+    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1).split('/')[0];
+    if (u.searchParams.get('v')) return u.searchParams.get('v');
+    const m = u.pathname.match(/\/(live|embed|shorts)\/([\w-]{6,})/);
+    return m ? m[2] : null;
+  } catch { return /^[\w-]{11}$/.test(url.trim()) ? url.trim() : null; }
+}
+
+// ---------- data ----------
+async function loadCore() {
+  const [d, p, b] = await Promise.all([
+    sb.from('designers').select('*').order('created_at'),
+    sb.from('designer_posts').select('*').order('created_at'),
+    sb.from('battles').select('*').order('starts_at')
+  ]);
+  S.designers = d.data || []; S.byId = Object.fromEntries(S.designers.map(x => [x.id, x]));
+  S.posts = {}; (p.data || []).forEach(x => (S.posts[x.designer_id] ||= []).push(x));
+  S.battles = b.data || [];
+  S.myDesigner = S.user ? S.designers.find(x => x.user_id === S.user.id) || null : null;
+}
+async function loadProfile() {
+  if (!S.user) { S.profile = null; return; }
+  const { data } = await sb.from('profiles').select('*').eq('id', S.user.id).maybeSingle();
+  S.profile = data;
+}
+function setWho() {
+  const w = document.getElementById('who');
+  w.textContent = !S.user ? 'Sign in' : isAdmin() ? 'Admin' : S.myDesigner ? 'Designer' : (S.profile?.display_name || 'Fan');
+}
+function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; if (S.chatSub) { sb.removeChannel(S.chatSub); S.chatSub = null; } }
+
+// ---------- views ----------
+function schedRow(b) {
+  const st = stageOf(b);
+  return `<a class="sched" href="#/battle/${b.id}"><div class="t">${esc(time(b.starts_at))}<small>${esc(day(b.starts_at))}</small></div><div><div class="bold">${esc(b.style)}</div><div class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))}</div></div>${tagFor(b, st)}</a>`;
+}
+
+function viewHome() {
+  const live = S.battles.find(b => ['flip', 'live1', 'live2', 'voting'].includes(stageOf(b)));
+  const upcoming = S.battles.filter(b => stageOf(b) === 'upcoming');
+  let hero = '';
+  if (live) {
+    const st = stageOf(live), [[cur]] = st === 'live2' ? [order(live)[1]] : [order(live)[0]];
+    hero = `<div class="card hot"><p class="lbl red"><span class="dot"></span>${st === 'voting' ? 'Voting open' : 'Live now'} · ${esc(live.style)}</p>
+    <div class="vs"><div class="pc">${photo(S.byId[live.designer_a])}</div><span class="x">VS</span><div class="pc">${photo(S.byId[live.designer_b])}</div></div>
+    <div class="between"><span class="handle">${esc(handleOf(live.designer_a))}</span><span class="handle" style="text-align:right">${esc(handleOf(live.designer_b))}</span></div>
+    <p class="body">${st === 'voting' ? 'Both designers have shown. Vote before the clock runs out.' : st === 'flip' ? 'Coin flip deciding who goes first.' : esc(handleOf(cur)) + ' is showing their 4 looks now.'}</p>
+    <a class="btn full" href="#/battle/${live.id}">${st === 'voting' ? 'Vote now' : 'Watch live'}</a></div>`;
+  } else if (upcoming[0]) {
+    const b = upcoming[0];
+    hero = `<div class="card lime"><p class="lbl lime">Next battle · ${esc(b.style)}</p><div class="clock" style="font-size:40px" data-end="${new Date(b.starts_at).getTime()}">${fmt(new Date(b.starts_at) - Date.now())}</div>
+    <p class="body">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · ${esc(tz(b.starts_at))}</p><a class="btn full" href="#/battle/${b.id}">See battle</a></div>`;
+  }
+  return `${hero}
+  <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
+  ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
+  <p class="lbl">Styles</p>
+  <div class="styles">${STYLES.map(s => `<div class="st ${TEST_STYLES[s] ? 'on' : ''}"><div class="bold">${s}</div><div class="small">${TEST_STYLES[s] ? 'In the test' : 'After the test'}</div></div>`).join('')}</div>
+  <div class="card dash"><p class="lbl lime">Designers</p><p class="body">Challenges open after the test. For now, designers get in by submission.</p><a class="btn ghost full" href="#/me">Apply as a designer</a></div>`;
+}
+
+function viewBattles() {
+  const up = S.battles.filter(b => stageOf(b) !== 'done'), done = S.battles.filter(b => stageOf(b) === 'done').reverse();
+  return `<h1>BATTLES</h1><p class="small">Each designer gets up to 15 minutes live, then fans vote for 1 hour.</p>
+  ${up.map(schedRow).join('') || '<p class="small">Nothing scheduled.</p>'}
+  ${done.length ? `<p class="lbl">Finished</p>${done.map(schedRow).join('')}` : ''}`;
+}
+
+async function viewBattle(id) {
+  const b = S.battles.find(x => x.id === id);
+  if (!b) return '<a class="back" href="#/battles">← Battles</a><p class="body">Battle not found.</p>';
+  return `<a class="back" href="#/battles">← Battles</a>
+  <div class="between"><h1>${esc(b.style.toUpperCase())}</h1><span id="b-tag"></span></div>
+  <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · 4 looks each · ${esc(day(b.starts_at))}, ${esc(tz(b.starts_at))}</p>
+  <div class="steps" id="b-steps"></div>
+  <div id="b-stage"></div>
+  <div class="card"><div class="between"><p class="lbl">Chat</p><button class="back small" style="min-height:32px" data-act="rules">Chat rules</button></div>
+  <div class="chat" id="chat"><p class="small">Loading chat…</p></div><div id="say"></div></div>
+  <div class="wrap">${[b.designer_a, b.designer_b].map(d => `<a class="btn ghost sm" href="#/d/${encodeURIComponent(handleOf(d))}">${esc(handleOf(d))}'s page</a>`).join('')}</div>`;
+}
+
+let lastStage = null, lastResultKey = null;
+async function renderBattleStage(id, force) {
+  const b = S.battles.find(x => x.id === id); if (!b) return;
+  const st = stageOf(b);
+  const el = document.getElementById('b-stage'); if (!el) return;
+  const steps = ['flip', 'live1', 'live2', 'voting', 'done'], si = steps.indexOf(st);
+  document.getElementById('b-steps').innerHTML = steps.map((s, i) => `<span class="${si >= i ? 'on' : ''}"></span>`).join('');
+  document.getElementById('b-tag').innerHTML = tagFor(b, st);
+  if (!force && st === lastStage && !['voting', 'done'].includes(st)) return;
+  lastStage = st;
+  const [[f, fy], [s2, sy]] = order(b);
+  const paused = b.status === 'paused' ? '<div class="paused">Paused by Battle of Designrs<br><span class="small">Back shortly</span></div>' : '';
+  if (st === 'upcoming') {
+    let on = false;
+    if (S.user) { const { data } = await sb.from('alerts').select('battle_id').eq('battle_id', id).maybeSingle(); on = !!data; }
+    el.innerHTML = `<div class="card lime" style="text-align:center;align-items:center"><p class="lbl">Starts in</p><div class="clock" style="font-size:52px" data-end="${new Date(b.starts_at).getTime()}">${fmt(new Date(b.starts_at) - Date.now())}</div><p class="body">${esc(tz(b.starts_at))}</p>
+    <div class="vs" style="width:100%"><div class="pc">${photo(S.byId[b.designer_a])}</div><span class="x">VS</span><div class="pc">${photo(S.byId[b.designer_b])}</div></div>
+    <button class="btn ${on ? 'ghost' : ''} full" data-act="alert" data-id="${id}" data-on="${on ? 1 : 0}">${on ? 'Reminder set ✓' : 'Remind me'}</button></div>`;
+  } else if (st === 'flip') {
+    el.innerHTML = `<div class="card" style="text-align:center"><p class="lbl">Coin flip</p><div class="coin">${ini(S.byId[f])}</div><p class="body"><b>${esc(handleOf(f))}</b> goes first.</p><p class="small">Live in <span class="clock" data-end="${stageEnd(b, st)}">${fmt(stageEnd(b, st) - Date.now())}</span></p></div>`;
+  } else if (st === 'live1' || st === 'live2') {
+    const [d, y] = st === 'live1' ? [f, fy] : [s2, sy], vid = ytId(y);
+    el.innerHTML = `<div class="stage">${vid ? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` : `<div class="wait">${esc(handleOf(d))}'s stream link isn't in yet.<br>Hang tight.</div>`}${paused}</div>
+    <div class="between"><span class="badge" style="background:var(--red);color:#fff"><span class="dot" style="background:#fff"></span>LIVE · ${esc(handleOf(d))} · ${st === 'live1' ? '1st' : '2nd'}</span><span class="clock" style="font-size:22px" data-end="${stageEnd(b, st)}">${fmt(stageEnd(b, st) - Date.now())}</span></div>
+    <p class="small">Up to 15 minutes for 4 looks. Tap the video for sound. ${st === 'live1' ? 'Then ' + esc(handleOf(s2)) + '.' : 'Then voting opens for 1 hour.'}</p>`;
+  } else {
+    const { data: rs } = await sb.rpc('battle_result', { bid: id });
+    const r = rs?.[0] || {};
+    let mine = null;
+    if (S.user) { const { data } = await sb.from('votes').select('choice').eq('battle_id', id).maybeSingle(); mine = data?.choice ?? null; }
+    const { data: tot } = await sb.rpc('vote_total', { bid: id });
+    const key = JSON.stringify([st, r, mine, tot, b.status]);
+    if (!force && key === lastResultKey) return; lastResultKey = key;
+    if (st === 'voting' || r.outcome === 'sudden_death') {
+      const sd = r.outcome === 'sudden_death', end = sd ? new Date(r.sudden_death_until).getTime() : stageEnd(b, 'voting');
+      el.innerHTML = `<div class="card lime">${paused ? '<p class="err">Voting is paused for a moment.</p>' : ''}<div class="between"><p class="lbl lime">${sd ? 'Tie! Sudden death: 10 more minutes' : 'Voting open'}</p><span class="clock" style="font-size:26px" data-end="${end}">${fmt(end - Date.now())}</span></div>
+      <div class="vs">${[b.designer_a, b.designer_b].map((d, i) => `<div style="display:flex;flex-direction:column;gap:8px"><div class="pc ${mine === i ? 'on' : ''}">${photo(S.byId[d])}</div><span class="handle">${esc(handleOf(d))}</span>${mine == null ? `<button class="btn sm" data-act="vote" data-id="${id}" data-i="${i}">Vote</button>` : mine === i ? '<span class="tag vote" style="text-align:center">Your vote</span>' : ''}</div>`).join('<span class="x">VS</span>')}</div>
+      <p class="small">${mine == null ? 'One vote per person. Results show when voting closes.' : 'Your vote is in. Results show when voting closes.'} ${tot ?? 0} votes so far.</p></div>`;
+    } else {
+      const t = (r.votes_a ?? 0) + (r.votes_b ?? 0);
+      if (r.outcome === 'no_contest') el.innerHTML = `<div class="card"><p class="lbl">No contest</p><p class="body">Only ${t} votes came in, under the 10 needed. No win, no loss, no points.</p></div>`;
+      else if (r.outcome === 'no_show') { const W = r.winner_slot === 0 ? b.designer_a : b.designer_b; el.innerHTML = `<div class="card"><p class="lbl">No-show</p><p class="body">${esc(handleOf(b.no_show))} didn't show. ${esc(handleOf(W))} takes the win (+3), ${esc(handleOf(b.no_show))} gets −2.</p></div>`; }
+      else {
+        const w = r.winner_slot, W = w === 0 ? b.designer_a : b.designer_b, L = w === 0 ? b.designer_b : b.designer_a;
+        el.innerHTML = `<div class="card lime"><div class="winner"><p class="lbl lime">Winner · ${esc(b.style)}</p><div class="pc" style="width:150px">${photo(S.byId[W])}</div><div class="big">${esc(handleOf(W))}</div><p class="small">${t} votes${r.outcome === 'coin_flip' ? ' · tied, decided by coin flip' : ''}</p></div>
+        ${[b.designer_a, b.designer_b].map((d, i) => { const v = i ? r.votes_b : r.votes_a, p = t ? Math.round(v / t * 100) : 0; return `<div class="between"><span class="handle">${esc(handleOf(d))}</span><span class="bold">${p}% · ${v}</span></div><div class="bar"><i class="${i === w ? 'w' : ''}" style="width:${p}%"></i></div>`; }).join('')}
+        <p class="lbl" style="margin-top:6px">Points</p><div class="pts"><span>${esc(handleOf(W))} win</span><b>+3</b><span>${esc(handleOf(L))} showed up</span><b>+1</b></div></div>`;
+      }
+    }
+  }
+}
+
+async function loadChat(id) {
+  const { data } = await sb.from('chat_messages').select('*').eq('battle_id', id).order('created_at').limit(200);
+  S.chat = data || []; drawChat(id);
+  S.chatSub = sb.channel('chat-' + id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages', filter: 'battle_id=eq.' + id }, p => {
+      if (p.eventType === 'INSERT' && !S.chat.find(m => m.id === p.new.id)) S.chat.push(p.new);
+      if (p.eventType === 'UPDATE') { const i = S.chat.findIndex(m => m.id === p.new.id); if (i >= 0) S.chat[i] = p.new; }
+      drawChat(id);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battles', filter: 'id=eq.' + id }, p => {
+      const i = S.battles.findIndex(x => x.id === id); if (i >= 0) S.battles[i] = p.new; renderBattleStage(id, true);
+    }).subscribe();
+}
+function drawChat(id) {
+  const c = document.getElementById('chat'); if (!c) return;
+  const list = S.chat.filter(m => !m.removed || isAdmin());
+  c.innerHTML = list.length ? list.map(m => `<div class="msg"><b>${esc(m.display_name)}</b><span style="${m.removed ? 'opacity:.4;text-decoration:line-through' : ''}">${esc(m.body)}</span>${isAdmin() && !m.removed ? `<button class="rm" data-act="rmchat" data-id="${m.id}">Remove</button>` : ''}</div>`).join('') : '<p class="small">No messages yet. Say something.</p>';
+  c.scrollTop = c.scrollHeight;
+  const say = document.getElementById('say');
+  say.innerHTML = S.user ? `<form class="say" id="sayf"><input id="say-t" maxlength="200" placeholder="Chat as ${esc(S.profile?.display_name || 'fan')}" autocomplete="off"><button class="btn sm">Send</button></form>` : '<a class="btn ghost full sm" href="#/me">Sign in to chat and vote</a>';
+  const f = document.getElementById('sayf');
+  if (f) f.onsubmit = async e => {
+    e.preventDefault(); const inp = document.getElementById('say-t'), v = inp.value.trim(); if (!v) return;
+    inp.value = '';
+    const { error } = await sb.from('chat_messages').insert({ battle_id: id, display_name: S.profile?.display_name || 'fan', body: v });
+    if (error) toast(error.message);
+  };
+}
+
+async function viewRankings() {
+  const { data } = await sb.rpc('standings');
+  const st = Object.fromEntries((data || []).map(r => [r.designer_id, r]));
+  const list = S.designers.filter(d => d.style === S.rstyle).map(d => ({ d, s: st[d.id] || { wins: 0, losses: 0, points: 0 } })).sort((a, b) => b.s.points - a.s.points || b.s.wins - a.s.wins);
+  return `<h1>RANKINGS</h1><p class="small">Season 1 · points reset every 3 months</p>
+  <div class="wrap">${STYLES.map(s => `<button class="pill" data-act="rstyle" data-s="${esc(s)}" aria-pressed="${S.rstyle === s}">${esc(s)}</button>`).join('')}</div>
+  ${list.length ? `${list[0].s.points > 0 ? `<div class="title">Best ${esc(S.rstyle)} Designer: ${esc(list[0].d.name)}</div>` : ''}
+  ${list.map((x, i) => `<a class="rk" href="#/d/${encodeURIComponent(x.d.handle)}"><span class="n">${i + 1}</span><span class="av ${i || !x.s.points ? '' : 'top'}">${S.posts[x.d.id]?.[0] ? `<img src="${esc(S.posts[x.d.id][0].image_url)}" alt="">` : ini(x.d)}</span><span><span class="handle">${esc(x.d.name)}</span><br><span class="small">${x.s.wins}–${x.s.losses} · ${esc(x.d.city)}</span></span><span class="p">${x.s.points}<small>pts</small></span></a>`).join('')}`
+    : `<div class="card dash"><p class="body">No ${esc(S.rstyle)} designers yet.</p></div>`}
+  <div class="card"><p class="lbl">How points work</p><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small">Battling the same designer counts once a month. Under 10 votes is a no contest. Ties get 10 more minutes, then a coin flip. The upset bonus and once-a-month rule switch on after the test.</p></div>`;
+}
+
+function viewDesigners() {
+  const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
+  return `<h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
+  ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}`;
+}
+
+async function viewDesigner(handle) {
+  const d = S.designers.find(x => x.handle === handle);
+  if (!d) return '<a class="back" href="#/designers">← Designers</a><p class="body">Designer not found.</p>';
+  const [{ data: st }, { data: fc }] = await Promise.all([sb.rpc('standings'), sb.rpc('follower_count', { did: d.id })]);
+  const all = (st || []); const me = all.find(r => r.designer_id === d.id) || { wins: 0, losses: 0, points: 0 };
+  const same = S.designers.filter(x => x.style === d.style).map(x => ({ x, p: (all.find(r => r.designer_id === x.id) || { points: 0 }).points })).sort((a, b) => b.p - a.p);
+  const rank = same.findIndex(y => y.x.id === d.id) + 1;
+  let following = false;
+  if (S.user) { const { data } = await sb.from('follows').select('designer_id').eq('designer_id', d.id).maybeSingle(); following = !!data; }
+  const mine = S.myDesigner?.id === d.id, posts = S.posts[d.id] || [];
+  const social = d.social ? (/^https?:\/\//.test(d.social) ? d.social : null) : null;
+  return `<a class="back" href="#/designers">← Designers</a>
+  <div class="prof"><div class="av ${rank === 1 && me.points > 0 ? 'top' : ''}">${posts[0] ? `<img src="${esc(posts[0].image_url)}" alt="">` : ini(d)}</div><div><h1 style="font-size:28px">${esc(d.name.toUpperCase())}</h1><p class="small">${esc(d.handle)} · ${esc(d.city)}</p><div class="wrap" style="margin-top:8px"><span class="tag main">${esc(d.style)}</span><span class="tag">${fc ?? 0} followers</span></div></div></div>
+  <div class="stats"><div><b>${me.wins}–${me.losses}</b><span>Record</span></div><div><b>${me.points}</b><span>Points</span></div><div><b>#${rank}</b><span>${esc(d.style)}</span></div></div>
+  ${mine ? `<label class="btn full" for="newpost">Add an outfit</label><input type="file" id="newpost" accept="image/*" hidden>` : `<div class="wrap"><button class="btn ${following ? 'ghost' : ''}" style="flex:1" data-act="follow" data-id="${d.id}" data-on="${following ? 1 : 0}">${following ? 'Following ✓' : 'Follow'}</button><button class="btn ghost" style="flex:1" disabled>Challenge</button></div><p class="small">Challenges open after the test.</p>`}
+  ${d.social ? `<div class="wrap">${social ? `<a class="tag" href="${esc(social)}" target="_blank" rel="noopener">Socials</a>` : `<span class="tag">${esc(d.social)}</span>`}</div>` : ''}
+  <div class="grid">${posts.map(p => `<div class="pc"><img src="${esc(p.image_url)}" alt="" loading="lazy">${p.is_battle ? '<span class="bb">Battle</span>' : ''}</div>`).join('') || '<p class="small">No posts yet.</p>'}</div>`;
+}
+
+async function viewMe() {
+  if (!S.user) return `<h1>SIGN IN</h1><p class="body">Sign in to vote, chat and follow designers. We'll email you a sign-in link. No password.</p>
+  <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><button class="btn full">Email me a sign-in link</button>
+  <p class="small" id="sent"></p></form>`;
+  const { data: apps } = await sb.from('applications').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
+  const app = apps?.[0];
+  const { data: fl } = await sb.from('follows').select('designer_id');
+  let designerBlock = '';
+  if (S.myDesigner) designerBlock = `<div class="card lime"><p class="lbl lime">You're an approved designer</p><a class="btn full" href="#/d/${encodeURIComponent(S.myDesigner.handle)}">View my page</a></div>`;
+  else if (app && app.status === 'pending') designerBlock = `<div class="card"><p class="lbl">Submission sent</p><p class="body">We review every submission to make sure you fit a style. Check back here for the result.</p></div>`;
+  else designerBlock = `${app?.status === 'declined' ? '<div class="card"><p class="lbl">Not this time</p><p class="body">Your last submission wasn\'t approved. You can apply again with new pieces.</p></div>' : ''}${applyForm()}`;
+  return `${isAdmin() ? '<a class="btn full" href="#/admin">Open admin panel</a>' : ''}
+  <h1>${esc((S.profile?.display_name || 'You').toUpperCase())}</h1><p class="small">${esc(S.user.email)}</p>
+  <form id="namef" class="say"><input id="dn" maxlength="24" value="${esc(S.profile?.display_name || '')}" aria-label="Display name"><button class="btn sm">Save name</button></form>
+  <p class="small">This is the name people see in chat.</p>
+  <div class="card"><p class="lbl">Following</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Follow designers to keep up with their battles.</p>'}</div>
+  ${designerBlock}
+  <button class="btn ghost full" data-act="signout">Sign out</button>`;
+}
+function applyForm() {
+  return `<h1 style="font-size:26px">APPLY AS A DESIGNER</h1><p class="body">Send 4 pieces you've made. We approve designers before they can battle.</p>
+  <form id="af" style="display:flex;flex-direction:column;gap:14px">
+  <div class="field"><span class="l">4 pieces</span><div class="slots">${S.photos.map((p, i) => `<label class="slot" for="ph${i}">${p ? `<img src="${esc(p.preview)}" alt="">` : '+'}</label><input type="file" accept="image/*" id="ph${i}" data-i="${i}" hidden>`).join('')}</div></div>
+  <div class="field"><label for="a-name">Designer or brand name</label><input id="a-name" required maxlength="40"></div>
+  <div class="field"><label for="a-h">Handle</label><input id="a-h" required maxlength="30" placeholder="@yourbrand"></div>
+  <div class="field"><label for="a-social">Instagram or TikTok link</label><input id="a-social" required maxlength="120" placeholder="https://instagram.com/yourbrand"></div>
+  <div class="field"><label for="a-city">City</label><input id="a-city" required maxlength="40"></div>
+  <div class="field"><label for="a-style">Style</label><select id="a-style">${STYLES.map(s => `<option>${s}</option>`).join('')}</select></div>
+  <button class="btn full" id="af-btn">Send submission</button><p class="err" id="af-err"></p></form>`;
+}
+
+async function viewAdmin() {
+  if (!isAdmin()) return '<p class="body">Admins only.</p>';
+  const { data: apps } = await sb.from('applications').select('*').eq('status', 'pending').order('created_at');
+  const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
+  const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+  return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
+  <p class="lbl">Battles</p>
+  ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
+    <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
+    <div class="field"><label for="ya-${b.id}">${esc(handleOf(b.designer_a))} YouTube link</label><input id="ya-${b.id}" value="${esc(b.youtube_a)}" placeholder="https://youtube.com/live/..."></div>
+    <div class="field"><label for="yb-${b.id}">${esc(handleOf(b.designer_b))} YouTube link</label><input id="yb-${b.id}" value="${esc(b.youtube_b)}" placeholder="https://youtube.com/live/..."></div>
+    <div class="field"><label for="st-${b.id}">Start time</label><input id="st-${b.id}" type="datetime-local" value="${local(b.starts_at)}"></div>
+    <div class="wrap"><button class="btn sm" data-act="savebattle" data-id="${b.id}">Save</button><a class="btn ghost sm" href="#/battle/${b.id}">Watch</a>
+    ${st !== 'done' && st !== 'upcoming' ? `<button class="btn ghost sm" data-act="pause" data-id="${b.id}">${b.status === 'paused' ? 'Resume' : 'Pause'}</button><button class="btn red sm" data-act="endb" data-id="${b.id}">End battle</button>` : ''}
+    ${st !== 'done' ? `<button class="btn ghost sm" data-act="noshow" data-id="${b.id}" data-d="${b.designer_a}">${esc(handleOf(b.designer_a))} no-show</button><button class="btn ghost sm" data-act="noshow" data-id="${b.id}" data-d="${b.designer_b}">${esc(handleOf(b.designer_b))} no-show</button>` : ''}
+    ${st === 'upcoming' ? `<button class="btn ghost sm" data-act="delb" data-id="${b.id}">Delete</button>` : ''}</div></div>`; }).join('') || '<p class="small">No battles yet.</p>'}
+  <form class="card" id="newb"><p class="lbl lime">New battle</p>
+  ${S.designers.length < 2 ? '<p class="small">Approve at least 2 designers first.</p>' : `
+  <div class="field"><label for="nb-a">Designer 1</label><select id="nb-a">${opts}</select></div>
+  <div class="field"><label for="nb-b">Designer 2</label><select id="nb-b">${opts}</select></div>
+  <div class="field"><label for="nb-t">Start time (your time zone)</label><input id="nb-t" type="datetime-local" required></div>
+  <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nb-main" style="width:20px;height:20px;accent-color:var(--lime)"> Main event</label>
+  <button class="btn full">Create battle</button><p class="small">The coin flip is decided when the battle is created and revealed when it starts.</p>`}</form>
+  <p class="lbl">Submissions · ${(apps || []).length} waiting</p>
+  ${(apps || []).map(a => `<div class="card"><div class="between"><div><div class="bold">${esc(a.name)}</div><div class="small">${esc(a.handle)} · ${esc(a.city)}</div></div><span class="tag main">${esc(a.style)}</span></div>
+    <div class="slots">${a.photos.map(p => `<a class="pc" style="aspect-ratio:1" href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt=""></a>`).join('')}</div>
+    <p class="small">${esc(a.social)}</p>
+    <div class="wrap"><button class="btn sm" data-act="decide" data-id="${a.id}" data-ok="1">Approve</button><button class="btn ghost sm" data-act="decide" data-id="${a.id}" data-ok="0">Decline</button></div></div>`).join('') || '<p class="small">All caught up.</p>'}
+  <p class="small">Chat: open a battle and tap Remove on a message.</p>`;
+}
+
+// ---------- router ----------
+async function route() {
+  clearTimers(); lastStage = null; lastResultKey = null;
+  const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me' }[p] || 'home';
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
+  let html;
+  try {
+    if (p === 'battle') html = await viewBattle(arg);
+    else if (p === 'battles') html = viewBattles();
+    else if (p === 'rankings') html = await viewRankings();
+    else if (p === 'designers') html = viewDesigners();
+    else if (p === 'd') html = await viewDesigner(decodeURIComponent(arg || ''));
+    else if (p === 'me') html = await viewMe();
+    else if (p === 'admin') html = await viewAdmin();
+    else html = viewHome();
+  } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
+  main.innerHTML = html; setWho();
+  bindPage(p, arg);
+  S.timers.push(setInterval(tick, 1000));
+  if (p === 'battle' && arg) {
+    await renderBattleStage(arg, true); loadChat(arg);
+    S.timers.push(setInterval(() => renderBattleStage(arg), 5000));
+  }
+}
+function tick() { document.querySelectorAll('[data-end]').forEach(x => x.textContent = fmt(+x.dataset.end - Date.now())); }
+
+function bindPage(p) {
+  const si = document.getElementById('signin');
+  if (si) si.onsubmit = async e => {
+    e.preventDefault(); const em = document.getElementById('em').value.trim();
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
+    document.getElementById('sent').textContent = error ? error.message : 'Check your email and tap the link to sign in. You can close this tab.';
+  };
+  const nf = document.getElementById('namef');
+  if (nf) nf.onsubmit = async e => {
+    e.preventDefault(); const v = document.getElementById('dn').value.trim(); if (!v) return;
+    const { error } = await sb.from('profiles').update({ display_name: v }).eq('id', S.user.id);
+    if (error) return toast(error.message); S.profile.display_name = v; toast('Name saved.'); route();
+  };
+  document.querySelectorAll('.slots input[type=file]').forEach(f => f.onchange = () => {
+    const x = f.files[0]; if (!x) return; S.photos[+f.dataset.i] = { file: x, preview: URL.createObjectURL(x) };
+    const lab = document.querySelector(`label[for=ph${f.dataset.i}]`); lab.innerHTML = `<img src="${S.photos[+f.dataset.i].preview}" alt="">`;
+  });
+  const af = document.getElementById('af');
+  if (af) af.onsubmit = async e => {
+    e.preventDefault(); const err = document.getElementById('af-err'), btn = document.getElementById('af-btn'); err.textContent = '';
+    if (S.photos.some(x => !x)) { err.textContent = 'Add all 4 pieces first.'; return; }
+    btn.disabled = true; btn.textContent = 'Uploading…';
+    try {
+      const urls = [];
+      for (const ph of S.photos) urls.push(await upload(ph.file));
+      const v = id => document.getElementById(id).value.trim();
+      let h = v('a-h'); if (!h.startsWith('@')) h = '@' + h;
+      const { error } = await sb.from('applications').insert({ user_id: S.user.id, name: v('a-name'), handle: h, social: v('a-social'), city: v('a-city'), style: v('a-style'), photos: urls });
+      if (error) throw error;
+      S.photos = [null, null, null, null]; toast('Submission sent.'); route();
+    } catch (x) { err.textContent = x.message || 'Upload failed. Try again.'; btn.disabled = false; btn.textContent = 'Send submission'; }
+  };
+  const np = document.getElementById('newpost');
+  if (np) np.onchange = async () => {
+    const x = np.files[0]; if (!x) return; toast('Uploading…');
+    try { const url = await upload(x); const { error } = await sb.from('designer_posts').insert({ designer_id: S.myDesigner.id, image_url: url }); if (error) throw error; await loadCore(); toast('Posted.'); route(); }
+    catch (e) { toast(e.message || 'Upload failed.'); }
+  };
+  const nb = document.getElementById('newb');
+  if (nb && document.getElementById('nb-a')) nb.onsubmit = async e => {
+    e.preventDefault(); const a = document.getElementById('nb-a').value, b = document.getElementById('nb-b').value, t = document.getElementById('nb-t').value;
+    if (a === b) return toast('Pick two different designers.');
+    if (S.byId[a].style !== S.byId[b].style) return toast('Both designers need the same style.');
+    const { error } = await sb.from('battles').insert({ designer_a: a, designer_b: b, style: S.byId[a].style, starts_at: new Date(t).toISOString(), main_event: document.getElementById('nb-main').checked });
+    if (error) return toast(error.message); await loadCore(); toast('Battle created.'); route();
+  };
+}
+
+async function upload(file) {
+  const img = await shrink(file);
+  const path = `${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await sb.storage.from('photos').upload(path, img, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+}
+function shrink(file, max = 1400) {
+  return new Promise((res, rej) => {
+    const im = new Image(); im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo.')), 'image/jpeg', .85);
+    }; im.onerror = () => rej(new Error('Could not read that photo.')); im.src = URL.createObjectURL(file);
+  });
+}
+
+// ---------- actions ----------
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  if (a === 'rules') return sheet(`<h2 style="font-size:26px">CHAT RULES</h2><div class="body">No hate or harassment: no racism, threats or attacks on a designer.<br>No spam or links.<br>Hype and trash talk about the clothes are fine. Nothing about the person.</div><p class="small">First break: removed from that battle's chat. Second: banned.</p><button class="btn full" data-act="close">Got it</button>`);
+  if (a === 'close') { if (el.dataset.overlay && e.target !== el) return; return sheet(''); }
+  if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} return; }
+  if (a === 'rstyle') { S.rstyle = el.dataset.s; return route(); }
+  if (a === 'signout') { await sb.auth.signOut(); return; }
+  if (!S.user && ['vote', 'follow', 'alert'].includes(a)) { toast('Sign in first.'); location.hash = '#/me'; return; }
+  el.disabled = true;
+  try {
+    if (a === 'vote') {
+      const { data, error } = await sb.rpc('cast_vote', { bid: id, pick: +el.dataset.i });
+      if (error) throw error; toast(data === 'already_voted' ? 'You already voted.' : 'Vote in.'); await renderBattleStage(id, true);
+    } else if (a === 'follow') {
+      if (el.dataset.on === '1') await sb.from('follows').delete().eq('designer_id', id); else { const { error } = await sb.from('follows').insert({ designer_id: id }); if (error) throw error; toast('Following. You\'ll see their battles here.'); }
+      route();
+    } else if (a === 'alert') {
+      if (el.dataset.on === '1') await sb.from('alerts').delete().eq('battle_id', id); else { const { error } = await sb.from('alerts').insert({ battle_id: id }); if (error) throw error; toast('Reminder saved.'); }
+      await renderBattleStage(id, true);
+    } else if (a === 'rmchat') {
+      const { error } = await sb.from('chat_messages').update({ removed: true }).eq('id', id); if (error) throw error; toast('Message removed.');
+      const m = S.chat.find(x => String(x.id) === id); if (m) m.removed = true; drawChat(location.hash.split('/')[2]);
+    } else if (a === 'decide') {
+      const { error } = await sb.rpc('approve_application', { app: id, approve: el.dataset.ok === '1' }); if (error) throw error;
+      toast(el.dataset.ok === '1' ? 'Approved. Their page is live.' : 'Declined.'); await loadCore(); route();
+    } else if (['savebattle', 'pause', 'endb', 'noshow', 'delb'].includes(a)) {
+      const b = S.battles.find(x => x.id === id); let patch = null, q;
+      if (a === 'savebattle') patch = { youtube_a: document.getElementById('ya-' + id).value.trim(), youtube_b: document.getElementById('yb-' + id).value.trim(), starts_at: new Date(document.getElementById('st-' + id).value).toISOString() };
+      if (a === 'pause') patch = { status: b.status === 'paused' ? 'scheduled' : 'paused' };
+      if (a === 'endb') { if (!confirmed(el, 'Tap again to end it')) return; patch = { status: 'ended' }; }
+      if (a === 'noshow') { if (!confirmed(el, 'Tap again to confirm')) return; patch = { no_show: el.dataset.d }; }
+      if (a === 'delb') { if (!confirmed(el, 'Tap again to delete')) return; q = sb.from('battles').delete().eq('id', id); }
+      const { error } = await (q || sb.from('battles').update(patch).eq('id', id)); if (error) throw error;
+      toast('Saved.'); await loadCore(); route();
+    }
+  } catch (x) { toast(x.message || 'Something went wrong.'); }
+  finally { el.disabled = false; }
+});
+function confirmed(el, msg) { if (el.dataset.armed) return true; el.dataset.armed = '1'; el.disabled = false; const t = el.textContent; el.textContent = msg; setTimeout(() => { delete el.dataset.armed; el.textContent = t; }, 3000); return false; }
+function sheet(html) { document.getElementById('sheet').innerHTML = html ? `<div style="position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center" data-act="close" data-overlay="1"><div class="card" style="width:100%;max-width:480px;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))">${html}</div></div>` : ''; }
+
+// ---------- boot ----------
+window.addEventListener('hashchange', route);
+sb.auth.onAuthStateChange(async (ev, session) => {
+  const was = S.user?.id; S.user = session?.user || null;
+  if (was === S.user?.id && ev !== 'SIGNED_IN') return;
+  await loadProfile(); await loadCore(); route();
+});
+(async () => {
+  let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
+  if (!seen) document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><img src="poster.jpg" alt="Battle of Designrs: coming soon. Let the best designer win."><button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`);
+  const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
+  await loadProfile(); await loadCore(); route();
+  setInterval(async () => { await loadCore(); if (!/^#\/(battle|admin|me)/.test(location.hash)) route(); }, 60000);
+})();
