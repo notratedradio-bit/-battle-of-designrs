@@ -55,8 +55,9 @@ async function loadCore() {
   const [d, p, b] = await Promise.all([
     sb.from('designers').select('*').order('created_at'),
     sb.from('designer_posts').select('*').order('created_at'),
-    sb.from('battles').select('*').order('starts_at')
-  ]);
+    sb.from('battles').select('*').order('starts_at'),
+    sb.rpc('app_counts')
+  ]).then(r => { S.counts = r[3].data?.[0] || S.counts; return r; });
   S.designers = d.data || []; S.byId = Object.fromEntries(S.designers.map(x => [x.id, x]));
   S.posts = {}; (p.data || []).forEach(x => (S.posts[x.designer_id] ||= []).push(x));
   S.battles = b.data || [];
@@ -95,12 +96,21 @@ function viewHome() {
     hero = `<div class="card lime"><p class="lbl lime">Next battle · ${esc(b.style)}</p><div class="clock" style="font-size:40px" data-end="${new Date(b.starts_at).getTime()}">${fmt(new Date(b.starts_at) - Date.now())}</div>
     <p class="body">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · ${esc(tz(b.starts_at))}</p><a class="btn full" href="#/battle/${b.id}">See battle</a></div>`;
   }
-  return `${hero}
+  const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 6 - c.designers);
+  const test = `<div class="card lime"><p class="lbl lime">This is the test</p><h2 style="font-size:30px">WE'RE LOOKING FOR 6 DESIGNERS</h2>
+  <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 6 designers for the first battle day.</p>
+  <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
+  <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
+  ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>
+  <div class="card"><p class="lbl">Fans</p><p class="body">Sign up now so you're ready to watch and vote on battle day.</p>
+  <div class="between"><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span><span class="small">fans signed up</span></div>
+  ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a fan</a>'}</div>`;
+  return `${test}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
   <div class="styles">${STYLES.map(s => `<div class="st ${TEST_STYLES[s] ? 'on' : ''}"><div class="bold">${s}</div><div class="small">${TEST_STYLES[s] ? 'In the test' : 'After the test'}</div></div>`).join('')}</div>
-  <div class="card dash"><p class="lbl lime">Designers</p><p class="body">Challenges open after the test. For now, designers get in by submission.</p><a class="btn ghost full" href="#/me">Apply as a designer</a></div>`;
+  <p class="small">Challenges between designers open after the test.</p>`;
 }
 
 function viewBattles() {
@@ -242,7 +252,7 @@ async function viewDesigner(handle) {
 }
 
 async function viewMe() {
-  if (!S.user) return `<h1>SIGN IN</h1><p class="body">Sign in to vote, chat and follow designers. We'll email you a sign-in link. No password.</p>
+  if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Fans:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
   <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><button class="btn full">Email me a sign-in link</button>
   <p class="small" id="sent"></p></form>`;
   const { data: apps } = await sb.from('applications').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
@@ -261,7 +271,7 @@ async function viewMe() {
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
 }
 function applyForm() {
-  return `<h1 style="font-size:26px">APPLY AS A DESIGNER</h1><p class="body">Send 4 pieces you've made. We approve designers before they can battle.</p>
+  return `<h1 style="font-size:26px">APPLY AS A DESIGNER</h1><p class="body">We're picking 6 designers for the test. Send 4 pieces you've made. We review every submission.</p>
   <form id="af" style="display:flex;flex-direction:column;gap:14px">
   <div class="field"><span class="l">4 pieces</span><div class="slots">${S.photos.map((p, i) => `<label class="slot" for="ph${i}">${p ? `<img src="${esc(p.preview)}" alt="">` : '+'}</label><input type="file" accept="image/*" id="ph${i}" data-i="${i}" hidden>`).join('')}</div></div>
   <div class="field"><label for="a-name">Designer or brand name</label><input id="a-name" required maxlength="40"></div>
@@ -278,6 +288,7 @@ async function viewAdmin() {
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
+  <div class="stats"><div><b>${S.counts?.fans ?? 0}</b><span>Fans signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
     <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
