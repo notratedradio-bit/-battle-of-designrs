@@ -407,7 +407,8 @@ function viewHost(step) {
   ${f('Business name', 'e.g. Your Boutique')}<div class="field"><span class="l">What are you?</span>${pills(['Boutique', 'Brand', 'Store', 'Event'], 'Boutique')}</div>
   ${f('City', 'Los Angeles')}${f('Instagram', '@yourstore')}${f('Website (optional)', 'yourstore.com')}
   <div class="field"><span class="l">Plan you're interested in</span>${pills(['Free', 'Starter', 'Pro', 'Elite'], 'Starter')}</div>
-  ${f('What prize would you offer?', 'A spot in our shop, cash, gear…')}<a class="btn full" href="#/host/sent">Send application</a>`;
+  ${f('What prize would you offer?', 'A spot in our shop, cash, gear…')}<button class="btn full" disabled>Send application · Not yet available</button>
+  <a class="btn ghost full" href="#/host/admin">Preview the host admin →</a>`;
   else if (step === 'sent') b = `<div class="card lime" style="align-items:center;text-align:center;padding:28px 16px"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#C8F031" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>
   <h1>APPLICATION SENT</h1><p class="body">Thanks for applying to host on Battle of Designrs. We review every host and will get back to you if you're approved.</p><p class="small">Status: <b class="tlime">Under review</b></p></div>
   <a class="btn ghost full" href="#/host/admin">Preview: once you're approved →</a>`;
