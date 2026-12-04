@@ -27,9 +27,10 @@ button{cursor:pointer}
 .who{margin-left:auto;font-size:12px;font-weight:800;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);white-space:nowrap;text-decoration:none}
 main{flex:1;padding:16px 16px 110px;display:flex;flex-direction:column;gap:14px}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(11,11,11,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #222;padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:6}
-nav a{min-height:52px;color:var(--muted);font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-decoration:none}
-nav a::before{content:"";width:6px;height:6px;border-radius:3px;background:transparent}
-nav a.on{color:var(--lime)}nav a.on::before{background:var(--lime)}
+nav a{min-height:58px;gap:3px;color:var(--muted);font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-decoration:none}
+nav a .ic{font-size:22px;line-height:1;filter:grayscale(.6);opacity:.7;transition:transform .15s}
+nav a.on .ic{filter:none;opacity:1;transform:scale(1.12)}
+nav a.on{color:var(--lime)}
 
 .card{background:rgba(22,22,22,.72);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .card.dash{border-style:dashed}.card.hot{border-color:var(--red)}.card.lime{border-color:var(--lime)}
