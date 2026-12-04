@@ -344,6 +344,7 @@ async function viewAdmin() {
 function viewAbout() {
   return `<a class="back" href="#/">← Home</a><h1>HOW IT WORKS</h1>
   <p class="body">Battle of Designrs is where designers battle 1v1, live, for the title of best designer. Viewers watch, chat and vote. The winner earns points and climbs the rankings in their style.</p>
+  <div class="card dash"><p class="lbl lime">This is the test version</p><p class="body">The rules below are for our first test. After the test, Battle of Designrs opens up as a full platform: designers challenge each other, and brands, stores and event hosts run their own battles, online and live.</p></div>
   <div class="card"><p class="lbl lime">A battle, start to finish</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>Battles are scheduled ahead of time, so set a reminder.</li>
