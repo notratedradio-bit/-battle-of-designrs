@@ -759,11 +759,11 @@ document.addEventListener('click', async e => {
   const a = el.dataset.act, id = el.dataset.id;
   if (a === 'rules') return sheet(`<h2 style="font-size:26px">CHAT RULES</h2><div class="body">No hate or harassment: no racism, threats or attacks on a designer.<br>No spam or links.<br>Hype and trash talk about the clothes are fine. Nothing about the person.</div><p class="small">First break: removed from that battle's chat. Second: banned.</p><button class="btn full" data-act="close">Got it</button>`);
   if (a === 'close') { if (el.dataset.overlay && e.target !== el) return; return sheet(''); }
-  if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} startInstallTimer(); startPopTimer(); return; }
+  if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} startPops(); return; }
   if (a === 'getapp') { showInstall(true); return; }
-  if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); } document.querySelector('.pop')?.remove(); return; }
+  if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); } document.querySelector('.pop')?.remove(); startPopTimer(30000); return; }
   if (a === 'copylink') { try { navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it in Safari or Chrome.'); } catch { toast(APP_URL); } return; }
-  if (a === 'popclose') { if (el.dataset.overlay && e.target !== el) return; document.querySelector('.pop')?.remove(); return; }
+  if (a === 'popclose') { if (el.dataset.overlay && e.target !== el) return; const pop = document.querySelector('.pop'); const wasInstall = pop?.dataset.kind === 'install'; pop?.remove(); if (wasInstall) startPopTimer(30000); return; }
   if (a === 'popshare') {
     const data = { title: 'Battle of Designrs', text: 'Designers battle 1v1 live and viewers pick the winner. Sign up so we can unlock test day:', url: APP_URL };
     try { if (navigator.share) { await navigator.share(data); document.querySelector('.pop')?.remove(); return; } } catch { return; }
@@ -846,8 +846,8 @@ window.addEventListener('appinstalled', () => { deferredInstall = null; document
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const SHARE_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-3px" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
 function showInstall(force) {
-  if (isStandalone()) { if (force) toast("You're already using the app."); return; }
-  if (!force) { let last = 0; try { last = +localStorage.getItem('bod-inst') || 0; } catch {} if (Date.now() - last < 3 * 24 * 3600e3) return; }
+  if (isStandalone()) { if (force) toast("You're already using the app."); return false; }
+  if (!force) { let last = 0; try { last = +localStorage.getItem('bod-inst') || 0; } catch {} if (Date.now() - last < 3 * 24 * 3600e3) return false; }
   try { localStorage.setItem('bod-inst', String(Date.now())); } catch {}
   document.querySelector('.pop')?.remove();
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -858,16 +858,22 @@ function showInstall(force) {
   else if (ios) steps = `<ol class="body" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">${li(`Tap the <b>Share</b> button ${SHARE_IC} in Safari. (If you don't see it, tap <b>•••</b> first.)`)}${li('Scroll down and tap <b>Add to Home Screen</b>.')}${li('Tap <b>Add</b>. Done!')}</ol>`;
   else if (deferredInstall) steps = `<button class="btn full" data-act="install">Install the app</button>`;
   else steps = `<ol class="body" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">${li('Tap the <b>⋮</b> menu at the top right of your browser.')}${li('Tap <b>Install app</b> or <b>Add to Home screen</b>.')}${li('Tap <b>Install</b> or <b>Add</b>. Done!')}</ol>`;
-  document.body.insertAdjacentHTML('beforeend', `<div class="pop" data-act="popclose" data-overlay="1" role="dialog" aria-modal="true" aria-label="Get the app"><div class="box">
+  document.body.insertAdjacentHTML('beforeend', `<div class="pop" data-kind="install" data-act="popclose" data-overlay="1" role="dialog" aria-modal="true" aria-label="Get the app"><div class="box">
     <button class="x" data-act="popclose" aria-label="Close">×</button>
     <div class="in" style="padding-top:26px"><img src="icon-192.png" alt="" style="width:84px;height:84px;border-radius:20px;align-self:center;object-fit:cover">
     <h2 style="font-size:30px">GET THE APP</h2><p class="small" style="margin:0">Free. No App Store needed. Takes about 10 seconds, and it opens full screen from your home screen like any app.</p>
     ${steps}<button class="back" style="align-self:center" data-act="popclose">Not now</button></div></div></div>`);
+  return true;
 }
-function startInstallTimer() { setTimeout(() => { if (!document.getElementById('splash') && !document.querySelector('.pop')) showInstall(false); }, 2500); }
+// First visit in the browser: Get the app at 2s, Share & Follow 30s after it's closed.
+// In the home-screen app (or if Get the app was dismissed lately): Share & Follow at 15s.
+function startPops() {
+  if (isStandalone()) { startPopTimer(15000); return; }
+  setTimeout(() => { if (document.getElementById('splash') || document.querySelector('.pop')) return; if (!showInstall(false)) startPopTimer(13000); }, 2000);
+}
 const IG = 'https://www.instagram.com/battleofdesignrs';
 const APP_URL = 'https://notratedradio-bit.github.io/-battle-of-designrs/';
-function startPopTimer() {
+function startPopTimer(delay = 15000) {
   let last = 0; try { last = +localStorage.getItem('bod-pop') || 0; } catch {}
   if (Date.now() - last < 24 * 3600e3) return;
   setTimeout(() => {
@@ -881,12 +887,12 @@ function startPopTimer() {
       <a class="btn full" href="${IG}" target="_blank" rel="noopener" data-act="popclose" data-keep="1">Follow on Instagram</a>
       <button class="btn ghost full" data-act="popshare">Share the app</button>
       <button class="back" style="align-self:center" data-act="popclose">Not now</button></div></div></div>`);
-  }, 6000);
+  }, delay);
 }
 
 (async () => {
   let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
-  if (seen) { startInstallTimer(); startPopTimer(); }
+  if (seen) startPops();
   if (!seen) document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><img src="poster.jpg" alt="Battle of Designrs: coming soon. Let the best designer win."><button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`);
   const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
   await loadProfile(); await loadCore(); route();
