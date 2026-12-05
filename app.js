@@ -194,11 +194,13 @@ async function renderBattleStage(id, force) {
   } else if (st === 'flip') {
     el.innerHTML = `<div class="card" style="text-align:center"><p class="lbl">Coin flip</p><div class="coin">${ini(S.byId[f])}</div><p class="body"><b>${esc(handleOf(f))}</b> goes first.</p><p class="small">Live in <span class="clock" data-end="${stageEnd(b, st)}">${fmt(stageEnd(b, st) - Date.now())}</span></p></div>`;
   } else if (st === 'live1' || st === 'live2') {
-    const [d, y] = st === 'live1' ? [f, fy] : [s2, sy], vid = ytId(y);
-    el.innerHTML = `<div class="stage">${vid ? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` : `<div class="wait">${esc(handleOf(d))}'s stream link isn't in yet.<br>Hang tight.</div>`}${paused}</div>
+    const [d, y] = st === 'live1' ? [f, fy] : [s2, sy], vid = ytId(y), inApp = isAppStream(y);
+    el.innerHTML = `${inApp ? '<div id="lkbox"></div>' : `<div class="stage">${vid ? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` : `<div class="wait">${esc(handleOf(d))}'s stream link isn't in yet.<br>Hang tight.</div>`}${paused}</div>`}
     <div class="between"><span class="badge" style="background:var(--red);color:#fff"><span class="dot" style="background:#fff"></span>LIVE · ${esc(handleOf(d))} · ${st === 'live1' ? '1st' : '2nd'}</span><span class="clock" style="font-size:22px" data-end="${stageEnd(b, st)}">${fmt(stageEnd(b, st) - Date.now())}</span></div>
     <p class="small">Up to 15 minutes for 4 looks. Tap the video for sound. ${st === 'live1' ? 'Then ' + esc(handleOf(s2)) + '.' : 'Then voting opens for 1 hour.'}</p>`;
+    if (inApp) lkJoin('battle-' + id, document.getElementById('lkbox'), 'd:' + d); else lkLeave();
   } else {
+    if (LK.room) lkLeave();
     const { data: rs } = await sb.rpc('battle_result', { bid: id });
     const r = rs?.[0] || {};
     let mine = null;
@@ -357,13 +359,14 @@ async function viewAdmin() {
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
+  <a class="btn ghost full" href="#/golive">Practice in-app stream</a>
   <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Viewers signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
     <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${(b.extra_live1 || b.extra_live2 || b.extra_vote) ? ` · extra time: +${b.extra_live1 + b.extra_live2 + b.extra_vote} min` : ''}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
-    <div class="field"><label for="ya-${b.id}">${esc(handleOf(b.designer_a))} YouTube link</label><input id="ya-${b.id}" value="${esc(b.youtube_a)}" placeholder="https://youtube.com/live/..."></div>
-    <div class="field"><label for="yb-${b.id}">${esc(handleOf(b.designer_b))} YouTube link</label><input id="yb-${b.id}" value="${esc(b.youtube_b)}" placeholder="https://youtube.com/live/..."></div>
+    <div class="field"><label for="ya-${b.id}">${esc(handleOf(b.designer_a))} YouTube link</label><input id="ya-${b.id}" value="${esc(b.youtube_a)}" placeholder="YouTube link, or type app to stream in the app"></div>
+    <div class="field"><label for="yb-${b.id}">${esc(handleOf(b.designer_b))} YouTube link</label><input id="yb-${b.id}" value="${esc(b.youtube_b)}" placeholder="YouTube link, or type app to stream in the app"></div>
     <div class="field"><label for="st-${b.id}">Start time</label><input id="st-${b.id}" type="datetime-local" value="${local(b.starts_at)}"></div>
     <div class="wrap"><button class="btn sm" data-act="savebattle" data-id="${b.id}">Save</button><a class="btn ghost sm" href="#/battle/${b.id}">Watch</a>
     ${['live1', 'live2', 'voting'].includes(st) ? `<button class="btn sm" data-act="plus5" data-id="${b.id}" data-st="${st}">+5 min ${st === 'voting' ? 'voting' : 'for ' + esc(handleOf((st === 'live1' ? order(b)[0] : order(b)[1])[0]))}</button>` : ''}
@@ -634,11 +637,81 @@ function viewExample(step) {
   return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
+// ---------- in-app streaming (LiveKit) ----------
+// In the admin panel, type "app" in a designer's YouTube link box to stream that designer in the app instead.
+const LK = { room: null, local: null, facing: 'environment' };
+const isAppStream = y => /^app$/i.test(String(y || '').trim());
+function loadLK() {
+  if (window.LivekitClient) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the video player. Check your connection.')); document.head.appendChild(s); });
+}
+async function lkToken(room) {
+  const { data } = await sb.auth.getSession();
+  const r = await fetch(SUPABASE_URL + '/functions/v1/livekit-token', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (data.session?.access_token || SUPABASE_KEY) }, body: JSON.stringify({ room }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not connect to the stream.'); return j;
+}
+async function lkStopLocal() { const r = LK.room; for (const t of LK.local || []) { try { await r?.localParticipant.unpublishTrack(t); } catch {} t.stop(); } LK.local = null; }
+async function lkLeave() { await lkStopLocal(); const r = LK.room; LK.room = null; if (r) try { await r.disconnect(); } catch {} }
+function lkControls() {
+  const ctl = document.getElementById('lkctl'); if (!ctl) return;
+  const mine = LK.canPublish && (!LK.want || LK.want === LK.identity);
+  ctl.innerHTML = LK.local ? `<button class="btn ghost sm" data-act="lkflip">Flip camera</button><button class="btn red sm" data-act="lkstop">End my stream</button>`
+    : `<button class="btn ghost sm" data-act="lksound">Tap for sound</button>${mine ? '<button class="btn red sm" data-act="lkgo">Go live</button>' : ''}`;
+}
+function lkPick() {
+  const room = LK.room, v = document.getElementById('lkv'), w = document.getElementById('lkw'), box = document.getElementById('lkbox');
+  if (!room || !v || LK.local) return;
+  let vt = null; const at = [];
+  room.remoteParticipants.forEach(p => { if (LK.want && p.identity !== LK.want) return; p.trackPublications.forEach(pub => { if (!pub.track) return; if (pub.kind === 'video' && !vt) vt = pub.track; if (pub.kind === 'audio') at.push(pub.track); }); });
+  if (vt) { vt.attach(v); at.forEach(a => { if (!a.attachedElements.length) { const el = a.attach(); el.hidden = true; box.appendChild(el); } }); w.style.display = 'none'; }
+  else { v.srcObject = null; w.style.display = ''; w.textContent = 'Waiting for the designer to go live…'; }
+}
+async function lkJoin(roomName, box, want) {
+  await lkLeave();
+  box.innerHTML = `<div class="stage"><video id="lkv" playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video><div class="wait" id="lkw">Connecting…</div></div><div class="wrap" id="lkctl" style="margin-top:8px"></div>`;
+  try {
+    await loadLK(); const t = await lkToken(roomName);
+    if (!document.body.contains(box)) return;
+    const { Room, RoomEvent } = LivekitClient;
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    Object.assign(LK, { room, canPublish: t.canPublish, identity: t.identity, want });
+    room.on(RoomEvent.TrackSubscribed, lkPick).on(RoomEvent.TrackUnsubscribed, lkPick).on(RoomEvent.ParticipantDisconnected, lkPick)
+      .on(RoomEvent.Disconnected, () => { const w = document.getElementById('lkw'); if (w && LK.room === null) return; if (w) { w.style.display = ''; w.textContent = 'Disconnected. Pull down to refresh.'; } });
+    await room.connect(t.url, t.token); lkPick(); lkControls();
+  } catch (e) { const w = document.getElementById('lkw'); if (w) w.textContent = e.message; }
+}
+async function lkAct(a) {
+  const { createLocalTracks, VideoPresets } = window.LivekitClient || {};
+  if (a === 'lksound') { try { await LK.room?.startAudio(); } catch {} const v = document.getElementById('lkv'); if (v) v.muted = false; document.querySelectorAll('#lkbox audio').forEach(x => x.play().catch(() => {})); toast('Sound on'); return; }
+  if (a === 'lkgo') {
+    if (!LK.room) return;
+    try {
+      const tracks = await createLocalTracks({ audio: true, video: { facingMode: LK.facing, resolution: VideoPresets.h720.resolution } });
+      for (const t of tracks) await LK.room.localParticipant.publishTrack(t);
+      LK.local = tracks; tracks.find(t => t.kind === 'video')?.attach(document.getElementById('lkv'));
+      document.getElementById('lkw').style.display = 'none'; lkControls(); toast("You're live! Keep the app open.");
+    } catch (e) { toast('Could not start your camera. Allow camera and microphone access, then try again.'); }
+    return;
+  }
+  if (a === 'lkflip') { LK.facing = LK.facing === 'environment' ? 'user' : 'environment'; const v = (LK.local || []).find(t => t.kind === 'video'); try { await v?.restartTrack({ facingMode: LK.facing }); } catch {} return; }
+  if (a === 'lkstop') { await lkStopLocal(); lkPick(); lkControls(); toast('Your stream ended.'); }
+}
+function viewGoLive() {
+  return `<a class="back" href="#/">← Home</a><h1>PRACTICE STREAM</h1>
+  <p class="body">Test in-app streaming with no YouTube. Approved designers and staff can go live here. Anyone with the link can watch.</p>
+  <div id="lkbox"></div>
+  <div class="card"><p class="lbl lime">How to test</p><ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+  <li>On your phone, sign in and tap <b>Go live</b>. Allow the camera and microphone.</li>
+  <li>Send this page's link to a friend, or open it on a second phone.</li>
+  <li>They tap <b>Tap for sound</b> to hear you.</li>
+  <li>Tap <b>End my stream</b> when you're done. Free plan: 5,000 viewer-minutes a month.</li></ol></div>`;
+}
+
 // ---------- router ----------
 async function route() {
-  clearTimers(); lastStage = null; lastResultKey = null;
+  clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', golive: 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -656,11 +729,13 @@ async function route() {
     else if (p === 'challenge') html = viewChallenge(arg);
     else if (p === 'profile') html = viewProfilePreview(arg);
     else if (p === 'example') html = viewExample(arg);
+    else if (p === 'golive') html = viewGoLive();
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad can be here<small>Tap to get in touch</small></a>') + html; setWho();
   bindPage(p, arg);
+  if (p === 'golive') lkJoin('practice', document.getElementById('lkbox'), null);
   S.timers.push(setInterval(tick, 1000));
   if (p === 'battle' && arg) {
     await renderBattleStage(arg, true); loadChat(arg);
@@ -760,6 +835,7 @@ document.addEventListener('click', async e => {
   if (a === 'rules') return sheet(`<h2 style="font-size:26px">CHAT RULES</h2><div class="body">No hate or harassment: no racism, threats or attacks on a designer.<br>No spam or links.<br>Hype and trash talk about the clothes are fine. Nothing about the person.</div><p class="small">First break: removed from that battle's chat. Second: banned.</p><button class="btn full" data-act="close">Got it</button>`);
   if (a === 'close') { if (el.dataset.overlay && e.target !== el) return; return sheet(''); }
   if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} startPops(); return; }
+  if (a.startsWith('lk')) { lkAct(a); return; }
   if (a === 'getapp') { showInstall(true); return; }
   if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); } document.querySelector('.pop')?.remove(); startPopTimer(30000); return; }
   if (a === 'copylink') { try { navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it in Safari or Chrome.'); } catch { toast(APP_URL); } return; }
