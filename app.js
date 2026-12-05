@@ -121,7 +121,8 @@ function viewHome() {
   <div class="bar"><i class="w" style="width:${Math.min(100, c.fans / FAN_GOAL * 100)}%"></i></div>
   ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
-  return `${getApp}${test}${about}${hero}
+  const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot"></span><span style="flex:1"><b style="font-size:16px">Live</b><br><span class="small">Watch Battle of Designrs live in the app</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
+  return `${getApp}${liveCard}${test}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
@@ -375,17 +376,15 @@ async function viewAdmin() {
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
-  <a class="btn ghost full" href="#/golive">Practice in-app stream</a>
+  <a class="btn ghost full" href="#/golive">Go live (only you)</a>
   <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Viewers signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
     <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${(b.extra_live1 || b.extra_live2 || b.extra_vote) ? ` · extra time: +${b.extra_live1 + b.extra_live2 + b.extra_vote} min` : ''}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
-    <div class="field"><label for="ya-${b.id}">${esc(handleOf(b.designer_a))} YouTube link</label><input id="ya-${b.id}" value="${esc(b.youtube_a)}" placeholder="YouTube link, or type app to stream in the app"></div>
-    <div class="field"><label for="yb-${b.id}">${esc(handleOf(b.designer_b))} YouTube link</label><input id="yb-${b.id}" value="${esc(b.youtube_b)}" placeholder="YouTube link, or type app to stream in the app"></div>
     <div class="field"><label for="st-${b.id}">Start time</label><input id="st-${b.id}" type="datetime-local" value="${local(b.starts_at)}"></div>
     <div class="field"><label for="sp-${b.id}">Sponsor on the red stream frame</label><input id="sp-${b.id}" value="${esc(b.sponsor)}" maxlength="60" placeholder="e.g. EXPENSIVE PARADISE · @expensiveparadise"></div>
-    ${isShow(b) ? `<p class="small" style="margin:0">In-app show · ready: ${b.ready_a ? '✓' : '…'} ${esc(handleOf(b.designer_a))}, ${b.ready_b ? '✓' : '…'} ${esc(handleOf(b.designer_b))}${b.live_at ? ' · started' : ''}</p>` : '<p class="small" style="margin:0">Type <b>app</b> in both link boxes for the full in-app show.</p>'}
+    ${isShow(b) ? `<p class="small" style="margin:0">In-app show · ready: ${b.ready_a ? '✓' : '…'} ${esc(handleOf(b.designer_a))}, ${b.ready_b ? '✓' : '…'} ${esc(handleOf(b.designer_b))}${b.live_at ? ' · started' : ''}</p>` : ''}
     <div class="wrap"><button class="btn sm" data-act="savebattle" data-id="${b.id}">Save</button><a class="btn ghost sm" href="#/battle/${b.id}">Watch</a>${isShow(b) && st !== 'done' ? `${b.live_at ? '' : `<button class="btn sm" data-act="shstart" data-id="${b.id}">Start show now</button>`}<button class="btn ghost sm" data-act="shreset" data-id="${b.id}">Reset show</button>` : ''}
     ${['live1', 'live2', 'voting'].includes(st) ? `<button class="btn sm" data-act="plus5" data-id="${b.id}" data-st="${st}">+5 min ${st === 'voting' ? 'voting' : 'for ' + esc(handleOf((st === 'live1' ? order(b)[0] : order(b)[1])[0]))}</button>` : ''}
     ${st !== 'done' && st !== 'upcoming' ? `<button class="btn ghost sm" data-act="pause" data-id="${b.id}">${b.status === 'paused' ? 'Resume' : 'Pause'}</button><button class="btn red sm" data-act="endb" data-id="${b.id}">End battle</button>` : ''}
@@ -423,8 +422,11 @@ function viewAbout() {
   <div class="card"><p class="lbl lime">A battle, start to finish</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>Battles are scheduled ahead of time, so set a reminder.</li>
-  <li>A coin flip decides who goes first.</li>
-  <li>Each designer goes live for up to 15 minutes to show 4 pieces they made.</li>
+  <li>Both designers check in and tap READY, then a 20-second countdown starts the show.</li>
+  <li>Each designer introduces themselves and their brand (90 seconds each).</li>
+  <li>A coin flip, and the winner picks whether to go first or second.</li>
+  <li>Each designer takes the full screen for up to 15 minutes to show 4 pieces they made, with a 30-second intermission in between.</li>
+  <li>Both come back for a 30-second final word each.</li>
   <li>Voting stays open for 1 hour after the battle, so people who missed it live can still vote.</li>
   <li>The winner is revealed and points are added to the rankings.</li></ol></div>
   <div class="card"><p class="lbl lime">Voting rules</p>
@@ -438,7 +440,7 @@ function viewAbout() {
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>Apply with 4 pieces you made yourself. We review every application and will get back to you if you made it.</li>
   <li>Your pieces must be your own original work.</li>
-  <li>Show up on time with your YouTube live ready. Missing your battle costs 2 points.</li>
+  <li>Show up on time, check in with your camera on, and tap READY. Missing your battle costs 2 points.</li>
   <li>Pick the style you design in when you apply, so we can match you with an opponent in the same style. For example, a Streetwear designer battles another Streetwear designer, and a Vintage / Thrift designer battles another Vintage / Thrift designer.</li></ul></div>
   <div class="card"><p class="lbl lime">Chat rules</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
@@ -530,7 +532,6 @@ function viewChallenge(step) {
   ${f('Battle date', 'Sat, Jan 17')}${f('Start time', '7:00 PM')}
   <p class="small" style="margin:0">Battles must be set at least 48 hours ahead so fans can plan to watch.</p>
   <div class="field"><span class="l">Your 4 pieces</span>${pieces('Piece')}<p class="small" style="margin:0">Pieces you already made. You show these live on battle day.</p></div>
-  ${f('Your YouTube channel', 'youtube.com/@yourchannel')}
   ${f('Message (optional)', "Let's see what you got")}
   ${na('Send challenge')}<a class="btn ghost full" href="#/challenge/incoming">Preview: what your opponent sees →</a>`;
   else if (step === 'incoming') b = `${back('/new', 'New challenge')}<p class="lbl lime">Challenge received</p><h1>@DESIGNER_ONE WANTS TO BATTLE</h1>
@@ -545,7 +546,7 @@ function viewChallenge(step) {
   <p class="small" style="margin:0">Streetwear · Sat, Jan 17 · 7:00 PM</p><p class="big" style="font-size:34px">12:06:41:08</p><p class="small" style="margin:0">days · hours · minutes · seconds</p></div>
   <div class="card"><p class="lbl lime">Before battle day</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
-  <li>Add your YouTube live link to the battle (at least 1 hour before).</li>
+  <li>Test your camera and mic in the app the day before.</li>
   <li>Your 4 pieces are locked in. You can't swap them after accepting.</li>
   <li>Your viewers get a reminder 24 hours and 15 minutes before.</li>
   <li>Be ready on time. A no-show costs 2 points.</li></ol></div>
@@ -555,26 +556,19 @@ function viewChallenge(step) {
   <li>Each designer gets up to 15 minutes live to show their 4 pieces.</li>
   <li>Fans vote for 1 hour after, one vote per person.</li>
   <li>Win +3, loss +1. Under 10 votes is a no contest.</li></ol></div>
-  <a class="btn full" href="#/challenge/youtube">Add YouTube link →</a>`;
-  else if (step === 'youtube') b = `${back('/set', 'Battle locked in')}<p class="lbl lime">Connect your stream</p><h1>YOUR YOUTUBE SETUP</h1>
-  <p class="body">Battles stream from your own YouTube channel and play right inside the app. Add your links here so we can put your stream in the battle.</p>
-  ${f('Your YouTube channel link', 'youtube.com/@yourchannel')}
-  ${f('Your live stream link for this battle', 'youtube.com/live/…')}
-  <p class="small" style="margin:0">Schedule your stream on YouTube, then paste its link here at least 1 hour before the battle.</p>
-  <div class="card"><div class="between"><b>Test your stream</b><span class="small">Not checked yet</span></div><p class="small" style="margin:0">We'll play your link here so you can see it works before battle day.</p><button class="btn ghost full" disabled>Run a test · Not yet available</button></div>
+  <a class="btn full" href="#/challenge/youtube">Stream setup →</a>`;
+  else if (step === 'youtube') b = `${back('/set', 'Battle locked in')}<p class="lbl lime">Get ready to go live</p><h1>YOUR STREAM SETUP</h1>
+  <p class="body">Battles stream right inside the Battle of Designrs app. No YouTube or other apps needed: you go live from your phone in the battle itself.</p>
+  <div class="card"><div class="between"><b>Test your camera</b><span class="small">Not checked yet</span></div><p class="small" style="margin:0">Check your camera and mic here before battle day.</p><button class="btn ghost full" disabled>Run a test · Not yet available</button></div>
   <div class="card"><p class="lbl lime">What you need to do on your end</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px">
-  <li><b>Have a YouTube channel.</b> Free with any Google account.</li>
-  <li><b>Verify your channel</b> with your phone number in YouTube Studio.</li>
-  <li><b>Turn on live streaming at least 2 days early.</b> The first time takes up to 24 hours to activate.</li>
-  <li><b>Pick how you'll stream.</b> A computer with a webcam, or a streaming app on your phone like Streamlabs. Going live from the YouTube phone app needs 50+ subscribers, and under 1,000 subscribers YouTube may limit who can watch.</li>
-  <li><b>Set the stream to Public or Unlisted</b> (not Private), or the app can't play it.</li>
-  <li><b>Leave "Allow embedding" on</b> in your stream settings so it plays inside the app.</li>
-  <li><b>Turn ads off</b> for your battle stream if your channel is monetized.</li>
-  <li><b>Use strong Wi-Fi</b>, keep your phone plugged in, and put the camera on a tripod with good lighting.</li>
-  <li><b>Keep a second device</b> to read the app's chat while you show your pieces.</li>
-  <li><b>Do a 5-minute test stream</b> the day before.</li></ol></div>
-  <button class="btn full" disabled>Save my stream links · Not yet available</button>`;
+  <li><b>Use the app on your phone</b>, signed in with your designer account.</li>
+  <li><b>Allow camera and microphone</b> when the app asks.</li>
+  <li><b>Use strong Wi-Fi</b> and keep your phone plugged in.</li>
+  <li><b>Set up a tripod and good lighting</b> so your pieces look their best.</li>
+  <li><b>Join the green room 10 minutes early</b> and tap READY.</li>
+  <li><b>Stay on the battle screen</b> for the whole show. Leaving the app stops your video.</li>
+  <li><b>Use Flip camera</b> to switch between your face and your pieces.</li></ol></div>`;
   else b = `<a class="back" href="#/designers">← Designers</a><h1>CHALLENGE A DESIGNER</h1>
   <p class="body">After the test, approved designers can challenge each other to a 1v1 battle any time. Here's how it will work.</p>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Challenges open after the testing phase. Rules may change as we test.</p>
@@ -584,7 +578,7 @@ function viewChallenge(step) {
   <li><b>Pick your opponent.</b> Challenge a designer by name, or get a random match.</li>
   <li><b>Set the date.</b> At least 48 hours ahead, so fans can plan to watch.</li>
   <li><b>Choose your 4 pieces.</b> Pieces you already made.</li>
-  <li><b>Connect your YouTube.</b> Add your channel, then your live stream link before the battle.</li>
+  <li><b>Get your setup ready.</b> Phone, tripod, good lighting and strong Wi-Fi. You go live right in the app.</li>
   <li><b>They accept or decline</b> within 24 hours. No answer and it expires, no points lost.</li>
   <li><b>Battle day.</b> Coin flip, 15 minutes each live, 1 hour of voting, points to the rankings.</li></ol></div>
   <div class="card"><p class="lbl lime">The fine print</p>
@@ -636,7 +630,7 @@ function viewExample(step) {
     <div class="between"><span class="tag main">Main event · Streetwear</span><span class="tag live"><span class="dot" style="background:#fff"></span>LIVE</span></div>
     <div class="vs"><div><span class="av top" style="width:52px;height:52px">D1</span><b>@designer_one</b><br><span class="small">9–3 · #2 Streetwear</span></div><span class="x">VS</span><div style="text-align:right"><span class="av" style="width:52px;height:52px;margin-left:auto">D2</span><b>@designer_two</b><br><span class="small">7–4 · #4 Streetwear</span></div></div>
     <p class="small" style="margin:0">Coin flip: <b style="color:var(--ink)">@designer_one</b> goes first.</p>
-    <div class="stage"><div class="wait"><span><b style="color:var(--ink);font-size:16px">@designer_one's YouTube live plays here</b><br>Showing piece 2 of 4</span></div></div>
+    <div class="stage"><div class="wait"><span><b style="color:var(--ink);font-size:16px">@designer_one is live here</b><br>Showing piece 2 of 4</span></div></div>
     <div class="card"><div class="between"><b>Round 1 · @designer_one</b><span class="big tlime" style="font-size:28px">08:41</span></div><div class="bar"><i class="w" style="width:42%"></i></div><p class="small" style="margin:0">Up next: @designer_two for 15 minutes. Voting opens right after.</p></div>
     <div class="card"><p class="lbl lime">Then: voting (1 hour)</p><p class="small" style="margin:0">Once both designers have shown their 4 pieces, everyone signed in gets one vote. Results stay hidden until voting closes.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" disabled>Vote @designer_one</button><button class="btn" disabled>Vote @designer_two</button></div><p class="small" style="margin:0;text-align:center">Voting closes in 59:12</p></div>
@@ -656,7 +650,6 @@ function viewExample(step) {
 }
 
 // ---------- in-app streaming (LiveKit) ----------
-// In the admin panel, type "app" in a designer's YouTube link box to stream that designer in the app instead.
 const LK = { room: null, local: null, facing: 'environment' };
 const isAppStream = y => /^app$/i.test(String(y || '').trim());
 function loadLK() {
@@ -674,7 +667,7 @@ function lkControls() {
   const ctl = document.getElementById('lkctl'); if (!ctl) return;
   const mine = LK.canPublish && (!LK.want || LK.want === LK.identity);
   ctl.innerHTML = LK.local ? `<button class="btn ghost sm" data-act="lkflip">Flip camera</button><button class="btn red sm" data-act="lkstop">End my stream</button>`
-    : `<button class="btn ghost sm" data-act="lksound">Tap for sound</button>${mine ? '<button class="btn red sm" data-act="lkgo">Go live</button>' : ''}`;
+    : `<button class="btn ghost sm" data-act="lksound">Tap for sound</button>${mine ? '<button class="btn red sm" data-act="lkgo">Go live</button>' : (LK.roomName === 'practice' || !LK.want) ? '<button class="btn sm" disabled>Go live · Not available at the moment</button>' : ''}`;
 }
 function lkPick() {
   const room = LK.room, v = document.getElementById('lkv'), w = document.getElementById('lkw'), box = document.getElementById('lkbox');
@@ -682,7 +675,7 @@ function lkPick() {
   let vt = null; const at = [];
   room.remoteParticipants.forEach(p => { if (LK.want && p.identity !== LK.want) return; p.trackPublications.forEach(pub => { if (!pub.track) return; if (pub.kind === 'video' && !vt) vt = pub.track; if (pub.kind === 'audio') at.push(pub.track); }); });
   if (vt) { vt.attach(v); at.forEach(a => { if (!a.attachedElements.length) { const el = a.attach(); el.hidden = true; box.appendChild(el); } }); w.style.display = 'none'; }
-  else { v.srcObject = null; w.style.display = ''; w.textContent = 'Waiting for the designer to go live…'; }
+  else { v.srcObject = null; w.style.display = ''; w.textContent = LK.roomName === 'practice' ? 'Nobody is live right now. Check back soon.' : 'Waiting for the designer to go live…'; }
 }
 async function lkJoin(roomName, box, want) {
   await lkLeave();
@@ -692,7 +685,7 @@ async function lkJoin(roomName, box, want) {
     if (!document.body.contains(box)) return;
     const { Room, RoomEvent } = LivekitClient;
     const room = new Room({ adaptiveStream: true, dynacast: true });
-    Object.assign(LK, { room, canPublish: t.canPublish, identity: t.identity, want });
+    Object.assign(LK, { room, roomName, canPublish: t.canPublish, identity: t.identity, want });
     room.on(RoomEvent.TrackSubscribed, lkPick).on(RoomEvent.TrackUnsubscribed, lkPick).on(RoomEvent.ParticipantDisconnected, lkPick)
       .on(RoomEvent.Disconnected, () => { const w = document.getElementById('lkw'); if (w && LK.room === null) return; if (w) { w.style.display = ''; w.textContent = 'Disconnected. Pull down to refresh.'; } });
     await room.connect(t.url, t.token); lkPick(); lkControls();
@@ -715,10 +708,12 @@ async function lkAct(a) {
   if (a === 'lkstop') { await lkStopLocal(); lkPick(); lkControls(); toast('Your stream ended.'); }
 }
 function viewGoLive() {
-  if (!isAdmin()) return `<a class="back" href="#/">← Home</a><h1>LIVE IN THE APP</h1>
-  <div class="card dash" style="text-align:center;align-items:center"><p class="lbl lime">Not available at the moment</p><p class="body">Streaming straight from the app is coming soon. For now, battles stream from each designer's YouTube and play right here in the app.</p><a class="btn ghost full" href="#/battles">See battles</a></div>`;
-  return `<a class="back" href="#/">← Home</a><h1>PRACTICE STREAM</h1>
-  <p class="body">Only you (admin) can go live or watch here, so nobody else uses up your minutes. Everyone else sees "Not available at the moment."</p>
+  if (!isAdmin()) return `<a class="back" href="#/">← Home</a><h1>LIVE</h1>
+  <p class="body">Watch Battle of Designrs live right here when we're on.</p>
+  <div id="lkbox"></div>
+  <p class="small">Going live yourself isn't available at the moment. Designers go live inside their battles.</p>`;
+  return `<a class="back" href="#/">← Home</a><h1>LIVE</h1>
+  <p class="body">Only you can go live here. Everyone else can watch, and their Go live button says "Not available at the moment."</p>
   <div id="lkbox"></div>
   <div class="card"><p class="lbl lime">How to test</p><ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>On your phone, sign in and tap <b>Go live</b>. Allow the camera and microphone.</li>
@@ -731,7 +726,7 @@ function viewGoLive() {
 // Both stream boxes set to "app" in Admin = the full in-app show:
 // green room (READY) → 20s countdown → split-screen intros (90s each) → coin flip (winner picks order)
 // → round 1 full screen → 30s intermission (sponsor) → round 2 full screen → 60s split face-off → voting.
-const isShow = b => isAppStream(b.youtube_a) && isAppStream(b.youtube_b);
+const isShow = () => true; // all battles stream in the app now (no YouTube)
 const SHOW_LIVE = ['greenroom', 'countdown', 'introA', 'introB', 'flip', 'round1', 'intermission', 'round2', 'faceoff'];
 const SHOW_MAP = { greenroom: 'upcoming', countdown: 'flip', introA: 'flip', introB: 'flip', flip: 'flip', round1: 'live1', intermission: 'live1', round2: 'live2', faceoff: 'live2' };
 const SPONSOR_DEFAULT = 'Your brand here · Sponsor this battle';
@@ -905,7 +900,7 @@ async function route() {
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad can be here<small>Tap to get in touch</small></a>') + html; setWho();
   bindPage(p, arg);
-  if (p === 'golive' && isAdmin()) lkJoin('practice', document.getElementById('lkbox'), null);
+  if (p === 'golive') lkJoin('practice', document.getElementById('lkbox'), null);
   S.timers.push(setInterval(tick, 1000));
   if (p === 'battle' && arg) {
     await renderBattleStage(arg, true); loadChat(arg);
@@ -1050,7 +1045,7 @@ document.addEventListener('click', async e => {
       toast(el.dataset.ok === '1' ? 'Approved. Their page is live.' : 'Declined.'); await loadCore(); route();
     } else if (['savebattle', 'plus5', 'pause', 'endb', 'noshow', 'delb', 'shstart', 'shreset'].includes(a)) {
       const b = S.battles.find(x => x.id === id); let patch = null, q;
-      if (a === 'savebattle') patch = { youtube_a: document.getElementById('ya-' + id).value.trim(), youtube_b: document.getElementById('yb-' + id).value.trim(), starts_at: new Date(document.getElementById('st-' + id).value).toISOString(), sponsor: document.getElementById('sp-' + id).value.trim() || null };
+      if (a === 'savebattle') patch = { starts_at: new Date(document.getElementById('st-' + id).value).toISOString(), sponsor: document.getElementById('sp-' + id).value.trim() || null };
       if (a === 'plus5') { const col = { live1: 'extra_live1', live2: 'extra_live2', voting: 'extra_vote' }[el.dataset.st]; patch = { [col]: (b[col] || 0) + 5 }; }
       if (a === 'pause') patch = { status: b.status === 'paused' ? 'scheduled' : 'paused' };
       if (a === 'shstart') { if (!confirmed(el, 'Tap again to start now')) return; const w = Math.random() < .5 ? 0 : 1; patch = { ready_a: true, ready_b: true, live_at: new Date().toISOString(), flip_winner: w, first_slot: w }; }
