@@ -707,19 +707,35 @@ async function lkAct(a) {
   if (a === 'lkflip') { LK.facing = LK.facing === 'environment' ? 'user' : 'environment'; const v = (LK.local || []).find(t => t.kind === 'video'); try { await v?.restartTrack({ facingMode: LK.facing }); } catch {} return; }
   if (a === 'lkstop') { await lkStopLocal(); lkPick(); lkControls(); toast('Your stream ended.'); }
 }
+// Sample chat on the Live page (just for show)
+const FAKE_CHAT = [['Fan 4821', 'yooo we live 🔥'], ['mia_k', 'that jacket is crazy'], ['Fan 1307', 'who designed that??'], ['jaylen', 'the stitching on that is clean'], ['Fan 9055', 'colorway goes hard'], ['dre.fits', 'need that in a size L asap'], ['Fan 2210', 'streetwear really going up rn'], ['nia.styles', 'drop the link!!'], ['Fan 7734', 'first time here, this is fire'], ['kev', 'who y\'all voting for?'], ['Fan 3318', 'that fit is a 10/10'], ['lex', 'Battle of Designrs on top 🏆']];
+const fakeChatCard = () => `<div class="card"><div class="between"><p class="lbl">Live chat</p><span class="tag">Sample</span></div><div class="chat" id="fakechat" style="max-height:240px"></div>
+  <div class="say"><input placeholder="Chat opens when we're live" disabled><button class="btn sm" disabled>Send</button></div><p class="small" style="margin:0">This is an example of how chat will look.</p></div>`;
+function startFakeChat() {
+  const box = document.getElementById('fakechat'); if (!box) return;
+  let i = 0;
+  const add = () => { const c = document.getElementById('fakechat'); if (!c) return; const [n, m] = FAKE_CHAT[i++ % FAKE_CHAT.length];
+    c.insertAdjacentHTML('beforeend', `<div class="msg" style="animation:fade .3s ease"><b>${esc(n)}</b><span>${esc(m)}</span><span></span></div>`);
+    while (c.children.length > 8) c.firstElementChild.remove(); c.scrollTop = c.scrollHeight; };
+  for (let k = 0; k < 4; k++) add();
+  S.timers.push(setInterval(add, 2500));
+}
+
 function viewGoLive() {
   if (!isAdmin()) return `<a class="back" href="#/">← Home</a><h1>LIVE</h1>
   <p class="body">Watch Battle of Designrs live right here when we're on.</p>
   <div id="lkbox"></div>
-  <p class="small">Going live yourself isn't available at the moment. Designers go live inside their battles.</p>`;
+  <p class="small">Going live yourself isn't available at the moment. Designers go live inside their battles.</p>
+  ${fakeChatCard()}`;
   return `<a class="back" href="#/">← Home</a><h1>LIVE</h1>
   <p class="body">Only you can go live here. Everyone else can watch, and their Go live button says "Not available at the moment."</p>
   <div id="lkbox"></div>
   <div class="card"><p class="lbl lime">How to test</p><ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>On your phone, sign in and tap <b>Go live</b>. Allow the camera and microphone.</li>
-  <li>To watch, open this page on a second phone signed in as you.</li>
+  <li>To watch, open this page on a second phone (anyone can watch).</li>
   <li>They tap <b>Tap for sound</b> to hear you.</li>
-  <li>Tap <b>End my stream</b> when you're done. Free plan: 5,000 viewer-minutes a month.</li></ol></div>`;
+  <li>Tap <b>End my stream</b> when you're done. Free plan: 5,000 viewer-minutes a month.</li></ol></div>
+  ${fakeChatCard()}`;
 }
 
 // ---------- in-app live show ----------
@@ -900,7 +916,7 @@ async function route() {
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad can be here<small>Tap to get in touch</small></a>') + html; setWho();
   bindPage(p, arg);
-  if (p === 'golive') lkJoin('practice', document.getElementById('lkbox'), null);
+  if (p === 'golive') { lkJoin('practice', document.getElementById('lkbox'), null); startFakeChat(); }
   S.timers.push(setInterval(tick, 1000));
   if (p === 'battle' && arg) {
     await renderBattleStage(arg, true); loadChat(arg);
