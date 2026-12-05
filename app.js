@@ -399,6 +399,8 @@ function viewPartner() {
   <p class="small">Or email us directly: <a href="mailto:battleofdesignrs@gmail.com">battleofdesignrs@gmail.com</a></p>`;
 }
 
+const PREVIEW_NOTE = `<div class="card" style="border-color:var(--red);gap:6px;margin-top:56px"><p class="lbl red">Preview only</p><p class="small" style="margin:0;color:var(--soft)">Host pages, designer pages and the host admin panel are here for testing, so you can see how the app will look and work. They aren't open to use yet.</p><p class="small" style="margin:0;color:var(--soft)"><b>Viewers don't get a profile.</b> Signing in lets you watch battles, vote and chat on the live feed. You can't like pictures on designer pages, but you can share them to Instagram and other social media.</p></div>`;
+
 function viewHost(step) {
   const plan = (n, price, txt, hot) => `<div class="card${hot ? ' lime' : ''}" style="gap:4px"><div class="between"><b style="font-size:17px${hot ? ';color:var(--lime)' : ''}">${n}</b><b>${price}</b></div><p class="small" style="margin:0">${txt}</p></div>`;
   const f = (l, ph) => `<div class="field"><label>${l}</label><input placeholder="${ph}"></div>`;
@@ -447,7 +449,7 @@ function viewHost(step) {
   ${plan('Pro', '$89/mo', '6 tournaments a month: three with 4 designers, two with 8, one with 16', true)}
   ${plan('Elite', '$199/mo', 'Unlimited tournaments (4, 8 or 16), a branded host page, and your ad in the sponsor box twice a month for 12 hours on your event day')}
   <a class="btn full" href="#/host/apply">Apply to host</a><a class="btn ghost full" href="#/profile/host">Preview a host profile</a>`;
-  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
 function viewChallenge(step) {
@@ -529,7 +531,7 @@ function viewChallenge(step) {
   <li>Beat a higher-ranked designer for an upset bonus.</li>
   <li>Declining a challenge never costs points.</li></ul></div>
   <a class="btn full" href="#/challenge/new">Start a challenge</a>`;
-  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
 function viewProfilePreview(step) {
@@ -547,7 +549,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">YB</div>
   <div style="flex:1;display:flex;justify-content:space-around">${stat('6', 'Tournaments')}${stat('48', 'Designers')}${stat('3.2K', 'Followers')}</div></div>
   <div><b>Your Boutique</b> <span class="small">· Host</span><p class="body" style="margin:4px 0 0">Boutique · Los Angeles<br>Hosting monthly Streetwear battles. Winner gets a spot in our shop.<br><a href="#/profile/host">yourboutique.com</a></p></div>
-  <div style="display:flex;gap:8px">${nab('Follow')}${nab('Visit shop', 'ghost')}${nab('Join a tournament', 'ghost')}</div>
+  <div style="display:flex;gap:8px">${nab('Follow')}${nab('Visit shop', 'ghost')}${nab('Share', 'ghost')}</div>
   <div style="display:flex;gap:10px;overflow-x:auto">${['NEXT|Upcoming', 'WIN|Past winners', '$|Prizes', 'LIVE|Events', 'SHOP|Our shop'].map(hl).join('')}</div>
   <div class="card hot" style="padding:12px"><div class="between"><span><b>Winter Streetwear Cup</b><br><span class="small">4 designers · Sat, Jan 10 · Prize: shop spot + $200</span></span><b class="lbl red">Soon</b></div></div>
   ${icons}${grid(['Winner: @designer_one', 'Event recap', 'Prize reveal', 'Bracket', 'Shop spot', 'Behind the scenes', 'Finalists', 'Crowd', 'Next event'])}`;
@@ -555,11 +557,11 @@ function viewProfilePreview(step) {
   <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">D1</div>
   <div style="flex:1;display:flex;justify-content:space-around">${stat('12', 'Battles')}${stat('9-3', 'Record')}${stat('1.4K', 'Followers')}</div></div>
   <div><b>@designer_one</b> <span class="small">· Streetwear</span><p class="body" style="margin:4px 0 0">#2 Streetwear · Season 1 · 30 pts<br>Oakland · Upcycled denim and one-of-one pieces.<br><a href="#/profile">instagram.com/designer_one</a></p></div>
-  <div style="display:flex;gap:8px">${nab('Follow')}${nab('Challenge', 'ghost')}${nab('YouTube', 'ghost')}</div>
+  <div style="display:flex;gap:8px">${nab('Follow')}${nab('Challenge', 'ghost')}${nab('Share', 'ghost')}</div>
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div>
   <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @designer_two</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
-  ${icons}${grid(['Look 1', 'Look 2', 'Look 3', 'Look 4', 'Battle win', 'Look 5', 'Process', 'Look 6', 'Look 7'])}`;
-  return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1><p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px;margin:0">A preview of designer and host pages after the testing phase.</p>${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  ${icons}<p class="small" style="margin:0">Tap a look to view it or share it to Instagram and other social media.</p>${grid(['Look 1', 'Look 2', 'Look 3', 'Look 4', 'Battle win', 'Look 5', 'Process', 'Look 6', 'Look 7'])}`;
+  return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
 // ---------- router ----------
