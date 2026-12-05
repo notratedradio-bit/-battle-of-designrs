@@ -997,6 +997,12 @@ function pageLabel(p, arg) {
   const b = p === 'battle' ? S.battles.find(x => x.id === arg) : null;
   return ({ '': 'Home', battles: 'Battles', battle: b ? `Battle: ${b.style} (${handleOf(b.designer_a)} vs ${handleOf(b.designer_b)})` : 'Battle', rankings: `Rankings: ${S.rstyle}`, designers: 'Designers', d: `Designer page: ${arg || ''}`, me: S.user ? 'Me (signed in)' : 'Sign up page', admin: 'Admin', partner: 'Sponsors & investors', about: 'About & rules', host: 'Host preview', challenge: 'Challenge preview', profile: 'Profile preview', golive: 'Live', help: 'How to use the app', terms: 'Terms', privacy: 'Privacy', 'designer-agreement': 'Designer Agreement', example: `Example ${arg || ''}` })[p] || p;
 }
+function trackInstall() {
+  if (!isStandalone() || isAdmin()) return;
+  try { if (localStorage.getItem('bod-notrack')) return; } catch {}
+  const ua = navigator.userAgent, plat = /iPhone|iPad|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : 'Other';
+  sb.rpc('track_install', { vkey: visitorKey(), platform: plat }).then(() => {}, () => {});
+}
 function trackPage(p, arg) {
   try { if (isAdmin() || /[?&]notrack=1/.test(location.search)) localStorage.setItem('bod-notrack', '1'); if (localStorage.getItem('bod-notrack')) return; } catch {}
   if (isAdmin()) return; sb.rpc('track_page', { vkey: visitorKey(), page: pageLabel(p, arg).slice(0, 80) }).then(() => {}, () => {}); }
@@ -1005,6 +1011,7 @@ async function drawActivity() {
   const { data: a } = await sb.rpc('admin_activity'); if (!a || !document.getElementById('activity')) return;
   const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60e3); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
   box.innerHTML = `<div class="stats"><div><b>${a.online_now}</b><span>On the app now</span></div><div><b>${a.visitors_today}</b><span>Visitors today</span></div><div><b>${a.views_today}</b><span>Page views today</span></div></div>
+  <div class="stats" style="margin-top:8px"><div><b>${a.visitors_all}</b><span>Visitors all-time</span></div><div><b>${a.installs}</b><span>On home screens</span></div><div><b>${a.installs_iphone} / ${a.installs_android}</b><span>iPhone / Android</span></div></div>
   <p class="small" style="margin:6px 0 2px"><b style="color:var(--ink)">Top pages today:</b> ${a.top_pages.map(t => `${esc(t.page)} (${t.n})`).join(' · ') || 'none yet'}</p>
   <div class="chat" style="max-height:320px">${a.feed.map(f => `<div class="msg"><b>${esc(f.who)}</b><span>${esc(f.page)}</span><span class="small">${ago(f.created_at)}</span></div>`).join('') || '<p class="small">No visits yet.</p>'}</div>`;
 }
@@ -1317,6 +1324,7 @@ function startPopTimer(delay = 15000) {
 }
 
 (async () => {
+  setTimeout(trackInstall, 3000);
   let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
   if (seen) startPops();
   if (!seen) document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><img src="poster.jpg" alt="Battle of Designrs: coming soon. Let the best designer win."><button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`);
