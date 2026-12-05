@@ -304,7 +304,7 @@ async function viewDesigner(handle) {
   const mine = S.myDesigner?.id === d.id, posts = S.posts[d.id] || [];
   const social = d.social ? (/^https?:\/\//.test(d.social) ? d.social : null) : null;
   return `<a class="back" href="#/designers">← Designers</a>
-  <div class="prof"><div class="av ${rank === 1 && me.points > 0 ? 'top' : ''}">${posts[0] ? `<img src="${esc(posts[0].image_url)}" alt="">` : ini(d)}</div><div><h1 style="font-size:28px">${esc(d.name.toUpperCase())}</h1><p class="small">${esc(d.handle)} · ${esc(d.city)}</p><div class="wrap" style="margin-top:8px"><span class="tag main">${esc(d.style)}</span><span class="tag">${fc ?? 0} followers</span></div></div></div>
+  <div class="prof"><div class="av ${rank === 1 && me.points > 0 ? 'top' : ''}">${posts[0] ? `<img src="${esc(posts[0].image_url)}" alt="">` : ini(d)}</div><div><h1 style="font-size:28px">${esc(d.name.toUpperCase())}</h1><p class="small">${esc(d.handle)} · ${esc(d.city)}</p><div class="wrap" style="margin-top:8px"><span class="tag main">${esc(d.style)}</span><span class="tag">${fc ?? 0} viewers</span></div></div></div>
   <div class="stats"><div><b>${me.wins}–${me.losses}</b><span>Record</span></div><div><b>${me.points}</b><span>Points</span></div><div><b>#${rank}</b><span>${esc(d.style)}</span></div></div>
   ${mine ? `<label class="btn full" for="newpost">Add an outfit</label><input type="file" id="newpost" accept="image/*" hidden>` : `<div class="wrap"><button class="btn ${following ? 'ghost' : ''}" style="flex:1" data-act="follow" data-id="${d.id}" data-on="${following ? 1 : 0}">${following ? 'Following ✓' : 'Follow'}</button><button class="btn ghost" style="flex:1" disabled>Challenge</button></div><p class="small">Challenges open after the test.</p>`}
   ${d.social ? `<div class="wrap">${social ? `<a class="tag" href="${esc(social)}" target="_blank" rel="noopener">Socials</a>` : `<span class="tag">${esc(d.social)}</span>`}</div>` : ''}
@@ -524,7 +524,7 @@ function viewChallenge(step) {
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>Add your YouTube live link to the battle (at least 1 hour before).</li>
   <li>Your 4 pieces are locked in. You can't swap them after accepting.</li>
-  <li>Your followers get a reminder 24 hours and 15 minutes before.</li>
+  <li>Your viewers get a reminder 24 hours and 15 minutes before.</li>
   <li>Be ready on time. A no-show costs 2 points.</li></ol></div>
   <div class="card"><p class="lbl lime">On battle day</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
@@ -587,7 +587,7 @@ function viewProfilePreview(step) {
   let b;
   if (host) b = `${tabs}
   <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">YB</div>
-  <div style="flex:1;display:flex;justify-content:space-around">${stat('6', 'Tournaments')}${stat('48', 'Designers')}${stat('3.2K', 'Followers')}</div></div>
+  <div style="flex:1;display:flex;justify-content:space-around">${stat('6', 'Tournaments')}${stat('48', 'Designers')}${stat('3.2K', 'Viewers')}</div></div>
   <div><b>Your Boutique</b> <span class="small">· Host</span><p class="body" style="margin:4px 0 0">Boutique · Los Angeles<br>Hosting monthly Streetwear battles. Winner gets a spot in our shop.<br><a href="#/profile/host">yourboutique.com</a></p></div>
   <div style="display:flex;gap:8px">${nab('Follow')}${nab('Visit shop', 'ghost')}${nab('Share', 'ghost')}</div>
   <div style="display:flex;gap:10px;overflow-x:auto">${['NEXT|Upcoming', 'WIN|Past winners', '$|Prizes', 'LIVE|Events', 'SHOP|Our shop'].map(hl).join('')}</div>
@@ -595,7 +595,7 @@ function viewProfilePreview(step) {
   ${icons}${grid(['Winner: @designer_one', 'Event recap', 'Prize reveal', 'Bracket', 'Shop spot', 'Behind the scenes', 'Finalists', 'Crowd', 'Next event'])}`;
   else b = `${tabs}
   <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">D1</div>
-  <div style="flex:1;display:flex;justify-content:space-around">${stat('12', 'Battles')}${stat('9-3', 'Record')}${stat('1.4K', 'Followers')}</div></div>
+  <div style="flex:1;display:flex;justify-content:space-around">${stat('12', 'Battles')}${stat('9-3', 'Record')}${stat('1.4K', 'Viewers')}</div></div>
   <div><b>@designer_one</b> <span class="small">· Streetwear</span><p class="body" style="margin:4px 0 0">#2 Streetwear · Season 1 · 30 pts<br>Oakland · Upcycled denim and one-of-one pieces.<br><a href="#/profile">instagram.com/designer_one</a></p></div>
   <div style="display:flex;gap:8px">${nab('Follow')}${nab('Challenge', 'ghost')}${nab('Share', 'ghost')}</div>
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div>
