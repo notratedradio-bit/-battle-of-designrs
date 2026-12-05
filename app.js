@@ -916,7 +916,8 @@ function renderShow(b) {
   if (mine >= 0 && (b.live_at || (st === 'greenroom' && (mine === 0 ? b.ready_a : b.ready_b)))) showConnect(b, true);
   else if (mine < 0 && st !== 'greenroom') showConnect(b, false);
   if (LK.room) showAudio(b);
-  if (st !== 'greenroom' && mine < 0 && now - (S.viewPing || 0) > 60e3) { S.viewPing = now; let k = ''; try { k = localStorage.getItem('bod-vk') || ''; if (!k) { k = crypto.randomUUID(); localStorage.setItem('bod-vk', k); } } catch { k = 'x' + Math.random().toString(36).slice(2, 12); } sb.rpc('track_view', { bid: id, vkey: k }).then(() => {}, () => {}); }
+  let notrack = false; try { notrack = !!localStorage.getItem('bod-notrack'); } catch {}
+  if (st !== 'greenroom' && mine < 0 && !isAdmin() && !notrack && now - (S.viewPing || 0) > 60e3) { S.viewPing = now; let k = ''; try { k = localStorage.getItem('bod-vk') || ''; if (!k) { k = crypto.randomUUID(); localStorage.setItem('bod-vk', k); } } catch { k = 'x' + Math.random().toString(36).slice(2, 12); } sb.rpc('track_view', { bid: id, vkey: k }).then(() => {}, () => {}); }
 }
 async function showAct(a, id, el) {
   const b = S.battles.find(x => x.id === id); if (!b) return;
