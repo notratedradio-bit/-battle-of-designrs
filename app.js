@@ -401,6 +401,7 @@ async function viewAdmin() {
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
+  <div class="card"><div class="between"><p class="lbl lime">Activity · live</p><span class="small">updates every 15s</span></div><div id="activity"><p class="small">Loading…</p></div></div>
   <a class="btn ghost full" href="#/golive">Go live (only you)</a>
   <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Viewers signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
@@ -949,7 +950,7 @@ function viewTerms() {
 }
 function viewPrivacy() {
   return legalPage('PRIVACY POLICY', 'This explains what Battle of Designrs (Contagious Enterprise LLC) collects and how we use it.', [
-    ['What we collect', '<p><b>Everyone:</b> your email (to sign you in), the name shown in chat, your votes, chat messages, follows and reminders.</p><p><b>Designers:</b> what you put in your application (name, handle, city, socials, style and photos) and your live video during battles.</p><p><b>Basic usage:</b> anonymous counts of who watched a battle and for how long, so we can share viewer numbers with sponsors.</p>'],
+    ['What we collect', '<p><b>Everyone:</b> your email (to sign you in), the name shown in chat, your votes, chat messages, follows and reminders.</p><p><b>Designers:</b> what you put in your application (name, handle, city, socials, style and photos) and your live video during battles.</p><p><b>Basic usage:</b> which pages of the app are visited and how long battles are watched, so we can improve the app and share total viewer numbers with sponsors.</p>'],
     ['How we use it', '<p>To run the app: sign you in, count votes, show chat, send battle reminders and, if you opt in, battle updates. We share total viewer numbers with sponsors, never your email.</p>'],
     ['What we don\'t do', '<p>We don\'t sell your personal information.</p>'],
     ['Services we use', '<p>Supabase (accounts and data), LiveKit (live video), Gmail (emails) and GitHub Pages (hosting the app). They handle data only to provide their service.</p>'],
@@ -989,6 +990,22 @@ function viewHelp() {
   <p class="small" style="text-align:center"><a href="#/terms">Terms</a> · <a href="#/privacy">Privacy</a> · <a href="#/designer-agreement">Designer Agreement</a></p>`;
 }
 
+// ---------- visitor tracker (shows in Admin → Activity) ----------
+function visitorKey() { let k = ''; try { k = localStorage.getItem('bod-vk') || ''; if (!k) { k = crypto.randomUUID(); localStorage.setItem('bod-vk', k); } } catch { k = 'x' + Math.random().toString(36).slice(2, 12); } return k; }
+function pageLabel(p, arg) {
+  const b = p === 'battle' ? S.battles.find(x => x.id === arg) : null;
+  return ({ '': 'Home', battles: 'Battles', battle: b ? `Battle: ${b.style} (${handleOf(b.designer_a)} vs ${handleOf(b.designer_b)})` : 'Battle', rankings: `Rankings: ${S.rstyle}`, designers: 'Designers', d: `Designer page: ${arg || ''}`, me: S.user ? 'Me (signed in)' : 'Sign up page', admin: 'Admin', partner: 'Sponsors & investors', about: 'About & rules', host: 'Host preview', challenge: 'Challenge preview', profile: 'Profile preview', golive: 'Live', help: 'How to use the app', terms: 'Terms', privacy: 'Privacy', 'designer-agreement': 'Designer Agreement', example: `Example ${arg || ''}` })[p] || p;
+}
+function trackPage(p, arg) { if (isAdmin()) return; sb.rpc('track_page', { vkey: visitorKey(), page: pageLabel(p, arg).slice(0, 80) }).then(() => {}, () => {}); }
+async function drawActivity() {
+  const box = document.getElementById('activity'); if (!box) return;
+  const { data: a } = await sb.rpc('admin_activity'); if (!a || !document.getElementById('activity')) return;
+  const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60e3); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
+  box.innerHTML = `<div class="stats"><div><b>${a.online_now}</b><span>On the app now</span></div><div><b>${a.visitors_today}</b><span>Visitors today</span></div><div><b>${a.views_today}</b><span>Page views today</span></div></div>
+  <p class="small" style="margin:6px 0 2px"><b style="color:var(--ink)">Top pages today:</b> ${a.top_pages.map(t => `${esc(t.page)} (${t.n})`).join(' · ') || 'none yet'}</p>
+  <div class="chat" style="max-height:320px">${a.feed.map(f => `<div class="msg"><b>${esc(f.who)}</b><span>${esc(f.page)}</span><span class="small">${ago(f.created_at)}</span></div>`).join('') || '<p class="small">No visits yet.</p>'}</div>`;
+}
+
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
@@ -1021,6 +1038,8 @@ async function route() {
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>') + html; setWho();
   bindPage(p, arg);
+  trackPage(p, arg);
+  if (p === 'admin') { drawActivity(); S.timers.push(setInterval(drawActivity, 15000)); }
   if (p === 'golive') { lkJoin('practice', document.getElementById('lkbox'), null); startFakeChat(); }
   S.timers.push(setInterval(tick, 1000));
   if (p === 'battle' && arg) {
@@ -1137,7 +1156,7 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it anywhere to share.'); } catch { toast(APP_URL); }
     return;
   }
-  if (a === 'rstyle') { S.rstyle = el.dataset.s; if (el.dataset.go && location.hash !== '#/rankings') { location.hash = '#/rankings'; return; } return route(); }
+  if (a === 'rstyle') { S.rstyle = el.dataset.s; if (location.hash.startsWith('#/rankings')) trackPage('rankings'); if (el.dataset.go && location.hash !== '#/rankings') { location.hash = '#/rankings'; return; } return route(); }
   if (a === 'signout') { await sb.auth.signOut(); return; }
   if (a === 'updates') { await setUpdates(el.dataset.on !== '1'); return route(); }
   if (a === 'copylist') {
