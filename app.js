@@ -26,6 +26,7 @@ const photo = (d, i = 0) => { const p = (S.posts[d?.id] || [])[i]; return p ? `<
 
 // ---------- timeline ----------
 function stageOf(b, now = Date.now()) {
+  if (isShow(b)) { const x = showStageOf(b, now); return SHOW_MAP[x] || x; }
   const s = new Date(b.starts_at).getTime(), close = new Date(b.vote_closes_at).getTime();
   if (b.no_show) return 'done';
   if (b.status === 'ended') return 'done';
@@ -37,7 +38,7 @@ function stageOf(b, now = Date.now()) {
   return 'done';
 }
 const order = b => b.first_slot === 1 ? [[b.designer_b, b.youtube_b], [b.designer_a, b.youtube_a]] : [[b.designer_a, b.youtube_a], [b.designer_b, b.youtube_b]];
-const stageEnd = (b, st) => { const s = new Date(b.starts_at).getTime(); return { upcoming: s, flip: s + MIN, live1: s + (16 + (b.extra_live1 || 0)) * MIN, live2: new Date(b.vote_opens_at).getTime(), voting: new Date(b.vote_closes_at).getTime() }[st]; };
+const stageEnd = (b, st) => { if (isShow(b)) { const t = showTimes(b); return { upcoming: new Date(b.starts_at).getTime(), flip: t.flip, live1: t.im, live2: t.fo, voting: new Date(b.vote_closes_at).getTime() }[st]; } const s = new Date(b.starts_at).getTime(); return { upcoming: s, flip: s + MIN, live1: s + (16 + (b.extra_live1 || 0)) * MIN, live2: new Date(b.vote_opens_at).getTime(), voting: new Date(b.vote_closes_at).getTime() }[st]; };
 const tagFor = (b, st) => ({ upcoming: `<span class="tag ${b.main_event ? 'main' : ''}">${b.main_event ? 'Main event' : 'Upcoming'}</span>`, flip: '<span class="tag live">Coin flip</span>', live1: '<span class="tag live">Live</span>', live2: '<span class="tag live">Live</span>', voting: '<span class="tag vote">Voting</span>', done: '<span class="tag">Final</span>' })[st];
 const handleOf = id => S.byId[id]?.handle || '?';
 
@@ -181,6 +182,7 @@ async function renderBattleStage(id, force) {
   const steps = ['flip', 'live1', 'live2', 'voting', 'done'], si = steps.indexOf(st);
   document.getElementById('b-steps').innerHTML = steps.map((s, i) => `<span class="${si >= i ? 'on' : ''}"></span>`).join('');
   document.getElementById('b-tag').innerHTML = tagFor(b, st);
+  if (isShow(b)) { const ss = showStageOf(b); if (SHOW_LIVE.includes(ss)) { document.getElementById('b-tag').innerHTML = ss === 'greenroom' ? '<span class="tag main">Checking in</span>' : '<span class="tag live">Live</span>'; renderShow(b); return; } if (document.getElementById('show')) { force = true; lkLeave(); } }
   if (!force && st === lastStage && !['voting', 'done'].includes(st)) return;
   lastStage = st;
   const [[f, fy], [s2, sy]] = order(b);
@@ -195,7 +197,7 @@ async function renderBattleStage(id, force) {
     el.innerHTML = `<div class="card" style="text-align:center"><p class="lbl">Coin flip</p><div class="coin">${ini(S.byId[f])}</div><p class="body"><b>${esc(handleOf(f))}</b> goes first.</p><p class="small">Live in <span class="clock" data-end="${stageEnd(b, st)}">${fmt(stageEnd(b, st) - Date.now())}</span></p></div>`;
   } else if (st === 'live1' || st === 'live2') {
     const [d, y] = st === 'live1' ? [f, fy] : [s2, sy], vid = ytId(y), inApp = isAppStream(y);
-    el.innerHTML = `${inApp ? '<div id="lkbox"></div>' : `<div class="stage">${vid ? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` : `<div class="wait">${esc(handleOf(d))}'s stream link isn't in yet.<br>Hang tight.</div>`}${paused}</div>`}
+    el.innerHTML = `${inApp ? '<div id="lkbox"></div>' : `<div class="sframe"><div class="stage">${vid ? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` : `<div class="wait">${esc(handleOf(d))}'s stream link isn't in yet.<br>Hang tight.</div>`}${paused}</div><a class="sbar" ${sponsorHref(b)}>${sponsorBar(b)}</a></div>`}
     <div class="between"><span class="badge" style="background:var(--red);color:#fff"><span class="dot" style="background:#fff"></span>LIVE · ${esc(handleOf(d))} · ${st === 'live1' ? '1st' : '2nd'}</span><span class="clock" style="font-size:22px" data-end="${stageEnd(b, st)}">${fmt(stageEnd(b, st) - Date.now())}</span></div>
     <p class="small">Up to 15 minutes for 4 looks. Tap the video for sound. ${st === 'live1' ? 'Then ' + esc(handleOf(s2)) + '.' : 'Then voting opens for 1 hour.'}</p>`;
     if (inApp) lkJoin('battle-' + id, document.getElementById('lkbox'), 'd:' + d); else lkLeave();
@@ -368,7 +370,9 @@ async function viewAdmin() {
     <div class="field"><label for="ya-${b.id}">${esc(handleOf(b.designer_a))} YouTube link</label><input id="ya-${b.id}" value="${esc(b.youtube_a)}" placeholder="YouTube link, or type app to stream in the app"></div>
     <div class="field"><label for="yb-${b.id}">${esc(handleOf(b.designer_b))} YouTube link</label><input id="yb-${b.id}" value="${esc(b.youtube_b)}" placeholder="YouTube link, or type app to stream in the app"></div>
     <div class="field"><label for="st-${b.id}">Start time</label><input id="st-${b.id}" type="datetime-local" value="${local(b.starts_at)}"></div>
-    <div class="wrap"><button class="btn sm" data-act="savebattle" data-id="${b.id}">Save</button><a class="btn ghost sm" href="#/battle/${b.id}">Watch</a>
+    <div class="field"><label for="sp-${b.id}">Sponsor on the red stream frame</label><input id="sp-${b.id}" value="${esc(b.sponsor)}" maxlength="60" placeholder="e.g. EXPENSIVE PARADISE · @expensiveparadise"></div>
+    ${isShow(b) ? `<p class="small" style="margin:0">In-app show · ready: ${b.ready_a ? '✓' : '…'} ${esc(handleOf(b.designer_a))}, ${b.ready_b ? '✓' : '…'} ${esc(handleOf(b.designer_b))}${b.live_at ? ' · started' : ''}</p>` : '<p class="small" style="margin:0">Type <b>app</b> in both link boxes for the full in-app show.</p>'}
+    <div class="wrap"><button class="btn sm" data-act="savebattle" data-id="${b.id}">Save</button><a class="btn ghost sm" href="#/battle/${b.id}">Watch</a>${isShow(b) && st !== 'done' ? `${b.live_at ? '' : `<button class="btn sm" data-act="shstart" data-id="${b.id}">Start show now</button>`}<button class="btn ghost sm" data-act="shreset" data-id="${b.id}">Reset show</button>` : ''}
     ${['live1', 'live2', 'voting'].includes(st) ? `<button class="btn sm" data-act="plus5" data-id="${b.id}" data-st="${st}">+5 min ${st === 'voting' ? 'voting' : 'for ' + esc(handleOf((st === 'live1' ? order(b)[0] : order(b)[1])[0]))}</button>` : ''}
     ${st !== 'done' && st !== 'upcoming' ? `<button class="btn ghost sm" data-act="pause" data-id="${b.id}">${b.status === 'paused' ? 'Resume' : 'Pause'}</button><button class="btn red sm" data-act="endb" data-id="${b.id}">End battle</button>` : ''}
     ${st !== 'done' ? `<button class="btn ghost sm" data-act="noshow" data-id="${b.id}" data-d="${b.designer_a}">${esc(handleOf(b.designer_a))} no-show</button><button class="btn ghost sm" data-act="noshow" data-id="${b.id}" data-d="${b.designer_b}">${esc(handleOf(b.designer_b))} no-show</button>` : ''}
@@ -651,7 +655,7 @@ async function lkToken(room) {
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not connect to the stream.'); return j;
 }
 async function lkStopLocal() { const r = LK.room; for (const t of LK.local || []) { try { await r?.localParticipant.unpublishTrack(t); } catch {} t.stop(); } LK.local = null; }
-async function lkLeave() { await lkStopLocal(); const r = LK.room; LK.room = null; if (r) try { await r.disconnect(); } catch {} }
+async function lkLeave() { await lkStopLocal(); const r = LK.room; LK.room = null; LK.roomName = null; LK.sound = false; if (r) try { await r.disconnect(); } catch {} }
 function lkControls() {
   const ctl = document.getElementById('lkctl'); if (!ctl) return;
   const mine = LK.canPublish && (!LK.want || LK.want === LK.identity);
@@ -709,6 +713,156 @@ function viewGoLive() {
   <li>Tap <b>End my stream</b> when you're done. Free plan: 5,000 viewer-minutes a month.</li></ol></div>`;
 }
 
+// ---------- in-app live show ----------
+// Both stream boxes set to "app" in Admin = the full in-app show:
+// green room (READY) → 20s countdown → split-screen intros (90s each) → coin flip (winner picks order)
+// → round 1 full screen → 30s intermission (sponsor) → round 2 full screen → 60s split face-off → voting.
+const isShow = b => isAppStream(b.youtube_a) && isAppStream(b.youtube_b);
+const SHOW_LIVE = ['greenroom', 'countdown', 'introA', 'introB', 'flip', 'round1', 'intermission', 'round2', 'faceoff'];
+const SHOW_MAP = { greenroom: 'upcoming', countdown: 'flip', introA: 'flip', introB: 'flip', flip: 'flip', round1: 'live1', intermission: 'live1', round2: 'live2', faceoff: 'live2' };
+const SPONSOR_DEFAULT = 'Your brand here · Sponsor this battle';
+function showTimes(b) {
+  const L = new Date(b.live_at || b.starts_at).getTime(), s = x => L + x * 1e3;
+  const r1e = s(215) + (15 + (b.extra_live1 || 0)) * MIN, im = r1e + 30e3, r2e = im + (15 + (b.extra_live2 || 0)) * MIN;
+  return { L, cd: s(20), ia: s(110), ib: s(200), flip: s(215), r1e, im, r2e, fo1: r2e + 30e3, fo: r2e + 60e3 };
+}
+function showStageOf(b, now = Date.now()) {
+  if (b.no_show || b.status === 'ended') return 'done';
+  if (!b.live_at || now < new Date(b.live_at).getTime()) return now >= new Date(b.starts_at).getTime() - 10 * MIN ? 'greenroom' : 'upcoming';
+  const t = showTimes(b);
+  for (const [k, v] of [['countdown', t.cd], ['introA', t.ia], ['introB', t.ib], ['flip', t.flip], ['round1', t.r1e], ['intermission', t.im], ['round2', t.r2e], ['faceoff', t.fo]]) if (now < v) return k;
+  return now < new Date(b.vote_closes_at).getTime() ? 'voting' : 'done';
+}
+function sponsorBar(b) {
+  return b.sponsor ? `<span>Sponsored by</span> <b>${esc(b.sponsor)}</b>` : `<b>${SPONSOR_DEFAULT}</b>`;
+}
+const sponsorHref = b => b.sponsor ? '' : 'href="#/partner"';
+function showSlotIdx(b, id) { return id === b.designer_a ? 0 : id === b.designer_b ? 1 : -1; }
+function showActive(b, st, now = Date.now()) {
+  const fi = b.first_slot === 1 ? 1 : 0, t = showTimes(b);
+  return { introA: 0, introB: 1, round1: fi, round2: 1 - fi, faceoff: now < t.fo1 ? fi : 1 - fi }[st] ?? -1;
+}
+async function showConnect(b, publish) {
+  const name = 'battle-' + b.id;
+  if (LK.room && LK.roomName === name) { if (publish && !LK.local) await showPublish(b); return; }
+  if (LK.connecting === name || (LK.failName === name && Date.now() - LK.failAt < 10000)) return; LK.connecting = name;
+  try {
+    await lkLeave(); await loadLK();
+    const t = await lkToken(name);
+    const { Room, RoomEvent } = LivekitClient;
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    Object.assign(LK, { room, roomName: name, canPublish: t.canPublish, identity: t.identity });
+    const re = () => showAttach(b.id);
+    room.on(RoomEvent.TrackSubscribed, re).on(RoomEvent.TrackUnsubscribed, re).on(RoomEvent.ParticipantDisconnected, re).on(RoomEvent.ParticipantConnected, re);
+    await room.connect(t.url, t.token); showAttach(b.id);
+    if (publish && t.canPublish) await showPublish(b);
+  } catch (e) { if (LK.failName !== name) toast(e.message || 'Could not connect to the stream.'); LK.failName = name; LK.failAt = Date.now(); }
+  finally { LK.connecting = null; }
+}
+async function showPublish(b) {
+  if (!LK.room || LK.local) return;
+  const { createLocalTracks, VideoPresets } = LivekitClient;
+  const tracks = await createLocalTracks({ audio: true, video: { facingMode: LK.facing === 'environment' ? 'environment' : 'user', resolution: VideoPresets.h720.resolution } });
+  for (const t of tracks) await LK.room.localParticipant.publishTrack(t);
+  LK.local = tracks; showAttach(b.id);
+}
+function showAttach(id) {
+  const b = S.battles.find(x => x.id === id), show = document.getElementById('show'); if (!b || !show || !LK.room) return;
+  const have = [false, false];
+  LK.room.remoteParticipants.forEach(p => {
+    const idx = p.identity === 'd:' + b.designer_a ? 0 : p.identity === 'd:' + b.designer_b ? 1 : -1; if (idx < 0) return;
+    p.trackPublications.forEach(pub => {
+      const tr = pub.track; if (!tr) return;
+      if (pub.kind === 'video') { have[idx] = true; const v = document.getElementById('v-' + idx); if (v && !tr.attachedElements.includes(v)) tr.attach(v); }
+      if (pub.kind === 'audio') { let a = document.getElementById('a-' + idx); if (!a) { a = document.createElement('audio'); a.id = 'a-' + idx; a.autoplay = true; show.appendChild(a); } if (!tr.attachedElements.includes(a)) tr.attach(a); }
+    });
+  });
+  const mine = showSlotIdx(b, S.myDesigner?.id);
+  if (mine >= 0 && LK.local) { const lv = LK.local.find(t => t.kind === 'video'), v = document.getElementById('v-' + mine); if (lv && v && !lv.attachedElements.includes(v)) lv.attach(v); have[mine] = true; }
+  [0, 1].forEach(i => { const o = document.getElementById('off-' + i); if (o) o.style.display = have[i] ? 'none' : ''; });
+  showAudio(b);
+}
+function showAudio(b) {
+  const act = showActive(b, showStageOf(b));
+  [0, 1].forEach(i => { const a = document.getElementById('a-' + i); if (a) { a.muted = !(LK.sound && i === act); if (!a.muted) a.play().catch(() => {}); } });
+}
+function renderShow(b) {
+  const el = document.getElementById('b-stage'); if (!el) return;
+  const st = showStageOf(b), now = Date.now(), t = showTimes(b), id = b.id;
+  const mine = showSlotIdx(b, S.myDesigner?.id), fi = b.first_slot === 1 ? 1 : 0;
+  const hA = esc(handleOf(b.designer_a)), hB = esc(handleOf(b.designer_b)), H = i => i === 0 ? hA : hB;
+  if (!document.getElementById('show')) {
+    el.innerHTML = `<div id="show"><div class="sframe"><div class="sstage" id="sstage">
+      ${[0, 1].map(i => `<div class="vbox" id="vb-${i}"><video id="v-${i}" playsinline autoplay muted></video><div class="off" id="off-${i}">${H(i)}</div><span class="nm">${H(i)}</span><span class="look" id="look-${i}"></span></div>`).join('')}
+      <div class="sover" id="sover"></div></div><a class="sbar" id="sbar"></a></div>
+      <div class="between" style="margin-top:10px"><b id="slabel"></b><span class="clock" id="sclock" style="font-size:22px"></span></div>
+      <div class="wrap" id="sctl" style="margin-top:8px"></div><p class="small" id="snote" style="margin:6px 0 0"></p></div>`;
+  }
+  const bar = document.getElementById('sbar'), bk = b.sponsor || '';
+  if (bar.dataset.k !== bk || !bar.innerHTML) { bar.dataset.k = bk; bar.innerHTML = sponsorBar(b); if (b.sponsor) bar.removeAttribute('href'); else bar.setAttribute('href', '#/partner'); }
+  // layout
+  const act = showActive(b, st, now);
+  const layout = ['round1', 'round2'].includes(st) ? 'full-' + act : st === 'intermission' ? 'none' : 'split';
+  document.getElementById('sstage').className = 'sstage ' + layout + (act >= 0 && layout === 'split' ? ' act-' + act : '');
+  [0, 1].forEach(i => { const l = document.getElementById('look-' + i); l.textContent = (st === 'round1' || st === 'round2') && i === act ? `Look ${i ? b.look_b : b.look_a} of 4` : ''; l.style.display = l.textContent ? '' : 'none'; });
+  // overlay, label, clock
+  const end = { greenroom: b.live_at ? new Date(b.live_at).getTime() : new Date(b.starts_at).getTime(), countdown: t.cd, introA: t.ia, introB: t.ib, flip: t.flip, round1: t.r1e, intermission: t.im, round2: t.r2e, faceoff: t.fo }[st];
+  const left = Math.max(0, end - now), secs = Math.ceil(left / 1e3);
+  const fw = b.flip_winner, chip = (i, r) => `<span class="schip ${r ? 'on' : ''}">${r ? '✓' : '…'} ${H(i)}</span>`;
+  let over = '', label = '';
+  if (st === 'greenroom') {
+    label = b.live_at ? 'Both ready · starting soon' : 'Green room';
+    over = `<div class="sbox"><p class="lbl lime">${b.live_at ? 'Both designers are ready' : 'Designers checking in'}</p><div class="wrap" style="justify-content:center">${chip(0, b.ready_a)}${chip(1, b.ready_b)}</div><p class="small" style="margin:6px 0 0">${b.live_at ? 'The show starts at the scheduled time.' : 'The show starts when both are ready.'}</p></div>`;
+  } else if (st === 'countdown') { label = 'Starting'; over = `<div class="scount">${secs}</div>`; }
+  else if (st === 'introA' || st === 'introB') label = `Intro · ${H(act)}`;
+  else if (st === 'flip') {
+    label = 'Coin flip';
+    const into = now - t.ib, chose = b.first_slot !== fw;
+    over = into < 5000 ? `<div class="sbox"><div class="coin2">${H(fw).replace('@', '').slice(0, 2).toUpperCase()}</div><p class="lbl lime" style="margin:8px 0 0">Flipping…</p></div>`
+      : `<div class="sbox"><p class="lbl lime">${H(fw)} wins the flip!</p><p class="body" style="margin:4px 0 0">${chose || now - t.ib > 14000 ? `<b>${H(fi)}</b> goes first.` : `${H(fw)} is choosing to go first or second…`}</p></div>`;
+  } else if (st === 'round1' || st === 'round2') label = `${st === 'round1' ? 'Round 1' : 'Round 2'} · ${H(act)}`;
+  else if (st === 'intermission') {
+    label = 'Intermission';
+    over = `<div class="sbox wide"><p class="lbl">Up next</p><p class="big" style="font-size:30px;margin:2px 0">${H(1 - fi)}</p><p class="small" style="margin:0 0 10px">15 minutes · 4 looks</p><div class="spon">${b.sponsor ? `<span class="small">Brought to you by</span><b>${esc(b.sponsor)}</b>` : `<b>Your ad here</b><span class="small">Sponsor this intermission</span>`}</div></div>`;
+  } else if (st === 'faceoff') label = `Final word · ${H(act)}`;
+  const so = document.getElementById('sover'); if (so.dataset.k !== over) { so.dataset.k = over; so.innerHTML = over; }
+  document.getElementById('slabel').innerHTML = `<span class="dot"></span>${label}`;
+  const ck = document.getElementById('sclock'); ck.textContent = st === 'countdown' ? '' : fmt(left);
+  ck.style.color = (st === 'round1' || st === 'round2') ? (left <= 30e3 ? 'var(--red)' : left <= 120e3 ? '#F5C542' : '') : '';
+  // controls
+  let ctl = '', note = '';
+  if (mine >= 0) {
+    if (st === 'greenroom' && !b.live_at) ctl = (mine === 0 ? b.ready_a : b.ready_b) ? '<span class="tag vote">You\'re ready ✓</span>' : '<button class="btn sm" data-act="shready" data-id="' + id + '">Camera on + I\'m READY</button>';
+    if (st === 'flip' && mine === fw && now - t.ib >= 5000) ctl = `<button class="btn sm" data-act="shfirst" data-id="${id}" data-v="1">I'll go first</button><button class="btn ghost sm" data-act="shfirst" data-id="${id}" data-v="0">I'll go second</button>`;
+    if ((st === 'round1' || st === 'round2') && mine === act && (mine ? b.look_b : b.look_a) < 4) ctl = `<button class="btn sm" data-act="shlook" data-id="${id}">Next look →</button>`;
+    if (LK.local) ctl += '<button class="btn ghost sm" data-act="lkflip">Flip camera</button>';
+    else if (st !== 'greenroom' || b.live_at) ctl += `<button class="btn ghost sm" data-act="shcam" data-id="${id}">Turn camera on</button>`;
+    note = { greenroom: 'Test your camera and mic, then tap READY. Stay on this screen for the whole show.', introA: mine === 0 ? 'You\'re on: introduce yourself and your brand (90 seconds).' : 'Your intro is next.', introB: mine === 1 ? 'You\'re on: introduce yourself and your brand (90 seconds).' : 'You\'re done with your intro.', round1: mine === act ? 'Your round: show your 4 looks. Tap Next look as you go.' : 'Your opponent\'s round. Stay ready.', round2: mine === act ? 'Your round: show your 4 looks. Tap Next look as you go.' : 'You\'re done. Stay on for the final word.', faceoff: mine === act ? 'Final word: 30 seconds. Make it count.' : 'Final word: you\'re up next or done.' }[st] || '';
+  } else {
+    ctl = st === 'greenroom' ? '' : LK.sound ? '<span class="tag">Sound on</span>' : `<button class="btn sm" data-act="shsound" data-id="${id}">Tap for sound</button>`;
+    note = st === 'greenroom' ? 'Get comfortable. The show starts soon.' : st === 'faceoff' ? 'Voting opens right after this. One vote per person.' : 'Chat is open below.';
+  }
+  const sc = document.getElementById('sctl'); if (sc.dataset.k !== ctl) { sc.dataset.k = ctl; sc.innerHTML = ctl; }
+  document.getElementById('snote').textContent = note;
+  // stream connection: designers from the green room, viewers from the countdown
+  if (mine >= 0 && (b.live_at || (st === 'greenroom' && (mine === 0 ? b.ready_a : b.ready_b)))) showConnect(b, true);
+  else if (mine < 0 && st !== 'greenroom') showConnect(b, false);
+  if (LK.room) showAudio(b);
+}
+async function showAct(a, id, el) {
+  const b = S.battles.find(x => x.id === id); if (!b) return;
+  if (a === 'shsound') { LK.sound = true; try { await LK.room?.startAudio(); } catch {} showAudio(b); renderShow(b); return; }
+  if (a === 'shcam') { await showConnect(b, true); renderShow(b); return; }
+  if (a === 'shready') {
+    try { await showConnect(b, true); if (!LK.local) throw new Error('Allow camera and microphone access, then try again.');
+      const { data, error } = await sb.rpc('show_ready', { bid: id }); if (error) throw error;
+      toast(data === 'starting' ? 'Both ready! Starting…' : 'You\'re ready. Waiting for your opponent.'); } catch (e) { toast(e.message); }
+    return;
+  }
+  if (a === 'shfirst') { const { error } = await sb.rpc('show_choose', { bid: id, go_first: el.dataset.v === '1' }); if (error) toast(error.message); return; }
+  if (a === 'shlook') { const { error } = await sb.rpc('show_next_look', { bid: id }); if (error) toast(error.message); }
+}
+
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
@@ -742,6 +896,7 @@ async function route() {
   if (p === 'battle' && arg) {
     await renderBattleStage(arg, true); loadChat(arg);
     S.timers.push(setInterval(() => renderBattleStage(arg), 5000));
+    S.timers.push(setInterval(() => { const sb2 = S.battles.find(x => x.id === arg); if (sb2 && isShow(sb2) && SHOW_LIVE.includes(showStageOf(sb2))) renderShow(sb2); }, 1000));
   }
 }
 function tick() { document.querySelectorAll('[data-end]').forEach(x => x.textContent = fmt(+x.dataset.end - Date.now())); }
@@ -838,6 +993,7 @@ document.addEventListener('click', async e => {
   if (a === 'close') { if (el.dataset.overlay && e.target !== el) return; return sheet(''); }
   if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} startPops(); return; }
   if (a.startsWith('lk')) { lkAct(a); return; }
+  if (a.startsWith('sh')) { showAct(a, id, el); return; }
   if (a === 'getapp') { showInstall(true); return; }
   if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); } document.querySelector('.pop')?.remove(); startPopTimer(30000); return; }
   if (a === 'copylink') { try { navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it in Safari or Chrome.'); } catch { toast(APP_URL); } return; }
@@ -877,11 +1033,13 @@ document.addEventListener('click', async e => {
     } else if (a === 'decide') {
       const { error } = await sb.rpc('approve_application', { app: id, approve: el.dataset.ok === '1' }); if (error) throw error;
       toast(el.dataset.ok === '1' ? 'Approved. Their page is live.' : 'Declined.'); await loadCore(); route();
-    } else if (['savebattle', 'plus5', 'pause', 'endb', 'noshow', 'delb'].includes(a)) {
+    } else if (['savebattle', 'plus5', 'pause', 'endb', 'noshow', 'delb', 'shstart', 'shreset'].includes(a)) {
       const b = S.battles.find(x => x.id === id); let patch = null, q;
-      if (a === 'savebattle') patch = { youtube_a: document.getElementById('ya-' + id).value.trim(), youtube_b: document.getElementById('yb-' + id).value.trim(), starts_at: new Date(document.getElementById('st-' + id).value).toISOString() };
+      if (a === 'savebattle') patch = { youtube_a: document.getElementById('ya-' + id).value.trim(), youtube_b: document.getElementById('yb-' + id).value.trim(), starts_at: new Date(document.getElementById('st-' + id).value).toISOString(), sponsor: document.getElementById('sp-' + id).value.trim() || null };
       if (a === 'plus5') { const col = { live1: 'extra_live1', live2: 'extra_live2', voting: 'extra_vote' }[el.dataset.st]; patch = { [col]: (b[col] || 0) + 5 }; }
       if (a === 'pause') patch = { status: b.status === 'paused' ? 'scheduled' : 'paused' };
+      if (a === 'shstart') { if (!confirmed(el, 'Tap again to start now')) return; const w = Math.random() < .5 ? 0 : 1; patch = { ready_a: true, ready_b: true, live_at: new Date().toISOString(), flip_winner: w, first_slot: w }; }
+      if (a === 'shreset') { if (!confirmed(el, 'Tap again to reset')) return; patch = { ready_a: false, ready_b: false, live_at: null, flip_winner: null, look_a: 1, look_b: 1, extra_live1: 0, extra_live2: 0, extra_vote: 0, status: 'scheduled' }; }
       if (a === 'endb') { if (!confirmed(el, 'Tap again to end it')) return; patch = { status: 'ended' }; }
       if (a === 'noshow') { if (!confirmed(el, 'Tap again to confirm')) return; patch = { no_show: el.dataset.d }; }
       if (a === 'delb') { if (!confirmed(el, 'Tap again to delete')) return; q = sb.from('battles').delete().eq('id', id); }
