@@ -1157,6 +1157,23 @@ function startPops() {
   if (isStandalone()) { startPopTimer(15000); return; }
   setTimeout(() => { if (document.getElementById('splash') || document.querySelector('.pop')) return; if (!showInstall(false)) startPopTimer(13000); }, 2000);
 }
+// Auto-update: when a new version is posted, open apps refresh themselves (no reinstall needed).
+const MY_VER = (document.querySelector('script[src*="app.js?v="]')?.getAttribute('src').match(/v=(\d+)/) || [])[1];
+async function checkUpdate() {
+  try {
+    const r = await fetch('index.html?u=' + Date.now(), { cache: 'no-store' }); const t = await r.text();
+    const v = (t.match(/app\.js\?v=(\d+)/) || [])[1];
+    if (MY_VER && v && v !== MY_VER && !document.getElementById('upd')) {
+      const busy = location.hash.startsWith('#/battle/') || location.hash.startsWith('#/golive') || LK.room;
+      if (!busy && document.visibilityState === 'visible') { location.reload(); return; }
+      document.body.insertAdjacentHTML('beforeend', '<button id="upd" class="btn" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.5)" onclick="location.reload()">New version ready · Tap to refresh</button>');
+    }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setInterval(checkUpdate, 5 * 60e3);
+setTimeout(checkUpdate, 4000);
+
 const IG = 'https://www.instagram.com/battleofdesignrs';
 const APP_URL = 'https://notratedradio-bit.github.io/-battle-of-designrs/';
 function startPopTimer(delay = 15000) {
