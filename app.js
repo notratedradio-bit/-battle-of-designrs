@@ -399,7 +399,7 @@ function viewPartner() {
   <p class="small">Or email us directly: <a href="mailto:battleofdesignrs@gmail.com">battleofdesignrs@gmail.com</a></p>`;
 }
 
-const PREVIEW_NOTE = `<div class="card" style="border-color:var(--red);gap:6px;margin-top:56px"><p class="lbl red">Preview only</p><p class="small" style="margin:0;color:var(--soft)">Host pages, designer pages and the host admin panel are here for testing, so you can see how the app will look and work. They aren't open to use yet.</p><p class="small" style="margin:0;color:var(--soft)"><b>Viewers don't get a profile.</b> Signing in lets you watch battles, vote and chat on the live feed. You can't like pictures on designer pages, but you can share them to Instagram and other social media.</p></div>`;
+const PREVIEW_NOTE = `<div class="card lime" style="gap:8px;margin-top:56px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at designer pages, host pages and the host admin panel. These open up after our testing phase.</p><p class="small" style="margin:0;color:var(--soft)">You can sign up today. Viewers sign in to watch battles, vote and chat live, and share designers' looks to Instagram and other social media. Designers can apply now for the first test battles.</p><a class="btn sm full" href="#/me">Sign up free</a></div>`;
 
 function viewHost(step) {
   const plan = (n, price, txt, hot) => `<div class="card${hot ? ' lime' : ''}" style="gap:4px"><div class="between"><b style="font-size:17px${hot ? ';color:var(--lime)' : ''}">${n}</b><b>${price}</b></div><p class="small" style="margin:0">${txt}</p></div>`;
