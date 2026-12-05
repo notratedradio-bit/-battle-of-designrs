@@ -316,8 +316,22 @@ async function viewDesigner(handle) {
   <div class="grid">${posts.map(p => `<div class="pc"><img src="${esc(p.image_url)}" alt="" loading="lazy">${p.is_battle ? '<span class="bb">Battle</span>' : ''}</div>`).join('') || '<p class="small">No posts yet.</p>'}</div>`;
 }
 
+const SPAM_TIP = `<div class="card" style="border-color:#F5C542;gap:6px"><p class="lbl" style="color:#F5C542">Check your spam folder</p><p class="small" style="margin:0;color:var(--soft)">Our sign-in email sometimes lands in <b>Spam</b> or <b>Junk</b>. If it does, open it and tap <b>"Not spam"</b> (Gmail) or <b>"Move to Inbox"</b> (iPhone Mail) first. Then the sign-in link and code will work, and our next emails will go to your inbox.</p></div>`;
+function spamPop(em) {
+  document.querySelector('.pop')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div class="pop" data-act="popclose" data-overlay="1" role="dialog" aria-modal="true" aria-label="Check your email"><div class="box">
+    <button class="x" data-act="popclose" aria-label="Close">×</button>
+    <div class="in" style="padding-top:26px;text-align:left"><h2 style="font-size:30px;text-align:center">CHECK YOUR EMAIL</h2>
+    <p class="body" style="text-align:center">We sent a sign-in link and code to <b>${esc(em)}</b>.</p>
+    <ol class="body" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">
+    <li>Open your email. Not there? Check <b>Spam</b> or <b>Junk</b>.</li>
+    <li>If it's in spam, tap <b>"Not spam"</b> or <b>"Move to Inbox"</b> first, so the link works.</li>
+    <li>Tap the link, or type the 6-digit code back here.</li></ol>
+    <button class="btn full" data-act="popclose">Got it</button></div></div></div>`);
+}
 async function viewMe() {
   if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Viewers:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
+  ${SPAM_TIP}
   <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="optin" style="width:22px;height:22px;accent-color:var(--lime);flex:none"> Email me battle updates (test day, designers, results). Unsubscribe anytime.</label>
   <button class="btn full">Email me a sign-in link</button>
   <p class="small" id="sent"></p></form>
@@ -907,7 +921,8 @@ function bindPage(p) {
     e.preventDefault(); const em = document.getElementById('em').value.trim();
     try { localStorage.setItem('bod-optin', document.getElementById('optin').checked ? '1' : '0'); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
-    document.getElementById('sent').textContent = error ? error.message : 'Check your email (and spam). Tap the link, or type the code below.';
+    document.getElementById('sent').textContent = error ? error.message : 'Sent! Check your inbox and Spam/Junk. If it\'s in spam, tap "Not spam" first. Then tap the link or type the code below.';
+    if (!error) spamPop(em);
     if (!error) { S.pendingEmail = em; document.getElementById('codef').style.display = 'flex'; }
   };
   const cf = document.getElementById('codef');
