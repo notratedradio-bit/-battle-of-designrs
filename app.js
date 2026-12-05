@@ -246,6 +246,7 @@ function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
   return `<h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
   <a class="card lime" href="#/challenge" style="text-decoration:none"><p class="lbl lime">Designers: 1v1 challenges</p><p class="body">After the test, challenge any designer in your style to a 1v1 battle. See how it works.</p><span class="btn ghost full">Challenge a designer</span></a>
+  <a class="card dash" href="#/profile" style="text-decoration:none"><p class="lbl lime">Coming soon: profiles</p><p class="body">See what designer and host pages will look like.</p><span class="btn ghost full">Preview profiles</span></a>
   <a class="card lime" href="#/host" style="text-decoration:none"><p class="lbl lime">Brands, boutiques &amp; stores</p><p class="body">Host your own designer battles and tournaments. See how it works.</p><span class="btn ghost full">Host a battle</span></a>
   <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>
   ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}`;
@@ -445,7 +446,7 @@ function viewHost(step) {
   ${plan('Free', '$0', 'Unlimited single 1v1 battles')}${plan('Starter', '$29/mo', '3 tournaments a month, 4 designers each')}
   ${plan('Pro', '$89/mo', '6 tournaments a month: three with 4 designers, two with 8, one with 16', true)}
   ${plan('Elite', '$199/mo', 'Unlimited tournaments (4, 8 or 16), a branded host page, and your ad in the sponsor box twice a month for 12 hours on your event day')}
-  <a class="btn full" href="#/host/apply">Apply to host</a>`;
+  <a class="btn full" href="#/host/apply">Apply to host</a><a class="btn ghost full" href="#/profile/host">Preview a host profile</a>`;
   return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
@@ -531,11 +532,41 @@ function viewChallenge(step) {
   return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
+function viewProfilePreview(step) {
+  const host = step === 'host';
+  const tb = (on, h, t) => `<a class="pill" aria-pressed="${on}" href="${h}" style="display:inline-flex;align-items:center;text-decoration:none;color:${on ? '#0B0B0B' : 'var(--ink)'}">${t}</a>`;
+  const tabs = `<div class="wrap">${tb(!host, '#/profile', 'Designer profile')}${tb(host, '#/profile/host', 'Host profile')}</div>`;
+  const stat = (n, l) => `<div style="text-align:center"><b style="font-size:18px">${n}</b><br><span class="small">${l}</span></div>`;
+  const hl = (l) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:64px"><div style="width:58px;height:58px;border-radius:50%;border:2px solid #444;display:grid;place-items:center;background:var(--card);font-size:11px;font-weight:700;color:var(--lime);text-align:center;line-height:1.1">${l.split('|')[0]}</div><span class="small" style="font-size:11px">${l.split('|')[1]}</span></div>`;
+  const shades = ['#1d1d1d', '#262626', '#1a1f12', '#2a1a17', '#202020', '#17191f', '#242424', '#1e1e16', '#1b1b1b'];
+  const grid = (labels) => `<div class="grid">${labels.map((t, n) => `<div class="pc" style="background:${shades[n % 9]};font-size:11px">${t}</div>`).join('')}</div>`;
+  const icons = `<div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px;text-align:center" class="small"><b style="color:var(--ink);border-bottom:2px solid var(--lime);padding-bottom:6px">${host ? 'Posts' : 'Looks'}</b><span>${host ? 'Tournaments' : 'Battles'}</span><span>${host ? 'Winners' : 'Wins'}</span></div>`;
+  const nab = (t, cls) => `<button class="btn sm ${cls || ''}" disabled style="flex:1">${t}</button>`;
+  let b;
+  if (host) b = `${tabs}
+  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">YB</div>
+  <div style="flex:1;display:flex;justify-content:space-around">${stat('6', 'Tournaments')}${stat('48', 'Designers')}${stat('3.2K', 'Followers')}</div></div>
+  <div><b>Your Boutique</b> <span class="small">· Host</span><p class="body" style="margin:4px 0 0">Boutique · Los Angeles<br>Hosting monthly Streetwear battles. Winner gets a spot in our shop.<br><a href="#/profile/host">yourboutique.com</a></p></div>
+  <div style="display:flex;gap:8px">${nab('Follow')}${nab('Visit shop', 'ghost')}${nab('Join a tournament', 'ghost')}</div>
+  <div style="display:flex;gap:10px;overflow-x:auto">${['NEXT|Upcoming', 'WIN|Past winners', '$|Prizes', 'LIVE|Events', 'SHOP|Our shop'].map(hl).join('')}</div>
+  <div class="card hot" style="padding:12px"><div class="between"><span><b>Winter Streetwear Cup</b><br><span class="small">4 designers · Sat, Jan 10 · Prize: shop spot + $200</span></span><b class="lbl red">Soon</b></div></div>
+  ${icons}${grid(['Winner: @designer_one', 'Event recap', 'Prize reveal', 'Bracket', 'Shop spot', 'Behind the scenes', 'Finalists', 'Crowd', 'Next event'])}`;
+  else b = `${tabs}
+  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">D1</div>
+  <div style="flex:1;display:flex;justify-content:space-around">${stat('12', 'Battles')}${stat('9-3', 'Record')}${stat('1.4K', 'Followers')}</div></div>
+  <div><b>@designer_one</b> <span class="small">· Streetwear</span><p class="body" style="margin:4px 0 0">#2 Streetwear · Season 1 · 30 pts<br>Oakland · Upcycled denim and one-of-one pieces.<br><a href="#/profile">instagram.com/designer_one</a></p></div>
+  <div style="display:flex;gap:8px">${nab('Follow')}${nab('Challenge', 'ghost')}${nab('YouTube', 'ghost')}</div>
+  <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div>
+  <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @designer_two</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
+  ${icons}${grid(['Look 1', 'Look 2', 'Look 3', 'Look 4', 'Battle win', 'Look 5', 'Process', 'Look 6', 'Look 7'])}`;
+  return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1><p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px;margin:0">A preview of designer and host pages after the testing phase.</p>${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+}
+
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null;
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -551,6 +582,7 @@ async function route() {
     else if (p === 'about') html = viewAbout();
     else if (p === 'host') html = viewHost(arg);
     else if (p === 'challenge') html = viewChallenge(arg);
+    else if (p === 'profile') html = viewProfilePreview(arg);
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
