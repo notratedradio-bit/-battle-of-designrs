@@ -996,7 +996,9 @@ function pageLabel(p, arg) {
   const b = p === 'battle' ? S.battles.find(x => x.id === arg) : null;
   return ({ '': 'Home', battles: 'Battles', battle: b ? `Battle: ${b.style} (${handleOf(b.designer_a)} vs ${handleOf(b.designer_b)})` : 'Battle', rankings: `Rankings: ${S.rstyle}`, designers: 'Designers', d: `Designer page: ${arg || ''}`, me: S.user ? 'Me (signed in)' : 'Sign up page', admin: 'Admin', partner: 'Sponsors & investors', about: 'About & rules', host: 'Host preview', challenge: 'Challenge preview', profile: 'Profile preview', golive: 'Live', help: 'How to use the app', terms: 'Terms', privacy: 'Privacy', 'designer-agreement': 'Designer Agreement', example: `Example ${arg || ''}` })[p] || p;
 }
-function trackPage(p, arg) { if (isAdmin()) return; sb.rpc('track_page', { vkey: visitorKey(), page: pageLabel(p, arg).slice(0, 80) }).then(() => {}, () => {}); }
+function trackPage(p, arg) {
+  try { if (isAdmin() || /[?&]notrack=1/.test(location.search)) localStorage.setItem('bod-notrack', '1'); if (localStorage.getItem('bod-notrack')) return; } catch {}
+  if (isAdmin()) return; sb.rpc('track_page', { vkey: visitorKey(), page: pageLabel(p, arg).slice(0, 80) }).then(() => {}, () => {}); }
 async function drawActivity() {
   const box = document.getElementById('activity'); if (!box) return;
   const { data: a } = await sb.rpc('admin_activity'); if (!a || !document.getElementById('activity')) return;
