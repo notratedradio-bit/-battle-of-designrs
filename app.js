@@ -54,13 +54,16 @@ function ytId(url) {
 }
 
 // ---------- data ----------
+// Once the sign-up cap is hit (950), the app shows the 1,000 goal as reached; the rest are invite spots.
+const fansShown = () => S.signup?.full_now ? Math.max(FAN_GOAL, S.counts?.fans || 0) : (S.counts?.fans || 0);
 async function loadCore() {
   const [d, p, b] = await Promise.all([
     sb.from('designers').select('*').order('created_at'),
     sb.from('designer_posts').select('*').order('created_at'),
     sb.from('battles').select('*').order('starts_at'),
-    sb.rpc('app_counts')
-  ]).then(r => { S.counts = r[3].data?.[0] || S.counts; return r; });
+    sb.rpc('app_counts'),
+    sb.rpc('signup_status')
+  ]).then(r => { S.counts = r[3].data?.[0] || S.counts; S.signup = r[4].data?.[0] || null; return r; });
   S.designers = d.data || []; S.byId = Object.fromEntries(S.designers.map(x => [x.id, x]));
   S.posts = {}; (p.data || []).forEach(x => (S.posts[x.designer_id] ||= []).push(x));
   S.battles = b.data || [];
@@ -116,10 +119,10 @@ function viewHome() {
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
   ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>
-  <div class="card"><p class="lbl">Viewers</p><p class="body">Test day unlocks at <b>${FAN_GOAL} viewers</b> and 6 designers. Sign up and share the link so we get there faster.</p>
-  <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${c.fans}</span> <span class="small">of ${FAN_GOAL} viewers</span></span><span class="small">${c.fans >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - c.fans} to go`}</span></div>
-  <div class="bar"><i class="w" style="width:${Math.min(100, c.fans / FAN_GOAL * 100)}%"></i></div>
-  ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
+  <div class="card"><p class="lbl">Viewers</p><p class="body">${S.signup?.full_now ? `<b>All ${FAN_GOAL} spots are filled!</b> Test day is for members only: only people who signed up can watch and vote.` : `Test day unlocks at <b>${FAN_GOAL} viewers</b> and 6 designers. Only people who sign up can watch test day, so grab your spot.`}</p>
+  <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${fansShown()}</span> <span class="small">of ${FAN_GOAL} viewers</span></span><span class="small">${fansShown() >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - fansShown()} spots left`}</span></div>
+  <div class="bar"><i class="w" style="width:${Math.min(100, fansShown() / FAN_GOAL * 100)}%"></i></div>
+  ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : S.signup?.full_now ? '<a class="btn ghost full" href="#/me">Have an invite code? Sign up here</a>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot"></span><span style="flex:1"><b style="font-size:16px">Live</b><br><span class="small">Watch Battle of Designrs live in the app</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
@@ -344,6 +347,8 @@ async function viewMe() {
   if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Viewers:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
   ${SPAM_TIP}
   <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="optin" style="width:22px;height:22px;accent-color:var(--lime);flex:none"> Email me battle updates (test day, designers, results). Unsubscribe anytime.</label>
+  ${S.signup?.full_now ? `<div class="card" style="border-color:var(--red);gap:6px;margin:0"><p class="lbl red">Sign-ups are full</p><p class="small" style="margin:0;color:var(--soft)">All ${FAN_GOAL} spots for test day are taken. <b>Already signed up?</b> Just enter your email to sign in. <b>Got an invite code?</b> Enter it below.</p></div>
+  <div class="field"><label for="inv">Invite code (only if you're new)</label><input id="inv" autocapitalize="characters" maxlength="20" placeholder="ABC123"></div>` : ''}
   <label class="small" style="display:flex;gap:10px;align-items:flex-start;min-height:44px"><input type="checkbox" id="agree" required style="width:22px;height:22px;accent-color:var(--lime);flex:none;margin-top:1px"> <span>I'm 13 or older and I agree to the <a href="#/terms">Terms</a> and <a href="#/privacy">Privacy Policy</a>.</span></label>
   <button class="btn full">Email me a sign-in link</button>
   <p class="small" id="sent"></p></form>
@@ -386,6 +391,7 @@ async function viewAdmin() {
   if (!isAdmin()) return '<p class="body">Admins only.</p>';
   const { data: apps } = await sb.from('applications').select('*').eq('status', 'pending').order('created_at');
   const { data: inq } = await sb.from('inquiries').select('*').order('created_at', { ascending: false }).limit(50);
+  const { data: set } = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
   const { data: reps } = await sb.from('chat_reports').select('message_id, created_at, chat_messages(id, body, display_name, removed, battle_id)').order('created_at', { ascending: false }).limit(100);
   const repList = Object.values((reps || []).reduce((o, r) => { if (r.chat_messages && !r.chat_messages.removed) { (o[r.message_id] ||= { m: r.chat_messages, n: 0 }).n++; } return o; }, {}));
   const stats = {}; await Promise.all(S.battles.filter(b => b.live_at).map(async b => { const { data } = await sb.rpc('battle_stats', { bid: b.id }); stats[b.id] = data?.[0]; }));
@@ -414,6 +420,12 @@ async function viewAdmin() {
   <div class="field"><label for="nb-t">Start time (your time zone)</label><input id="nb-t" type="datetime-local" required></div>
   <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nb-main" style="width:20px;height:20px;accent-color:var(--lime)"> Main event</label>
   <button class="btn full">Create battle</button><p class="small">The coin flip is decided when the battle is created and revealed when it starts.</p>`}</form>
+  ${set ? `<div class="card"><p class="lbl lime">Test day sign-ups</p>
+    <p class="small" style="margin:0">Real sign-ups: <b style="color:var(--ink)">${S.counts?.fans ?? 0}</b>. Public sign-ups close at <b style="color:var(--ink)">${set.signup_cap ?? 'no limit'}</b>, and then the app shows ${FAN_GOAL}/${FAN_GOAL}. Battles are members only.</p>
+    <p class="small" style="margin:0">Friends &amp; family code: <b style="color:var(--lime);font-size:16px">${esc(set.invite_code || '')}</b> · used ${set.invite_used}/${set.invite_max}</p>
+    <div class="field"><label for="set-cap">Close public sign-ups at (leave empty for no limit)</label><input id="set-cap" type="number" min="0" value="${set.signup_cap ?? ''}"></div>
+    <div class="field"><label for="set-code">Friends &amp; family code</label><input id="set-code" maxlength="20" value="${esc(set.invite_code || '')}"></div>
+    <button class="btn sm" data-act="savesettings">Save</button></div>` : ''}
   <p class="lbl">Reported chat messages · ${repList.length}</p>
   ${repList.map(({ m, n }) => `<div class="card"><div class="between"><b>${esc(m.display_name)}</b><span class="tag live">${n} report${n > 1 ? 's' : ''}</span></div><p class="body" style="margin:0">"${esc(m.body)}"</p><div class="wrap"><button class="btn red sm" data-act="rmrep" data-id="${m.id}">Remove message</button><button class="btn ghost sm" data-act="dismissrep" data-id="${m.id}">Dismiss</button></div></div>`).join('') || '<p class="small">No reports.</p>'}
   <p class="lbl">Sponsor &amp; investor messages · ${(inq || []).length}</p>
@@ -839,6 +851,7 @@ function showAudio(b) {
 }
 function renderShow(b) {
   const el = document.getElementById('b-stage'); if (!el) return;
+  if (!S.user) { if (!document.getElementById('membersonly')) el.innerHTML = `<div id="membersonly" class="sframe"><div class="card" style="border:0;border-radius:12px 12px 0 0;text-align:center;align-items:center;padding:28px 16px"><p class="lbl lime">Members only</p><h2 style="font-size:28px">SIGN IN TO WATCH</h2><p class="body">This battle is only for people who signed up. Sign in with your email to watch, chat and vote.</p><a class="btn full" href="#/me">Sign in</a></div><a class="sbar" ${sponsorHref(b)}>${sponsorBar(b)}</a></div>`; return; }
   const st = showStageOf(b), now = Date.now(), t = showTimes(b), id = b.id;
   const mine = showSlotIdx(b, S.myDesigner?.id), fi = b.first_slot === 1 ? 1 : 0;
   const hA = esc(handleOf(b.designer_a)), hB = esc(handleOf(b.designer_b)), H = i => i === 0 ? hA : hB;
@@ -1020,8 +1033,10 @@ function bindPage(p) {
   if (si) si.onsubmit = async e => {
     e.preventDefault(); const em = document.getElementById('em').value.trim();
     try { localStorage.setItem('bod-optin', document.getElementById('optin').checked ? '1' : '0'); } catch {}
-    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
-    document.getElementById('sent').textContent = error ? error.message : 'Sent! Check your inbox and Spam/Junk. If it\'s in spam, tap "Not spam" first. Then tap the link or type the code below.';
+    const inv = (document.getElementById('inv')?.value || '').trim();
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, data: inv ? { invite: inv } : undefined } });
+    const full = error && /database error|signups_full/i.test(error.message);
+    document.getElementById('sent').textContent = full ? `Sign-ups are full (all ${FAN_GOAL} spots taken). If you have an invite code, enter it above and try again.` : error ? error.message : 'Sent! Check your inbox and Spam/Junk. If it\'s in spam, tap "Not spam" first. Then tap the link or type the code below.';
     if (!error) spamPop(em);
     if (!error) { S.pendingEmail = em; document.getElementById('codef').style.display = 'flex'; }
   };
@@ -1142,6 +1157,10 @@ document.addEventListener('click', async e => {
     } else if (a === 'alert') {
       if (el.dataset.on === '1') await sb.from('alerts').delete().eq('battle_id', id); else { const { error } = await sb.from('alerts').insert({ battle_id: id }); if (error) throw error; toast('Reminder set. We\'ll email you 24 hours and 15 minutes before.'); }
       await renderBattleStage(id, true);
+    } else if (a === 'savesettings') {
+      const cap = document.getElementById('set-cap').value.trim(), code = document.getElementById('set-code').value.trim().toUpperCase();
+      const { error } = await sb.from('app_settings').update({ signup_cap: cap === '' ? null : +cap, invite_code: code || null }).eq('id', 1); if (error) throw error;
+      toast('Saved.'); await loadCore(); route();
     } else if (a === 'msgmenu') { msgMenu(id); return;
     } else if (a === 'reportmsg') {
       const { error } = await sb.from('chat_reports').insert({ message_id: +id }); sheet('');
