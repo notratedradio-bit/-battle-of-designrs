@@ -181,3 +181,4 @@ nav a.on{color:var(--lime)}
 .spots-h{font-size:clamp(24px,7.6vw,36px);color:#fff;line-height:1;margin:0}
 .spots-h span{color:#C8F031;text-shadow:0 0 18px rgba(200,240,49,.6)}
 .spots .btn{color:#0B0B0B}
+.bk{display:flex;flex-direction:column;gap:2px;border-left:3px solid var(--lime);padding:4px 0 4px 10px}.bk>b{font-size:15px}.bk span{font-size:13px;color:var(--soft)}

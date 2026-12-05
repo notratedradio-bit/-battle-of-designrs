@@ -500,7 +500,9 @@ function viewPartner() {
   <p class="small">Or email us directly: <a href="mailto:battleofdesignrs@gmail.com">battleofdesignrs@gmail.com</a></p>`;
 }
 
-const PREVIEW_NOTE = `<div class="card lime" style="gap:8px;margin-top:56px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at designer pages, host pages and the host admin panel. These open up after our testing phase.</p><p class="small" style="margin:0;color:var(--soft)">You can sign up today. Viewers don't get a profile of their own. Sign in to watch battles, vote and chat live, and like designers' looks or share them to Instagram and other social media. Designers can apply now for the first test battles.</p><a class="btn sm full" href="#/me">Sign up free</a></div>`;
+const PREVIEW_NOTE_HTML = () => `<div class="card lime" style="gap:8px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at designer pages, host pages and the host admin panel. These open up after our testing phase.</p>${S.user ? '' : `<p class="small" style="margin:0;color:var(--soft)">You can sign up today. Viewers don't get a profile of their own. Sign in to watch battles, vote and chat live, and like designers' looks or share them to Instagram and other social media. Designers can apply now for the first test battles.</p><a class="btn sm full" href="#/me">Sign up free</a>`}</div>`;
+// Put the back link first, then the note, then the page.
+const withNote = b => { const m = b.match(/^\s*(<a class="back"[^>]*>[^<]*<\/a>)/); return m ? m[1] + PREVIEW_NOTE_HTML() + b.slice(m[0].length) : PREVIEW_NOTE_HTML() + b; };
 
 function viewHost(step) {
   const plan = (n, price, txt, hot) => `<div class="card${hot ? ' lime' : ''}" style="gap:4px"><div class="between"><b style="font-size:17px${hot ? ';color:var(--lime)' : ''}">${n}</b><b>${price}</b></div><p class="small" style="margin:0">${txt}</p></div>`;
@@ -549,8 +551,14 @@ function viewHost(step) {
   ${plan('Free', '$0', 'Unlimited single 1v1 battles')}${plan('Starter', '$29/mo', '3 tournaments a month, 4 designers each')}
   ${plan('Pro', '$89/mo', '6 tournaments a month: three with 4 designers, two with 8, one with 16', true)}
   ${plan('Elite', '$199/mo', 'Unlimited tournaments (4, 8 or 16), a branded host page, and your ad in the sponsor box twice a month for 12 hours on your event day')}
+  <div class="card"><p class="lbl lime">How the brackets work</p>
+  <p class="small" style="margin:0;color:var(--soft)">Every tournament is a knockout bracket. Win and you move on, lose and you're out. Each battle follows the normal rules (intros, coin flip, 15 minutes each, 1 hour of voting), and winners move to the next round on their own.</p>
+  <div class="bk"><b>4-designer bracket</b><span>2 semifinals → 1 final · <b>3 battles</b>. Great for a quick one-night event.</span></div>
+  <div class="bk"><b>8-designer bracket</b><span>4 quarterfinals → 2 semifinals → 1 final · <b>7 battles</b>. A full weekend event.</span></div>
+  <div class="bk"><b>16-designer bracket</b><span>8 first-round battles → 4 quarterfinals → 2 semifinals → 1 final · <b>15 battles</b>. The big championship.</span></div>
+  <p class="small" style="margin:0;color:var(--soft)"><b>What each plan gets per month:</b> Starter: three 4-designer brackets. Pro: three 4-designer, two 8-designer and one 16-designer bracket. Elite: unlimited brackets of any size.</p></div>
   <a class="btn full" href="#/host/apply">Apply to host</a><a class="btn ghost full" href="#/profile/host">Preview a host profile</a>`;
-  return `<div class="testzone">${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
 function viewChallenge(step) {
@@ -624,7 +632,7 @@ function viewChallenge(step) {
   <li>Beat a higher-ranked designer for an upset bonus.</li>
   <li>Declining a challenge never costs points.</li></ul></div>
   <a class="btn full" href="#/challenge/new">Start a challenge</a>`;
-  return `<div class="testzone">${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
 function viewProfilePreview(step) {
@@ -654,7 +662,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div>
   <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @designer_two</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
   ${icons}<p class="small" style="margin:0">Tap a look to like it, or share it to Instagram and other social media.</p>${grid(['Look 1', 'Look 2', 'Look 3', 'Look 4', 'Battle win', 'Look 5', 'Process', 'Look 6', 'Look 7'])}`;
-  return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
 function viewExample(step) {
