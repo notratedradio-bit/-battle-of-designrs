@@ -464,6 +464,7 @@ function viewChallenge(step) {
   ${f('Battle date', 'Sat, Jan 17')}${f('Start time', '7:00 PM')}
   <p class="small" style="margin:0">Battles must be set at least 48 hours ahead so fans can plan to watch.</p>
   <div class="field"><span class="l">Your 4 pieces</span>${pieces('Piece')}<p class="small" style="margin:0">Pieces you already made. You show these live on battle day.</p></div>
+  ${f('Your YouTube channel', 'youtube.com/@yourchannel')}
   ${f('Message (optional)', "Let's see what you got")}
   ${na('Send challenge')}<a class="btn ghost full" href="#/challenge/incoming">Preview: what your opponent sees →</a>`;
   else if (step === 'incoming') b = `${back('/new', 'New challenge')}<p class="lbl lime">Challenge received</p><h1>@DESIGNER_ONE WANTS TO BATTLE</h1>
@@ -488,7 +489,26 @@ function viewChallenge(step) {
   <li>Each designer gets up to 15 minutes live to show their 4 pieces.</li>
   <li>Fans vote for 1 hour after, one vote per person.</li>
   <li>Win +3, loss +1. Under 10 votes is a no contest.</li></ol></div>
-  ${na('Add YouTube link')}`;
+  <a class="btn full" href="#/challenge/youtube">Add YouTube link →</a>`;
+  else if (step === 'youtube') b = `${back('/set', 'Battle locked in')}<p class="lbl lime">Connect your stream</p><h1>YOUR YOUTUBE SETUP</h1>
+  <p class="body">Battles stream from your own YouTube channel and play right inside the app. Add your links here so we can put your stream in the battle.</p>
+  ${f('Your YouTube channel link', 'youtube.com/@yourchannel')}
+  ${f('Your live stream link for this battle', 'youtube.com/live/…')}
+  <p class="small" style="margin:0">Schedule your stream on YouTube, then paste its link here at least 1 hour before the battle.</p>
+  <div class="card"><div class="between"><b>Test your stream</b><span class="small">Not checked yet</span></div><p class="small" style="margin:0">We'll play your link here so you can see it works before battle day.</p><button class="btn ghost full" disabled>Run a test · Not yet available</button></div>
+  <div class="card"><p class="lbl lime">What you need to do on your end</p>
+  <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px">
+  <li><b>Have a YouTube channel.</b> Free with any Google account.</li>
+  <li><b>Verify your channel</b> with your phone number in YouTube Studio.</li>
+  <li><b>Turn on live streaming at least 2 days early.</b> The first time takes up to 24 hours to activate.</li>
+  <li><b>Pick how you'll stream.</b> A computer with a webcam, or a streaming app on your phone like Streamlabs. Going live from the YouTube phone app needs 50+ subscribers, and under 1,000 subscribers YouTube may limit who can watch.</li>
+  <li><b>Set the stream to Public or Unlisted</b> (not Private), or the app can't play it.</li>
+  <li><b>Leave "Allow embedding" on</b> in your stream settings so it plays inside the app.</li>
+  <li><b>Turn ads off</b> for your battle stream if your channel is monetized.</li>
+  <li><b>Use strong Wi-Fi</b>, keep your phone plugged in, and put the camera on a tripod with good lighting.</li>
+  <li><b>Keep a second device</b> to read the app's chat while you show your pieces.</li>
+  <li><b>Do a 5-minute test stream</b> the day before.</li></ol></div>
+  <button class="btn full" disabled>Save my stream links · Not yet available</button>`;
   else b = `<a class="back" href="#/designers">← Designers</a><h1>CHALLENGE A DESIGNER</h1>
   <p class="body">After the test, approved designers can challenge each other to a 1v1 battle any time. Here's how it will work.</p>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Challenges open after the testing phase. Rules may change as we test.</p>
@@ -498,6 +518,7 @@ function viewChallenge(step) {
   <li><b>Pick your opponent.</b> Challenge a designer by name, or get a random match.</li>
   <li><b>Set the date.</b> At least 48 hours ahead, so fans can plan to watch.</li>
   <li><b>Choose your 4 pieces.</b> Pieces you already made.</li>
+  <li><b>Connect your YouTube.</b> Add your channel, then your live stream link before the battle.</li>
   <li><b>They accept or decline</b> within 24 hours. No answer and it expires, no points lost.</li>
   <li><b>Battle day.</b> Coin flip, 15 minutes each live, 1 hour of voting, points to the rankings.</li></ol></div>
   <div class="card"><p class="lbl lime">The fine print</p>
