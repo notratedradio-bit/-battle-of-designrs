@@ -122,7 +122,8 @@ function viewHome() {
   ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot"></span><span style="flex:1"><b style="font-size:16px">Live</b><br><span class="small">Watch Battle of Designrs live in the app</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `${getApp}${liveCard}${test}${about}${hero}
+  const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
+  return `${getApp}${liveCard}${test}${helpCard}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
@@ -354,6 +355,7 @@ async function viewMe() {
   <div class="card"><p class="lbl">Following</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Follow designers to keep up with their battles.</p>'}</div>
   ${designerBlock}
   ${isStandalone() ? '' : '<button class="btn full" data-act="getapp">Get the app on your phone</button>'}
+  <a class="btn ghost full" href="#/help">How to use the app · Support</a>
   <a class="btn ghost full" href="#/partner">Sponsors &amp; investors: get in touch</a>
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
 }
@@ -448,6 +450,7 @@ function viewAbout() {
   <li>No spam or links.</li>
   <li>Hype and trash talk about the clothes are fine. Nothing about the person.</li>
   <li>First break: removed from that battle's chat. Second: banned.</li></ul></div>
+  <a class="btn ghost full" href="#/help">How to use the app</a>
   <a class="btn full" href="#/me">Sign up</a>`;
 }
 
@@ -888,11 +891,31 @@ async function showAct(a, id, el) {
   if (a === 'shlook') { const { error } = await sb.rpc('show_next_look', { bid: id }); if (error) toast(error.message); }
 }
 
+// ---------- How to use the app ----------
+function viewHelp() {
+  const sec = (title, items) => `<details class="help"><summary>${title}</summary><ol class="body">${items.map(i => `<li>${i}</li>`).join('')}</ol></details>`;
+  return `<a class="back" href="#/">← Home</a><h1>HOW TO USE THE APP</h1>
+  <p class="body">Tap a topic to open it.</p>
+  ${sec('Get the app on your phone', ['Open the link in <b>Safari</b> (iPhone) or <b>Chrome</b> (Android).', 'iPhone: tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.', 'Android: tap <b>Install app</b> or the ⋮ menu, then <b>Add to Home screen</b>.', 'Opened it from Instagram or TikTok? Tap ••• and <b>Open in browser</b> first.', '<a href="#" data-act="getapp">Show me the steps</a>'])}
+  ${sec('Sign up and sign in', ['Go to the <b>Me</b> tab and enter your email. No password needed.', 'We email you a sign-in link and a 6-digit code.', 'Not in your inbox? Check <b>Spam</b> or <b>Junk</b>, and tap <b>"Not spam"</b> so the link works.', 'Using the app from your home screen? Type the <b>code</b> instead of tapping the link.'])}
+  ${sec('Watch a battle', ['Open the <b>Battles</b> tab and tap a battle. Tap <b>Remind me</b> to get a heads-up.', 'The show: designers check in, a 20-second countdown, intros, a coin flip, then each designer takes the full screen for up to 15 minutes, with a 30-second break between.', 'Tap <b>Tap for sound</b> to hear the designers.', 'Chat is under the video. Keep it about the clothes, not the person.'])}
+  ${sec('Vote', ['Voting opens for <b>1 hour</b> after both designers finish, so you can vote even if you missed it live.', 'Sign in to vote. One vote per person per battle.', 'Results show when voting closes. Under 10 votes is a no contest, and a tie gets 10 more minutes.'])}
+  ${sec('Rankings and points', ['Win <b>+3</b>, loss <b>+1</b>, no-show <b>−2</b>.', 'Each style has its own rankings: Streetwear, Avant-garde and Vintage / Thrift.', 'Seasons last 3 months. The #1 designer in each style holds the title.'])}
+  ${sec('For designers', ['Sign up on the <b>Me</b> tab, then fill out the application with 4 pieces you made, your style, socials and city.', 'We review every application and will get back to you if you made it.', 'Once approved, you get your own page where you can post outfits.', 'Battle day: open your battle 10 minutes early, tap <b>Camera on + I\'m READY</b>, and stay on the screen for the whole show.', 'Use a tripod, good lighting and strong Wi-Fi. Use <b>Flip camera</b> to switch between your face and your pieces, and <b>Next look</b> as you show each piece.'])}
+  ${sec('For brands, sponsors and investors', ['Want to host battles, sponsor the stream or invest? Tap the red sponsor banner or <a href="#/partner">get in touch here</a>.', 'See how hosting will work: <a href="#/host">hosting plans</a>.'])}
+  ${sec('Something not working?', ['<b>Page looks old or stuck:</b> close the app all the way and open it again.', '<b>No sign-in email:</b> check Spam or Junk, and wait a minute before asking for a new one.', '<b>No sound:</b> tap <b>Tap for sound</b> and turn your volume up.', '<b>Video won\'t load:</b> check your Wi-Fi, then pull down to refresh.', '<b>Camera blocked (designers):</b> on iPhone, go to Settings › Safari › Camera and Microphone, and set them to Allow.'])}
+  <div class="card lime"><p class="lbl lime">Questions? Contact support</p>
+  <p class="body" style="margin:0">We're here to help. Reach us anytime and we'll get back to you.</p>
+  <a class="btn full" href="mailto:battleofdesignrs@gmail.com?subject=Battle%20of%20Designrs%20support">Email support</a>
+  <a class="btn ghost full" href="${IG}" target="_blank" rel="noopener">DM us on Instagram</a>
+  <p class="small" style="margin:0;text-align:center">battleofdesignrs@gmail.com</p></div>`;
+}
+
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', golive: 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -911,6 +934,7 @@ async function route() {
     else if (p === 'profile') html = viewProfilePreview(arg);
     else if (p === 'example') html = viewExample(arg);
     else if (p === 'golive') html = viewGoLive();
+    else if (p === 'help') html = viewHelp();
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
