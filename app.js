@@ -504,6 +504,14 @@ const PREVIEW_NOTE_HTML = () => `<div class="card lime" style="gap:8px"><p class
 // Put the back link first, then the note, then the page.
 const withNote = b => { const m = b.match(/^\s*(<a class="back"[^>]*>[^<]*<\/a>)/); return m ? m[1] + PREVIEW_NOTE_HTML() + b.slice(m[0].length) : PREVIEW_NOTE_HTML() + b; };
 
+// Small bracket drawing for n designers (4, 8 or 16).
+function bkSvg(n) {
+  const R = Math.log2(n), W = 70, H = 54, dx = W / (R + 1); let d = '', ys = Array.from({ length: n }, (_, i) => (i + .5) * H / n);
+  for (let r = 0; r < R; r++) { const x0 = r * dx, x1 = x0 + dx / 2, x2 = (r + 1) * dx, ny = [];
+    for (let k = 0; k < ys.length; k += 2) { const a = ys[k], b = ys[k + 1], m = (a + b) / 2; d += `M${x0} ${a}H${x1}V${b}H${x0}M${x1} ${m}H${x2}`; ny.push(m); } ys = ny; }
+  return `<svg width="${W + 8}" height="${H}" viewBox="0 0 ${W + 8} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="#C8F031" stroke-width="1.6"/><circle cx="${W + 3}" cy="${ys[0]}" r="3.5" fill="#C8F031"/></svg>`;
+}
+
 function viewHost(step) {
   const plan = (n, price, txt, hot) => `<div class="card${hot ? ' lime' : ''}" style="gap:4px"><div class="between"><b style="font-size:17px${hot ? ';color:var(--lime)' : ''}">${n}</b><b>${price}</b></div><p class="small" style="margin:0">${txt}</p></div>`;
   const f = (l, ph) => `<div class="field"><label>${l}</label><input placeholder="${ph}"></div>`;
@@ -551,12 +559,18 @@ function viewHost(step) {
   ${plan('Free', '$0', 'Unlimited single 1v1 battles')}${plan('Starter', '$29/mo', '3 tournaments a month, 4 designers each')}
   ${plan('Pro', '$89/mo', '6 tournaments a month: three with 4 designers, two with 8, one with 16', true)}
   ${plan('Elite', '$199/mo', 'Unlimited tournaments (4, 8 or 16), a branded host page, and your ad in the sponsor box twice a month for 12 hours on your event day')}
-  <div class="card"><p class="lbl lime">How the brackets work</p>
-  <p class="small" style="margin:0;color:var(--soft)">Every tournament is a knockout bracket. Win and you move on, lose and you're out. Each battle follows the normal rules (intros, coin flip, 15 minutes each, 1 hour of voting), and winners move to the next round on their own.</p>
-  <div class="bk"><b>4-designer bracket</b><span>2 semifinals → 1 final · <b>3 battles</b>. Great for a quick one-night event.</span></div>
-  <div class="bk"><b>8-designer bracket</b><span>4 quarterfinals → 2 semifinals → 1 final · <b>7 battles</b>. A full weekend event.</span></div>
-  <div class="bk"><b>16-designer bracket</b><span>8 first-round battles → 4 quarterfinals → 2 semifinals → 1 final · <b>15 battles</b>. The big championship.</span></div>
-  <p class="small" style="margin:0;color:var(--soft)"><b>What each plan gets per month:</b> Starter: three 4-designer brackets. Pro: three 4-designer, two 8-designer and one 16-designer bracket. Elite: unlimited brackets of any size.</p></div>
+  <div class="card" style="gap:14px"><p class="lbl lime">How the brackets work</p>
+  <p class="body" style="margin:0">Every tournament is a knockout bracket. Win and you move on, lose and you're out. Each battle follows the normal rules, and winners move to the next round on their own.</p>
+  <svg viewBox="0 0 320 168" width="100%" style="display:block;font-family:Inter,sans-serif" role="img" aria-label="Example 4-designer bracket: two semifinals, then a final, then a champion"><text x="50" y="10" text-anchor="middle" font-size="9" font-weight="800" fill="#8A8A8A" letter-spacing="1">SEMIFINALS</text><text x="180" y="10" text-anchor="middle" font-size="9" font-weight="800" fill="#8A8A8A" letter-spacing="1">FINAL</text><text x="285" y="10" text-anchor="middle" font-size="9" font-weight="800" fill="#8A8A8A" letter-spacing="1">CHAMPION</text><rect x="0" y="22" width="100" height="24" rx="6" fill="#1E1E1E" stroke="#3A3A3A"/><text x="50.0" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#F2F2F2">Designer A</text><rect x="0" y="50" width="100" height="24" rx="6" fill="#1E1E1E" stroke="#3A3A3A"/><text x="50.0" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#F2F2F2">Designer B</text><rect x="0" y="106" width="100" height="24" rx="6" fill="#1E1E1E" stroke="#3A3A3A"/><text x="50.0" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="#F2F2F2">Designer C</text><rect x="0" y="134" width="100" height="24" rx="6" fill="#1E1E1E" stroke="#3A3A3A"/><text x="50.0" y="150" text-anchor="middle" font-size="11" font-weight="700" fill="#F2F2F2">Designer D</text><rect x="130" y="64" width="100" height="24" rx="6" fill="#1E1E1E" stroke="#3A3A3A"/><text x="180.0" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#F2F2F2">Winner of SF1</text><rect x="130" y="92" width="100" height="24" rx="6" fill="#1E1E1E" stroke="#3A3A3A"/><text x="180.0" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#F2F2F2">Winner of SF2</text><rect x="250" y="78" width="70" height="24" rx="6" fill="#1E1E1E" stroke="#C8F031"/><text x="285.0" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#C8F031">🏆 Winner</text><path d="M100 34H112V62H100M112 48H120V76H130M100 118H112V146H100M112 132H120V104H130M230 76H240V104H230M240 90H250" fill="none" stroke="#C8F031" stroke-width="2"/></svg>
+  <p class="small" style="margin:0;text-align:center">Example: a 4-designer bracket</p>
+  <div class="bk"><b>4 designers · 3 battles</b><span>2 semifinals → 1 final. A quick one-night event.</span></div>
+  <div class="bk"><b>8 designers · 7 battles</b><span>4 quarterfinals → 2 semifinals → 1 final. A full weekend event.</span></div>
+  <div class="bk"><b>16 designers · 15 battles</b><span>8 first-round battles → quarterfinals → semifinals → final. The big championship.</span></div></div>
+  <div class="card" style="gap:14px"><p class="lbl lime">What you get each month</p>
+  ${[['Free', '$0', [], 'Unlimited single 1v1 battles'], ['Starter', '$29/mo', [[4, 3]], ''], ['Pro', '$89/mo', [[4, 3], [8, 2], [16, 1]], ''], ['Elite', '$199/mo', [], 'Unlimited brackets of any size (4, 8 or 16), plus a branded host page and the sponsor box on your event days']].map(([n, p, items, txt]) => `<div class="plan2"><div class="between"><b style="font-size:17px">${n}</b><b class="tlime">${p}</b></div>
+    ${items.length ? `<div class="bkrow">${items.map(([size, count]) => `<div class="bkchip">${bkSvg(size)}<b>${count}×</b><span>${size}-designer</span></div>`).join('')}</div>` : ''}
+    ${txt ? `<p class="small" style="margin:0;color:var(--soft)">${txt}</p>` : ''}</div>`).join('')}
+  </div>
   <a class="btn full" href="#/host/apply">Apply to host</a><a class="btn ghost full" href="#/profile/host">Preview a host profile</a>`;
   return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
