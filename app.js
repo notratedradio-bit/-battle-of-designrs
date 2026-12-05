@@ -697,12 +697,14 @@ async function lkAct(a) {
   if (a === 'lkstop') { await lkStopLocal(); lkPick(); lkControls(); toast('Your stream ended.'); }
 }
 function viewGoLive() {
+  if (!isAdmin()) return `<a class="back" href="#/">← Home</a><h1>LIVE IN THE APP</h1>
+  <div class="card dash" style="text-align:center;align-items:center"><p class="lbl lime">Not available at the moment</p><p class="body">Streaming straight from the app is coming soon. For now, battles stream from each designer's YouTube and play right here in the app.</p><a class="btn ghost full" href="#/battles">See battles</a></div>`;
   return `<a class="back" href="#/">← Home</a><h1>PRACTICE STREAM</h1>
-  <p class="body">Test in-app streaming with no YouTube. Approved designers and staff can go live here. Anyone with the link can watch.</p>
+  <p class="body">Only you (admin) can go live or watch here, so nobody else uses up your minutes. Everyone else sees "Not available at the moment."</p>
   <div id="lkbox"></div>
   <div class="card"><p class="lbl lime">How to test</p><ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>On your phone, sign in and tap <b>Go live</b>. Allow the camera and microphone.</li>
-  <li>Send this page's link to a friend, or open it on a second phone.</li>
+  <li>To watch, open this page on a second phone signed in as you.</li>
   <li>They tap <b>Tap for sound</b> to hear you.</li>
   <li>Tap <b>End my stream</b> when you're done. Free plan: 5,000 viewer-minutes a month.</li></ol></div>`;
 }
@@ -735,7 +737,7 @@ async function route() {
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad can be here<small>Tap to get in touch</small></a>') + html; setWho();
   bindPage(p, arg);
-  if (p === 'golive') lkJoin('practice', document.getElementById('lkbox'), null);
+  if (p === 'golive' && isAdmin()) lkJoin('practice', document.getElementById('lkbox'), null);
   S.timers.push(setInterval(tick, 1000));
   if (p === 'battle' && arg) {
     await renderBattleStage(arg, true); loadChat(arg);
