@@ -399,7 +399,7 @@ function viewPartner() {
   <p class="small">Or email us directly: <a href="mailto:battleofdesignrs@gmail.com">battleofdesignrs@gmail.com</a></p>`;
 }
 
-const PREVIEW_NOTE = `<div class="card lime" style="gap:8px;margin-top:56px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at designer pages, host pages and the host admin panel. These open up after our testing phase.</p><p class="small" style="margin:0;color:var(--soft)">You can sign up today. Viewers sign in to watch battles, vote and chat live, and share designers' looks to Instagram and other social media. Designers can apply now for the first test battles.</p><a class="btn sm full" href="#/me">Sign up free</a></div>`;
+const PREVIEW_NOTE = `<div class="card lime" style="gap:8px;margin-top:56px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at designer pages, host pages and the host admin panel. These open up after our testing phase.</p><p class="small" style="margin:0;color:var(--soft)">You can sign up today. Viewers don't get a profile of their own. Sign in to watch battles, vote and chat live, and like designers' looks or share them to Instagram and other social media. Designers can apply now for the first test battles.</p><a class="btn sm full" href="#/me">Sign up free</a></div>`;
 
 function viewHost(step) {
   const plan = (n, price, txt, hot) => `<div class="card${hot ? ' lime' : ''}" style="gap:4px"><div class="between"><b style="font-size:17px${hot ? ';color:var(--lime)' : ''}">${n}</b><b>${price}</b></div><p class="small" style="margin:0">${txt}</p></div>`;
@@ -541,7 +541,7 @@ function viewProfilePreview(step) {
   const stat = (n, l) => `<div style="text-align:center"><b style="font-size:18px">${n}</b><br><span class="small">${l}</span></div>`;
   const hl = (l) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:64px"><div style="width:58px;height:58px;border-radius:50%;border:2px solid #444;display:grid;place-items:center;background:var(--card);font-size:11px;font-weight:700;color:var(--lime);text-align:center;line-height:1.1">${l.split('|')[0]}</div><span class="small" style="font-size:11px">${l.split('|')[1]}</span></div>`;
   const shades = ['#1d1d1d', '#262626', '#1a1f12', '#2a1a17', '#202020', '#17191f', '#242424', '#1e1e16', '#1b1b1b'];
-  const grid = (labels) => `<div class="grid">${labels.map((t, n) => `<div class="pc" style="background:${shades[n % 9]};font-size:11px">${t}</div>`).join('')}</div>`;
+  const grid = (labels) => `<div class="grid">${labels.map((t, n) => `<div class="pc" style="background:${shades[n % 9]};font-size:11px">${t}<span style="position:absolute;left:6px;bottom:5px;font-size:11px;color:var(--soft);display:flex;align-items:center;gap:3px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C8F031" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>${[214, 187, 342, 96, 511, 158, 73, 229, 140][n]}</span></div>`).join('')}</div>`;
   const icons = `<div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px;text-align:center" class="small"><b style="color:var(--ink);border-bottom:2px solid var(--lime);padding-bottom:6px">${host ? 'Posts' : 'Looks'}</b><span>${host ? 'Tournaments' : 'Battles'}</span><span>${host ? 'Winners' : 'Wins'}</span></div>`;
   const nab = (t, cls) => `<button class="btn sm ${cls || ''}" disabled style="flex:1">${t}</button>`;
   let b;
@@ -560,7 +560,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;gap:8px">${nab('Follow')}${nab('Challenge', 'ghost')}${nab('Share', 'ghost')}</div>
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div>
   <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @designer_two</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
-  ${icons}<p class="small" style="margin:0">Tap a look to view it or share it to Instagram and other social media.</p>${grid(['Look 1', 'Look 2', 'Look 3', 'Look 4', 'Battle win', 'Look 5', 'Process', 'Look 6', 'Look 7'])}`;
+  ${icons}<p class="small" style="margin:0">Tap a look to like it, or share it to Instagram and other social media.</p>${grid(['Look 1', 'Look 2', 'Look 3', 'Look 4', 'Battle win', 'Look 5', 'Process', 'Look 6', 'Look 7'])}`;
   return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
