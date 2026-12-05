@@ -1041,6 +1041,7 @@ async function route() {
   main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>') + html; setWho();
   bindPage(p, arg);
   trackPage(p, arg);
+  if (isAdmin() && Date.now() - (S.ipMark || 0) > 10 * 60e3) { S.ipMark = Date.now(); sb.rpc('mark_owner_ip').then(() => {}, () => {}); }
   if (p === 'admin') { drawActivity(); S.timers.push(setInterval(drawActivity, 15000)); }
   if (p === 'golive') { lkJoin('practice', document.getElementById('lkbox'), null); startFakeChat(); }
   S.timers.push(setInterval(tick, 1000));
