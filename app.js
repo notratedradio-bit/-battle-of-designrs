@@ -677,12 +677,13 @@ function lkPick() {
   if (!room || !v || LK.local) return;
   let vt = null; const at = [];
   room.remoteParticipants.forEach(p => { if (LK.want && p.identity !== LK.want) return; p.trackPublications.forEach(pub => { if (!pub.track) return; if (pub.kind === 'video' && !vt) vt = pub.track; if (pub.kind === 'audio') at.push(pub.track); }); });
-  if (vt) { vt.attach(v); at.forEach(a => { if (!a.attachedElements.length) { const el = a.attach(); el.hidden = true; box.appendChild(el); } }); w.style.display = 'none'; }
-  else { v.srcObject = null; w.style.display = ''; w.textContent = LK.roomName === 'practice' ? 'Nobody is live right now. Check back soon.' : 'Waiting for the designer to go live…'; }
+  const pr = document.getElementById('lkpromo');
+  if (vt) { vt.attach(v); v.style.display = ''; if (pr) { pr.style.display = 'none'; pr.pause(); } at.forEach(a => { if (!a.attachedElements.length) { const el = a.attach(); el.hidden = true; box.appendChild(el); } }); w.style.display = 'none'; }
+  else { v.srcObject = null; v.style.display = 'none'; if (pr) { pr.style.display = ''; pr.play().catch(() => {}); } w.style.display = ''; w.textContent = LK.roomName === 'practice' ? 'Going live soon · Check back' : 'Waiting for the designer to go live…'; }
 }
 async function lkJoin(roomName, box, want) {
   await lkLeave();
-  box.innerHTML = `<div class="sframe"><div class="stage"><video id="lkv" playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video><div class="wait" id="lkw">Connecting…</div></div><a class="sbar" href="#/partner"><span>Want to be a sponsor?</span> <b>Your ad here</b></a></div><div class="wrap" id="lkctl" style="margin-top:10px"></div>`;
+  box.innerHTML = `<div class="sframe"><div class="stage"><video id="lkpromo" src="promo.mp4" playsinline autoplay muted loop preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><video id="lkv" playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none"></video><div id="lkw" class="lkpill">Connecting…</div></div><a class="sbar" href="#/partner"><span>Want to be a sponsor?</span> <b>Your ad here</b></a></div><div class="wrap" id="lkctl" style="margin-top:10px"></div>`;
   try {
     await loadLK(); const t = await lkToken(roomName);
     if (!document.body.contains(box)) return;
@@ -702,7 +703,7 @@ async function lkAct(a) {
     try {
       const tracks = await createLocalTracks({ audio: true, video: { facingMode: LK.facing, resolution: VideoPresets.h720.resolution } });
       for (const t of tracks) await LK.room.localParticipant.publishTrack(t);
-      LK.local = tracks; tracks.find(t => t.kind === 'video')?.attach(document.getElementById('lkv'));
+      LK.local = tracks; const lv = document.getElementById('lkv'); lv.style.display = ''; tracks.find(t => t.kind === 'video')?.attach(lv); const pr = document.getElementById('lkpromo'); if (pr) { pr.style.display = 'none'; pr.pause(); }
       document.getElementById('lkw').style.display = 'none'; lkControls(); toast("You're live! Keep the app open.");
     } catch (e) { toast('Could not start your camera. Allow camera and microphone access, then try again.'); }
     return;

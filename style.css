@@ -176,3 +176,4 @@ nav a.on{color:var(--lime)}
 .help summary::after{content:'+';color:var(--lime);font-size:22px;font-weight:700}
 .help[open] summary::after{content:'−'}
 .help ol{margin:0 0 14px;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.lkpill{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(11,11,11,.78);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
