@@ -679,7 +679,7 @@ function lkPick() {
 }
 async function lkJoin(roomName, box, want) {
   await lkLeave();
-  box.innerHTML = `<div class="stage"><video id="lkv" playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video><div class="wait" id="lkw">Connecting…</div></div><div class="wrap" id="lkctl" style="margin-top:8px"></div>`;
+  box.innerHTML = `<div class="sframe"><div class="stage"><video id="lkv" playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video><div class="wait" id="lkw">Connecting…</div></div><a class="sbar" href="#/partner"><span>Want to be a sponsor?</span> <b>Your ad here</b></a></div><div class="wrap" id="lkctl" style="margin-top:10px"></div>`;
   try {
     await loadLK(); const t = await lkToken(roomName);
     if (!document.body.contains(box)) return;
