@@ -177,3 +177,7 @@ nav a.on{color:var(--lime)}
 .help[open] summary::after{content:'−'}
 .help ol{margin:0 0 14px;padding-left:20px;display:flex;flex-direction:column;gap:8px}
 .lkpill{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(11,11,11,.78);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.spots{background:linear-gradient(135deg,#E0201B,#B3140F);border:2px solid #FF4D2E;box-shadow:0 0 30px rgba(224,32,27,.45);gap:8px}
+.spots-h{font-size:clamp(24px,7.6vw,36px);color:#fff;line-height:1;margin:0}
+.spots-h span{color:#C8F031;text-shadow:0 0 18px rgba(200,240,49,.6)}
+.spots .btn{color:#0B0B0B}

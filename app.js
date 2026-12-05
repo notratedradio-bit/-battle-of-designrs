@@ -118,15 +118,18 @@ function viewHome() {
   <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 6 designers for the first battle day.</p>
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
-  ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>
-  <div class="card"><p class="lbl">Viewers</p><p class="body">${S.signup?.full_now ? `<b>All ${FAN_GOAL} spots are filled!</b> Test day is for members only: only people who signed up can watch and vote.` : `Test day unlocks at <b>${FAN_GOAL} viewers</b> and 6 designers. Only people who sign up can watch test day, so grab your spot.`}</p>
-  <div class="between"><span><span class="big" style="font-size:34px;color:var(--lime)">${fansShown()}</span> <span class="small">of ${FAN_GOAL} viewers</span></span><span class="small">${fansShown() >= FAN_GOAL ? 'Goal reached!' : `${FAN_GOAL - fansShown()} spots left`}</span></div>
-  <div class="bar"><i class="w" style="width:${Math.min(100, fansShown() / FAN_GOAL * 100)}%"></i></div>
-  ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : S.signup?.full_now ? '<a class="btn ghost full" href="#/me">Have an invite code? Sign up here</a>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
+  ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>`;
+  const left2 = Math.max(0, FAN_GOAL - fansShown()), fullNow = fansShown() >= FAN_GOAL;
+  const spots = `<div class="card spots"><p class="lbl" style="color:#fff">${fullNow ? 'Sold out' : 'Limited spots'}</p>
+  <h2 class="spots-h">ONLY <span>${FAN_GOAL.toLocaleString()}</span> VIEWERS GET IN</h2>
+  <p class="body" style="margin:0;color:#fff">Test day is <b>members only</b>. Only the first ${FAN_GOAL.toLocaleString()} people who sign up can watch, chat and vote.</p>
+  <div class="between" style="margin-top:4px"><span class="big" style="font-size:40px;color:#fff">${fansShown().toLocaleString()}<span style="font-size:18px;opacity:.8"> / ${FAN_GOAL.toLocaleString()}</span></span><b style="font-size:15px;color:#fff">${fullNow ? 'All spots filled!' : `${left2.toLocaleString()} spots left`}</b></div>
+  <div class="bar" style="background:rgba(0,0,0,.35)"><i style="width:${Math.max(2, Math.min(100, fansShown() / FAN_GOAL * 100))}%;background:#fff"></i></div>
+  ${S.user ? '<span class="tag" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff">You\'re in ✓ Your spot is saved</span>' : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}</div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot"></span><span style="flex:1"><b style="font-size:16px">Live</b><br><span class="small">Watch Battle of Designrs live in the app</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `${getApp}${liveCard}${test}${helpCard}${about}${hero}
+  return `${spots}${getApp}${liveCard}${test}${helpCard}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
@@ -1283,7 +1286,7 @@ function startPopTimer(delay = 15000) {
       <button class="x" data-act="popclose" aria-label="Close">×</button>
       <img src="needles.jpg" alt="">
       <div class="in"><h2 style="font-size:30px">SHARE US &amp; FOLLOW US</h2>
-      <p class="body">Help us hit 1,000 viewers and unlock test day. Follow <b>@battleofdesignrs</b> on Instagram and share the app with a friend.</p>
+      <p class="body">Only 1,000 viewers get into test day. Share the app so your friends grab a spot. Follow <b>@battleofdesignrs</b> on Instagram and share the app with a friend.</p>
       <a class="btn full" href="${IG}" target="_blank" rel="noopener" data-act="popclose" data-keep="1">Follow on Instagram</a>
       <button class="btn ghost full" data-act="popshare">Share the app</button>
       <button class="back" style="align-self:center" data-act="popclose">Not now</button></div></div></div>`);
