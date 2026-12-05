@@ -244,10 +244,19 @@ async function loadChat(id) {
       const i = S.battles.findIndex(x => x.id === id); if (i >= 0) S.battles[i] = p.new; renderBattleStage(id, true);
     }).subscribe();
 }
+function msgMenu(id) {
+  const m = S.chat.find(x => String(x.id) === String(id)); if (!m) return;
+  sheet(`<p class="lbl">Message from ${esc(m.display_name)}</p><p class="body" style="margin:0">"${esc(m.body)}"</p>
+    <button class="btn red full" data-act="reportmsg" data-id="${m.id}">Report this message</button>
+    <button class="btn ghost full" data-act="blockuser" data-id="${m.id}">Block ${esc(m.display_name)} (hide their messages)</button>
+    <button class="btn ghost full" data-act="close">Cancel</button>`);
+}
+
 function drawChat(id) {
   const c = document.getElementById('chat'); if (!c) return;
-  const list = S.chat.filter(m => !m.removed || isAdmin());
-  c.innerHTML = list.length ? list.map(m => `<div class="msg"><b>${esc(m.display_name)}</b><span style="${m.removed ? 'opacity:.4;text-decoration:line-through' : ''}">${esc(m.body)}</span>${isAdmin() && !m.removed ? `<button class="rm" data-act="rmchat" data-id="${m.id}">Remove</button>` : ''}</div>`).join('') : '<p class="small">No messages yet. Say something.</p>';
+  let blocked = []; try { blocked = JSON.parse(localStorage.getItem('bod-blocked') || '[]'); } catch {}
+  const list = S.chat.filter(m => (!m.removed || isAdmin()) && !blocked.includes(m.user_id));
+  c.innerHTML = list.length ? list.map(m => `<div class="msg"${S.user && !isAdmin() && m.user_id !== S.user.id ? ` data-act="msgmenu" data-id="${m.id}" style="cursor:pointer"` : ''}><b>${esc(m.display_name)}</b><span style="${m.removed ? 'opacity:.4;text-decoration:line-through' : ''}">${esc(m.body)}</span>${isAdmin() && !m.removed ? `<button class="rm" data-act="rmchat" data-id="${m.id}">Remove</button>` : ''}</div>`).join('') : '<p class="small">No messages yet. Say something.</p>';
   c.scrollTop = c.scrollHeight;
   const say = document.getElementById('say');
   say.innerHTML = S.user ? `<form class="say" id="sayf"><input id="say-t" maxlength="200" placeholder="Chat as ${esc(S.profile?.display_name || 'fan')}" autocomplete="off"><button class="btn sm">Send</button></form>` : '<a class="btn ghost full sm" href="#/me">Sign in to chat and vote</a>';
@@ -335,6 +344,7 @@ async function viewMe() {
   if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Viewers:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
   ${SPAM_TIP}
   <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="optin" style="width:22px;height:22px;accent-color:var(--lime);flex:none"> Email me battle updates (test day, designers, results). Unsubscribe anytime.</label>
+  <label class="small" style="display:flex;gap:10px;align-items:flex-start;min-height:44px"><input type="checkbox" id="agree" required style="width:22px;height:22px;accent-color:var(--lime);flex:none;margin-top:1px"> <span>I'm 13 or older and I agree to the <a href="#/terms">Terms</a> and <a href="#/privacy">Privacy Policy</a>.</span></label>
   <button class="btn full">Email me a sign-in link</button>
   <p class="small" id="sent"></p></form>
   <form id="codef" class="card" style="display:none"><p class="body">Using the app from your home screen? Type the 6-digit code from the email here instead of tapping the link.</p>
@@ -368,6 +378,7 @@ function applyForm() {
   <div class="field"><label for="a-social">Instagram or TikTok link</label><input id="a-social" required maxlength="120" placeholder="https://instagram.com/yourbrand"></div>
   <div class="field"><label for="a-city">City</label><input id="a-city" required maxlength="40"></div>
   <div class="field"><label for="a-style">Style</label><select id="a-style">${STYLES.map(s => TEST_STYLES[s] ? `<option>${s}</option>` : `<option disabled>${s} (coming soon)</option>`).join('')}</select></div>
+  <label class="small" style="display:flex;gap:10px;align-items:flex-start;min-height:44px"><input type="checkbox" id="a-agree" required style="width:22px;height:22px;accent-color:var(--lime);flex:none;margin-top:1px"> <span>I'm 18 or older, these are my own original pieces, and I agree to the <a href="#/designer-agreement">Designer Agreement</a>.</span></label>
   <button class="btn full" id="af-btn">Send submission</button><p class="err" id="af-err"></p></form>`;
 }
 
@@ -375,6 +386,9 @@ async function viewAdmin() {
   if (!isAdmin()) return '<p class="body">Admins only.</p>';
   const { data: apps } = await sb.from('applications').select('*').eq('status', 'pending').order('created_at');
   const { data: inq } = await sb.from('inquiries').select('*').order('created_at', { ascending: false }).limit(50);
+  const { data: reps } = await sb.from('chat_reports').select('message_id, created_at, chat_messages(id, body, display_name, removed, battle_id)').order('created_at', { ascending: false }).limit(100);
+  const repList = Object.values((reps || []).reduce((o, r) => { if (r.chat_messages && !r.chat_messages.removed) { (o[r.message_id] ||= { m: r.chat_messages, n: 0 }).n++; } return o; }, {}));
+  const stats = {}; await Promise.all(S.battles.filter(b => b.live_at).map(async b => { const { data } = await sb.rpc('battle_stats', { bid: b.id }); stats[b.id] = data?.[0]; }));
   const opts = S.designers.map(d => `<option value="${d.id}">${esc(d.handle)} · ${esc(d.style)}</option>`).join('');
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
@@ -383,6 +397,7 @@ async function viewAdmin() {
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
+    ${stats[b.id] ? `<p class="small" style="margin:0;color:var(--lime)">Viewers: ${stats[b.id].viewers} · watching now: ${stats[b.id].watching_now} · avg ${stats[b.id].avg_minutes} min</p>` : ''}
     <p class="small">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · first: ${esc(handleOf(b.first_slot ? b.designer_b : b.designer_a))}${(b.extra_live1 || b.extra_live2 || b.extra_vote) ? ` · extra time: +${b.extra_live1 + b.extra_live2 + b.extra_vote} min` : ''}${b.status === 'paused' ? ' · <b style="color:var(--red)">Paused</b>' : ''}</p>
     <div class="field"><label for="st-${b.id}">Start time</label><input id="st-${b.id}" type="datetime-local" value="${local(b.starts_at)}"></div>
     <div class="field"><label for="sp-${b.id}">Sponsor on the red stream frame</label><input id="sp-${b.id}" value="${esc(b.sponsor)}" maxlength="60" placeholder="e.g. EXPENSIVE PARADISE · @expensiveparadise"></div>
@@ -399,6 +414,8 @@ async function viewAdmin() {
   <div class="field"><label for="nb-t">Start time (your time zone)</label><input id="nb-t" type="datetime-local" required></div>
   <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nb-main" style="width:20px;height:20px;accent-color:var(--lime)"> Main event</label>
   <button class="btn full">Create battle</button><p class="small">The coin flip is decided when the battle is created and revealed when it starts.</p>`}</form>
+  <p class="lbl">Reported chat messages · ${repList.length}</p>
+  ${repList.map(({ m, n }) => `<div class="card"><div class="between"><b>${esc(m.display_name)}</b><span class="tag live">${n} report${n > 1 ? 's' : ''}</span></div><p class="body" style="margin:0">"${esc(m.body)}"</p><div class="wrap"><button class="btn red sm" data-act="rmrep" data-id="${m.id}">Remove message</button><button class="btn ghost sm" data-act="dismissrep" data-id="${m.id}">Dismiss</button></div></div>`).join('') || '<p class="small">No reports.</p>'}
   <p class="lbl">Sponsor &amp; investor messages · ${(inq || []).length}</p>
   ${(inq || []).map(q => `<div class="card"><div class="between"><span class="bold">${esc(q.name)}${q.company ? ' · ' + esc(q.company) : ''}</span><span class="tag main">${esc(q.kind)}</span></div><p class="small">${esc(day(q.created_at))} · <a href="mailto:${encodeURIComponent(q.email)}">${esc(q.email)}</a></p><p class="body" style="white-space:pre-wrap">${esc(q.message)}</p></div>`).join('') || '<p class="small">No messages yet.</p>'}
   <p class="lbl">Submissions · ${(apps || []).length} waiting</p>
@@ -780,6 +797,7 @@ async function showConnect(b, publish) {
     const t = await lkToken(name);
     const { Room, RoomEvent } = LivekitClient;
     const room = new Room({ adaptiveStream: true, dynacast: true });
+    room.on(RoomEvent.Disconnected, () => { if (LK.room === room) { LK.room = null; LK.local = null; LK.roomName = null; } });
     Object.assign(LK, { room, roomName: name, canPublish: t.canPublish, identity: t.identity });
     const re = () => showAttach(b.id);
     room.on(RoomEvent.TrackSubscribed, re).on(RoomEvent.TrackUnsubscribed, re).on(RoomEvent.ParticipantDisconnected, re).on(RoomEvent.ParticipantConnected, re);
@@ -794,6 +812,10 @@ async function showPublish(b) {
   const tracks = await createLocalTracks({ audio: true, video: { facingMode: LK.facing === 'environment' ? 'environment' : 'user', resolution: VideoPresets.h720.resolution } });
   for (const t of tracks) await LK.room.localParticipant.publishTrack(t);
   LK.local = tracks; showAttach(b.id);
+  // Came back after dropping during your own round? Add 2 minutes (max twice per battle).
+  const key = 'bod-live-' + b.id, st = showStageOf(b), act = showActive(b, st), mine = showSlotIdx(b, S.myDesigner?.id);
+  let was = false; try { was = !!localStorage.getItem(key); localStorage.setItem(key, '1'); } catch {}
+  if (was && (st === 'round1' || st === 'round2') && act === mine) { const { data } = await sb.rpc('show_reconnect', { bid: b.id }); if (data === 'added') toast('Welcome back! 2 minutes were added to your round.'); }
 }
 function showAttach(id) {
   const b = S.battles.find(x => x.id === id), show = document.getElementById('show'); if (!b || !show || !LK.room) return;
@@ -822,7 +844,7 @@ function renderShow(b) {
   const hA = esc(handleOf(b.designer_a)), hB = esc(handleOf(b.designer_b)), H = i => i === 0 ? hA : hB;
   if (!document.getElementById('show')) {
     el.innerHTML = `<div id="show"><div class="sframe"><div class="sstage" id="sstage">
-      ${[0, 1].map(i => `<div class="vbox" id="vb-${i}"><video id="v-${i}" playsinline autoplay muted></video><div class="off" id="off-${i}">${H(i)}</div><span class="nm">${H(i)}</span><span class="look" id="look-${i}"></span></div>`).join('')}
+      ${[0, 1].map(i => `<div class="vbox" id="vb-${i}"><video id="v-${i}" playsinline autoplay muted></video><div class="off" id="off-${i}">${H(i)}<br><span class="small">Waiting for video…</span></div><span class="nm">${H(i)}</span><span class="look" id="look-${i}"></span></div>`).join('')}
       <div class="sover" id="sover"></div></div><a class="sbar" id="sbar"></a></div>
       <div class="between" style="margin-top:10px"><b id="slabel"></b><span class="clock" id="sclock" style="font-size:22px"></span></div>
       <div class="wrap" id="sctl" style="margin-top:8px"></div><p class="small" id="snote" style="margin:6px 0 0"></p></div>`;
@@ -877,6 +899,7 @@ function renderShow(b) {
   if (mine >= 0 && (b.live_at || (st === 'greenroom' && (mine === 0 ? b.ready_a : b.ready_b)))) showConnect(b, true);
   else if (mine < 0 && st !== 'greenroom') showConnect(b, false);
   if (LK.room) showAudio(b);
+  if (st !== 'greenroom' && mine < 0 && now - (S.viewPing || 0) > 60e3) { S.viewPing = now; let k = ''; try { k = localStorage.getItem('bod-vk') || ''; if (!k) { k = crypto.randomUUID(); localStorage.setItem('bod-vk', k); } } catch { k = 'x' + Math.random().toString(36).slice(2, 12); } sb.rpc('track_view', { bid: id, vkey: k }).then(() => {}, () => {}); }
 }
 async function showAct(a, id, el) {
   const b = S.battles.find(x => x.id === id); if (!b) return;
@@ -892,6 +915,43 @@ async function showAct(a, id, el) {
   if (a === 'shlook') { const { error } = await sb.rpc('show_next_look', { bid: id }); if (error) toast(error.message); }
 }
 
+// ---------- Terms, Privacy, Designer Agreement (plain-language; have a lawyer review) ----------
+const LEGAL_UPDATED = 'December 4, 2026';
+const legalPage = (title, intro, parts) => `<a class="back" href="#/help">← Help</a><h1>${title}</h1><p class="small">Last updated ${LEGAL_UPDATED}</p><p class="body">${intro}</p>
+  ${parts.map(([h, b]) => `<div class="card"><p class="lbl lime">${h}</p><div class="body" style="display:flex;flex-direction:column;gap:8px">${b}</div></div>`).join('')}
+  <p class="small">Questions? Email <a href="mailto:battleofdesignrs@gmail.com">battleofdesignrs@gmail.com</a>.</p>`;
+function viewTerms() {
+  return legalPage('TERMS OF USE', 'Battle of Designrs is run by Contagious Enterprise LLC ("we"). By using the app, you agree to these terms.', [
+    ['Who can use it', '<p>You must be 13 or older to sign up. Designers must be 18 or older.</p>'],
+    ['Your account', '<p>You sign in with your email. Keep access to your email safe. One account per person.</p>'],
+    ['Voting and chat', '<p>One vote per person per battle. No fake accounts, bots or vote buying. Chat rules apply: no hate, harassment, threats, spam or links. We can remove messages and remove or ban accounts that break the rules.</p>'],
+    ['Battles, points and prizes', '<p>We run the battles, count votes and keep the rankings. Rules can change, especially during the testing phase, and we post changes in the app. Prizes are set by us or by the host of a battle and are only given as described for that battle.</p>'],
+    ['Streams and content', '<p>Battles are streamed live and may be recorded, replayed and clipped. Don\'t post anything that isn\'t yours or that breaks the law.</p>'],
+    ['No guarantees', '<p>The app is in testing and is provided "as is." It may have bugs or downtime. To the extent the law allows, we aren\'t liable for losses from using the app.</p>'],
+    ['Changes', '<p>We may update these terms. If you keep using the app after an update, you accept the new terms.</p>'],
+  ]);
+}
+function viewPrivacy() {
+  return legalPage('PRIVACY POLICY', 'This explains what Battle of Designrs (Contagious Enterprise LLC) collects and how we use it.', [
+    ['What we collect', '<p><b>Everyone:</b> your email (to sign you in), the name shown in chat, your votes, chat messages, follows and reminders.</p><p><b>Designers:</b> what you put in your application (name, handle, city, socials, style and photos) and your live video during battles.</p><p><b>Basic usage:</b> anonymous counts of who watched a battle and for how long, so we can share viewer numbers with sponsors.</p>'],
+    ['How we use it', '<p>To run the app: sign you in, count votes, show chat, send battle reminders and, if you opt in, battle updates. We share total viewer numbers with sponsors, never your email.</p>'],
+    ['What we don\'t do', '<p>We don\'t sell your personal information.</p>'],
+    ['Services we use', '<p>Supabase (accounts and data), LiveKit (live video), Gmail (emails) and GitHub Pages (hosting the app). They handle data only to provide their service.</p>'],
+    ['Your choices', '<p>Turn battle updates on or off on the Me page. To delete your account and data, email us and we\'ll take care of it.</p>'],
+    ['Kids', '<p>The app isn\'t for children under 13, and we don\'t knowingly collect their information.</p>'],
+  ]);
+}
+function viewDesignerAgreement() {
+  return legalPage('DESIGNER AGREEMENT', 'If you apply or battle as a designer, you agree to the following.', [
+    ['Eligibility', '<p>You are 18 or older, and the pieces you submit and show are your own original work.</p>'],
+    ['Streaming and promotion', '<p>You allow Battle of Designrs to stream your battle live and to record, replay, clip and share it, including your name, handle, likeness and pieces, to promote you, the battle and the platform. You keep ownership of your designs.</p>'],
+    ['Showing up', '<p>Be on time, check in, and follow the battle and chat rules. A no-show costs 2 points.</p>'],
+    ['Prizes', '<p>Prizes are only what is announced for that battle, given by us or the battle\'s host, and may need you to share basic info (like how to send it).</p>'],
+    ['Conduct', '<p>No hate, harassment or cheating (like fake votes). We can remove designers who break the rules.</p>'],
+    ['Changes', '<p>Rules may change during testing. We\'ll post updates in the app.</p>'],
+  ]);
+}
+
 // ---------- How to use the app ----------
 function viewHelp() {
   const sec = (title, items) => `<details class="help"><summary>${title}</summary><ol class="body">${items.map(i => `<li>${i}</li>`).join('')}</ol></details>`;
@@ -899,7 +959,7 @@ function viewHelp() {
   <p class="body">Tap a topic to open it.</p>
   ${sec('Get the app on your phone', ['Open the link in <b>Safari</b> (iPhone) or <b>Chrome</b> (Android).', 'iPhone: tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.', 'Android: tap <b>Install app</b> or the ⋮ menu, then <b>Add to Home screen</b>.', 'Opened it from Instagram or TikTok? Tap ••• and <b>Open in browser</b> first.', '<a href="#" data-act="getapp">Show me the steps</a>'])}
   ${sec('Sign up and sign in', ['Go to the <b>Me</b> tab and enter your email. No password needed.', 'We email you a sign-in link and a 6-digit code.', 'Not in your inbox? Check <b>Spam</b> or <b>Junk</b>, and tap <b>"Not spam"</b> so the link works.', 'Using the app from your home screen? Type the <b>code</b> instead of tapping the link.'])}
-  ${sec('Watch a battle', ['Open the <b>Battles</b> tab and tap a battle. Tap <b>Remind me</b> to get a heads-up.', 'The show: designers check in, a 20-second countdown, intros, a coin flip, then each designer takes the full screen for up to 15 minutes, with a 30-second break between.', 'Tap <b>Tap for sound</b> to hear the designers.', 'Chat is under the video. Keep it about the clothes, not the person.'])}
+  ${sec('Watch a battle', ['Open the <b>Battles</b> tab and tap a battle. Tap <b>Remind me</b> and we\'ll email you 24 hours and 15 minutes before it starts.', 'The show: designers check in, a 20-second countdown, intros, a coin flip, then each designer takes the full screen for up to 15 minutes, with a 30-second break between.', 'Tap <b>Tap for sound</b> to hear the designers.', 'Chat is under the video. Keep it about the clothes, not the person.'])}
   ${sec('Vote', ['Voting opens for <b>1 hour</b> after both designers finish, so you can vote even if you missed it live.', 'Sign in to vote. One vote per person per battle.', 'Results show when voting closes. Under 10 votes is a no contest, and a tie gets 10 more minutes.'])}
   ${sec('Rankings and points', ['Win <b>+3</b>, loss <b>+1</b>, no-show <b>−2</b>.', 'Each style has its own rankings: Streetwear, Avant-garde and Vintage / Thrift.', 'Seasons last 3 months. The #1 designer in each style holds the title.'])}
   ${sec('For designers', ['Sign up on the <b>Me</b> tab, then fill out the application with 4 pieces you made, your style, socials and city.', 'We review every application and will get back to you if you made it.', 'Once approved, you get your own page where you can post outfits.', 'Battle day: open your battle 10 minutes early, tap <b>Camera on + I\'m READY</b>, and stay on the screen for the whole show.', 'Use a tripod, good lighting and strong Wi-Fi. Use <b>Flip camera</b> to switch between your face and your pieces, and <b>Next look</b> as you show each piece.'])}
@@ -909,14 +969,15 @@ function viewHelp() {
   <p class="body" style="margin:0">We're here to help. Reach us anytime and we'll get back to you.</p>
   <a class="btn full" href="mailto:battleofdesignrs@gmail.com?subject=Battle%20of%20Designrs%20support">Email support</a>
   <a class="btn ghost full" href="${IG}" target="_blank" rel="noopener">DM us on Instagram</a>
-  <p class="small" style="margin:0;text-align:center">battleofdesignrs@gmail.com</p></div>`;
+  <p class="small" style="margin:0;text-align:center">battleofdesignrs@gmail.com</p></div>
+  <p class="small" style="text-align:center"><a href="#/terms">Terms</a> · <a href="#/privacy">Privacy</a> · <a href="#/designer-agreement">Designer Agreement</a></p>`;
 }
 
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -936,6 +997,9 @@ async function route() {
     else if (p === 'example') html = viewExample(arg);
     else if (p === 'golive') html = viewGoLive();
     else if (p === 'help') html = viewHelp();
+    else if (p === 'terms') html = viewTerms();
+    else if (p === 'privacy') html = viewPrivacy();
+    else if (p === 'designer-agreement') html = viewDesignerAgreement();
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
@@ -1076,8 +1140,21 @@ document.addEventListener('click', async e => {
       if (el.dataset.on === '1') await sb.from('follows').delete().eq('designer_id', id); else { const { error } = await sb.from('follows').insert({ designer_id: id }); if (error) throw error; toast('Following. You\'ll see their battles here.'); }
       route();
     } else if (a === 'alert') {
-      if (el.dataset.on === '1') await sb.from('alerts').delete().eq('battle_id', id); else { const { error } = await sb.from('alerts').insert({ battle_id: id }); if (error) throw error; toast('Reminder saved.'); }
+      if (el.dataset.on === '1') await sb.from('alerts').delete().eq('battle_id', id); else { const { error } = await sb.from('alerts').insert({ battle_id: id }); if (error) throw error; toast('Reminder set. We\'ll email you 24 hours and 15 minutes before.'); }
       await renderBattleStage(id, true);
+    } else if (a === 'msgmenu') { msgMenu(id); return;
+    } else if (a === 'reportmsg') {
+      const { error } = await sb.from('chat_reports').insert({ message_id: +id }); sheet('');
+      toast(error && !/duplicate/i.test(error.message) ? error.message : 'Thanks. We\'ll take a look.');
+    } else if (a === 'blockuser') {
+      const m = S.chat.find(x => String(x.id) === id); let bl = []; try { bl = JSON.parse(localStorage.getItem('bod-blocked') || '[]'); } catch {}
+      if (m && !bl.includes(m.user_id)) bl.push(m.user_id); try { localStorage.setItem('bod-blocked', JSON.stringify(bl)); } catch {}
+      sheet(''); drawChat(location.hash.split('/')[2]); toast('Blocked. You won\'t see their messages.');
+    } else if (a === 'dismissrep') {
+      const { error } = await sb.from('chat_reports').delete().eq('message_id', +id); if (error) throw error; toast('Dismissed.'); route();
+    } else if (a === 'rmrep') {
+      const { error } = await sb.from('chat_messages').update({ removed: true }).eq('id', +id); if (error) throw error;
+      await sb.from('chat_reports').delete().eq('message_id', +id); toast('Message removed.'); route();
     } else if (a === 'rmchat') {
       const { error } = await sb.from('chat_messages').update({ removed: true }).eq('id', id); if (error) throw error; toast('Message removed.');
       const m = S.chat.find(x => String(x.id) === id); if (m) m.removed = true; drawChat(location.hash.split('/')[2]);
