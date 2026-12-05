@@ -109,6 +109,7 @@ function viewHome() {
     <p class="body">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · ${esc(tz(b.starts_at))}</p><a class="btn full" href="#/battle/${b.id}">See battle</a></div>`;
   }
   const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 6 - c.designers);
+  const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
   const test = `<div class="card lime"><p class="lbl lime">This is the test</p><h2 style="font-size:30px">WE'RE LOOKING FOR 6 DESIGNERS</h2>
   <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 6 designers for the first battle day.</p>
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
@@ -119,7 +120,7 @@ function viewHome() {
   <div class="bar"><i class="w" style="width:${Math.min(100, c.fans / FAN_GOAL * 100)}%"></i></div>
   ${S.user ? '<span class="tag vote" style="text-align:center">You\'re signed up ✓</span>' : '<a class="btn ghost full" href="#/me">Sign up as a viewer</a>'}</div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
-  return `${test}${about}${hero}
+  return `${getApp}${test}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
@@ -333,6 +334,7 @@ async function viewMe() {
   <div class="card"><div class="between"><div><p class="bold">Battle updates by email</p><p class="small">Test day, the designers, results.</p></div><button class="btn sm ${S.profile?.wants_updates ? 'ghost' : ''}" data-act="updates" data-on="${S.profile?.wants_updates ? 1 : 0}">${S.profile?.wants_updates ? 'On ✓' : 'Turn on'}</button></div></div>
   <div class="card"><p class="lbl">Following</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Follow designers to keep up with their battles.</p>'}</div>
   ${designerBlock}
+  ${isStandalone() ? '' : '<button class="btn full" data-act="getapp">Get the app on your phone</button>'}
   <a class="btn ghost full" href="#/partner">Sponsors &amp; investors: get in touch</a>
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
 }
@@ -757,7 +759,10 @@ document.addEventListener('click', async e => {
   const a = el.dataset.act, id = el.dataset.id;
   if (a === 'rules') return sheet(`<h2 style="font-size:26px">CHAT RULES</h2><div class="body">No hate or harassment: no racism, threats or attacks on a designer.<br>No spam or links.<br>Hype and trash talk about the clothes are fine. Nothing about the person.</div><p class="small">First break: removed from that battle's chat. Second: banned.</p><button class="btn full" data-act="close">Got it</button>`);
   if (a === 'close') { if (el.dataset.overlay && e.target !== el) return; return sheet(''); }
-  if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} startPopTimer(); return; }
+  if (a === 'enter') { document.getElementById('splash')?.remove(); try { localStorage.setItem('bod-seen', '1'); } catch {} startInstallTimer(); startPopTimer(); return; }
+  if (a === 'getapp') { showInstall(true); return; }
+  if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); } document.querySelector('.pop')?.remove(); return; }
+  if (a === 'copylink') { try { navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it in Safari or Chrome.'); } catch { toast(APP_URL); } return; }
   if (a === 'popclose') { if (el.dataset.overlay && e.target !== el) return; document.querySelector('.pop')?.remove(); return; }
   if (a === 'popshare') {
     const data = { title: 'Battle of Designrs', text: 'Designers battle 1v1 live and viewers pick the winner. Sign up so we can unlock test day:', url: APP_URL };
@@ -833,6 +838,33 @@ function addGlitch() {
 addGlitch();
 
 // Share / follow pop-up: shows after 6 seconds in the app, at most once a day per phone
+
+// "Get the app": add to home screen pop-up
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+window.addEventListener('appinstalled', () => { deferredInstall = null; document.querySelector('.pop')?.remove(); toast('Installed! Find Battle of Designrs on your home screen.'); });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const SHARE_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-3px" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
+function showInstall(force) {
+  if (isStandalone()) { if (force) toast("You're already using the app."); return; }
+  if (!force) { let last = 0; try { last = +localStorage.getItem('bod-inst') || 0; } catch {} if (Date.now() - last < 3 * 24 * 3600e3) return; }
+  try { localStorage.setItem('bod-inst', String(Date.now())); } catch {}
+  document.querySelector('.pop')?.remove();
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inApp = /Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Line\//i.test(ua);
+  const li = t => `<li style="text-align:left">${t}</li>`;
+  let steps;
+  if (inApp) steps = `<p class="body">You're viewing this inside another app. Open it in your phone's browser first:</p><ol class="body" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">${li('Tap <b>•••</b> or the menu at the top right.')}${li(`Tap <b>Open in ${ios ? 'Safari' : 'browser'}</b>.`)}${li('Tap <b>Get the app</b> again there.')}</ol><button class="btn ghost full" data-act="copylink">Copy the link instead</button>`;
+  else if (ios) steps = `<ol class="body" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">${li(`Tap the <b>Share</b> button ${SHARE_IC} in Safari. (If you don't see it, tap <b>•••</b> first.)`)}${li('Scroll down and tap <b>Add to Home Screen</b>.')}${li('Tap <b>Add</b>. Done!')}</ol>`;
+  else if (deferredInstall) steps = `<button class="btn full" data-act="install">Install the app</button>`;
+  else steps = `<ol class="body" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">${li('Tap the <b>⋮</b> menu at the top right of your browser.')}${li('Tap <b>Install app</b> or <b>Add to Home screen</b>.')}${li('Tap <b>Install</b> or <b>Add</b>. Done!')}</ol>`;
+  document.body.insertAdjacentHTML('beforeend', `<div class="pop" data-act="popclose" data-overlay="1" role="dialog" aria-modal="true" aria-label="Get the app"><div class="box">
+    <button class="x" data-act="popclose" aria-label="Close">×</button>
+    <div class="in" style="padding-top:26px"><img src="icon-192.png" alt="" style="width:84px;height:84px;border-radius:20px;align-self:center;object-fit:cover">
+    <h2 style="font-size:30px">GET THE APP</h2><p class="small" style="margin:0">Free. No App Store needed. Takes about 10 seconds, and it opens full screen from your home screen like any app.</p>
+    ${steps}<button class="back" style="align-self:center" data-act="popclose">Not now</button></div></div></div>`);
+}
+function startInstallTimer() { setTimeout(() => { if (!document.getElementById('splash') && !document.querySelector('.pop')) showInstall(false); }, 2500); }
 const IG = 'https://www.instagram.com/battleofdesignrs';
 const APP_URL = 'https://notratedradio-bit.github.io/-battle-of-designrs/';
 function startPopTimer() {
@@ -854,7 +886,7 @@ function startPopTimer() {
 
 (async () => {
   let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
-  if (seen) startPopTimer();
+  if (seen) { startInstallTimer(); startPopTimer(); }
   if (!seen) document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><img src="poster.jpg" alt="Battle of Designrs: coming soon. Let the best designer win."><button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`);
   const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
   await loadProfile(); await loadCore(); route();
