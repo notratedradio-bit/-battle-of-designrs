@@ -132,6 +132,7 @@ function viewHome() {
 function viewBattles() {
   const up = S.battles.filter(b => stageOf(b) !== 'done'), done = S.battles.filter(b => stageOf(b) === 'done').reverse();
   return `<h1>BATTLES</h1><p class="small">Each designer gets up to 15 minutes live. Voting stays open for 1 hour after, so people who missed it can still vote.</p>
+  <a class="card dash" href="#/example/battle" style="text-decoration:none"><p class="lbl lime">See an example</p><p class="body">What a live battle will look like on test day.</p><span class="btn ghost full">Example battle</span></a>
   ${up.map(schedRow).join('') || '<p class="small">Nothing scheduled.</p>'}
   ${done.length ? `<p class="lbl">Finished</p>${done.map(schedRow).join('')}` : ''}`;
 }
@@ -235,6 +236,7 @@ async function viewRankings() {
   const st = Object.fromEntries((data || []).map(r => [r.designer_id, r]));
   const list = S.designers.filter(d => d.style === S.rstyle).map(d => ({ d, s: st[d.id] || { wins: 0, losses: 0, points: 0 } })).sort((a, b) => b.s.points - a.s.points || b.s.wins - a.s.wins);
   return `<h1>RANKINGS</h1><p class="small">Season 1 · points reset every 3 months</p>
+  <a class="card dash" href="#/example/rankings" style="text-decoration:none"><p class="lbl lime">See an example</p><p class="body">What rankings will look like once battles start.</p><span class="btn ghost full">Example rankings</span></a>
   <div class="wrap">${STYLES.map(s => `<button class="pill" data-act="rstyle" data-s="${esc(s)}" aria-pressed="${S.rstyle === s}">${esc(s)}</button>`).join('')}</div>
   ${list.length ? `${list[0].s.points > 0 ? `<div class="title">Best ${esc(S.rstyle)} Designer: ${esc(list[0].d.name)}</div>` : ''}
   ${list.map((x, i) => `<a class="rk" href="#/d/${encodeURIComponent(x.d.handle)}"><span class="n">${i + 1}</span><span class="av ${i || !x.s.points ? '' : 'top'}">${S.posts[x.d.id]?.[0] ? `<img src="${esc(S.posts[x.d.id][0].image_url)}" alt="">` : ini(x.d)}</span><span><span class="handle">${esc(x.d.name)}</span><br><span class="small">${x.s.wins}–${x.s.losses} · ${esc(x.d.city)}</span></span><span class="p">${x.s.points}<small>pts</small></span></a>`).join('')}`
@@ -564,11 +566,39 @@ function viewProfilePreview(step) {
   return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${PREVIEW_NOTE}${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
+function viewExample(step) {
+  const note = (t) => `<div class="card lime" style="gap:6px;margin-top:56px"><p class="lbl lime">Example</p><p class="small" style="margin:0;color:var(--soft)">${t} Names and numbers are samples.</p></div>`;
+  let b;
+  if (step === 'battle') {
+    const msg = (n, t) => `<div class="msg"><b>${n}</b><span>${t}</span><span></span></div>`;
+    b = `${note('This is what a battle looks like once test day starts.')}<a class="back" href="#/battles">← Battles</a>
+    <div class="between"><span class="tag main">Main event · Streetwear</span><span class="tag live"><span class="dot" style="background:#fff"></span>LIVE</span></div>
+    <div class="vs"><div><span class="av top" style="width:52px;height:52px">D1</span><b>@designer_one</b><br><span class="small">9–3 · #2 Streetwear</span></div><span class="x">VS</span><div style="text-align:right"><span class="av" style="width:52px;height:52px;margin-left:auto">D2</span><b>@designer_two</b><br><span class="small">7–4 · #4 Streetwear</span></div></div>
+    <p class="small" style="margin:0">Coin flip: <b style="color:var(--ink)">@designer_one</b> goes first.</p>
+    <div class="stage"><div class="wait"><span><b style="color:var(--ink);font-size:16px">@designer_one's YouTube live plays here</b><br>Showing piece 2 of 4</span></div></div>
+    <div class="card"><div class="between"><b>Round 1 · @designer_one</b><span class="big tlime" style="font-size:28px">08:41</span></div><div class="bar"><i class="w" style="width:42%"></i></div><p class="small" style="margin:0">Up next: @designer_two for 15 minutes. Voting opens right after.</p></div>
+    <div class="card"><p class="lbl lime">Then: voting (1 hour)</p><p class="small" style="margin:0">Once both designers have shown their 4 pieces, everyone signed in gets one vote. Results stay hidden until voting closes.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" disabled>Vote @designer_one</button><button class="btn" disabled>Vote @designer_two</button></div><p class="small" style="margin:0;text-align:center">Voting closes in 59:12</p></div>
+    <div class="card lime" style="align-items:center;text-align:center"><p class="lbl lime">Then: the winner</p><p class="big tlime" style="font-size:32px">@DESIGNER_ONE</p><p class="small" style="margin:0">Wins 142–98 · +3 points · now 9–3 → 10–3</p></div>
+    <div class="card"><p class="lbl">Live chat</p><div class="chat">${msg('Fan 4821', 'that denim jacket is crazy')}${msg('Fan 1307', 'piece 2 >>> piece 1')}${msg('mia_k', 'colorway on that hoodie though')}${msg('Fan 9055', "designer_two got something coming, watch")}${msg('jaylen', 'the stitching on that 🔥')}</div>
+    <div class="say"><input placeholder="Say something…" disabled><button class="btn sm" disabled>Send</button></div><p class="small" style="margin:0">Sign in to chat and vote.</p></div>`;
+  } else {
+    const row = (n, i, h, rec, city, pts, top) => `<div class="rk"><span class="n">${n}</span><span class="av${top ? ' top' : ''}">${i}</span><span><span class="handle">${h}</span><br><span class="small">${rec} · ${city}</span></span><span class="p">${pts}<small>pts</small></span></div>`;
+    b = `${note('This is what rankings look like once battles start.')}<a class="back" href="#/rankings">← Rankings</a><h1>RANKINGS</h1><p class="small" style="margin:0">Season 1 · ends Mar 31 · points reset every 3 months</p>
+    <div class="wrap"><button class="pill" aria-pressed="true">Streetwear</button><button class="pill">Avant-garde</button><button class="pill">Vintage / Thrift</button></div>
+    <div class="title">Best Streetwear Designer: @designer_three</div>
+    <div class="card lime" style="flex-direction:row;align-items:center;gap:14px"><span class="av top" style="width:64px;height:64px;font-size:24px">D3</span><span style="flex:1"><b style="font-size:17px">@designer_three</b><br><span class="small">11–1 · Los Angeles · 6 win streak</span></span><span class="big tlime" style="font-size:30px;text-align:right">35<small class="small" style="display:block;font-family:Inter">pts</small></span></div>
+    ${row(2, 'D1', '@designer_one', '9–3', 'Oakland', 30)}${row(3, 'D5', '@designer_five', '8–3', 'Minneapolis', 27)}${row(4, 'D2', '@designer_two', '7–4', 'Fresno', 25)}${row(5, 'D6', '@designer_six', '5–5', 'San Diego', 20)}${row(6, 'D7', '@designer_seven', '3–6', 'Sacramento', 13)}
+    <div class="card"><p class="lbl">How points work</p><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small" style="margin:0">The #1 designer in each style holds the title when the season ends.</p></div>`;
+  }
+  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+}
+
 // ---------- router ----------
 async function route() {
   clearTimers(); lastStage = null; lastResultKey = null;
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -585,6 +615,7 @@ async function route() {
     else if (p === 'host') html = viewHost(arg);
     else if (p === 'challenge') html = viewChallenge(arg);
     else if (p === 'profile') html = viewProfilePreview(arg);
+    else if (p === 'example') html = viewExample(arg);
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
