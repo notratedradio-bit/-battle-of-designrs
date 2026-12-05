@@ -129,12 +129,34 @@ function viewHome() {
   <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>`;
 }
 
+function sampleBattles() {
+  const av = (t, top) => `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;font-size:15px">${t}</span>`;
+  const up = (style, a, b, when, main) => `<div class="card${main ? ' lime' : ''}" style="gap:8px"><div class="between"><span class="tag${main ? ' main' : ''}">${main ? 'Main event · ' : ''}${style}</span><span class="small">${when}</span></div>
+    <div class="vs"><div>${av(a.slice(1, 3).toUpperCase())}<b style="font-size:14px;overflow-wrap:anywhere">${a}</b></div><span class="x">VS</span><div style="text-align:right"><span style="display:flex;justify-content:flex-end">${av(b.slice(1, 3).toUpperCase())}</span><b style="font-size:14px;overflow-wrap:anywhere">${b}</b></div></div>
+    <button class="btn ghost sm full" disabled>Remind me</button></div>`;
+  const res = (style, a, av1, b, av2, when) => { const w = av1 >= av2; return `<div class="card" style="gap:8px"><div class="between"><span class="tag">${style}</span><span class="small">${when}</span></div>
+    <div class="vs"><div>${av(a.slice(1, 3).toUpperCase(), w)}<b style="font-size:14px">${a}</b><br><span class="big${w ? ' tlime' : ''}" style="font-size:24px">${av1}</span> <span class="small">votes${w ? ' · WIN' : ''}</span></div><span class="x">VS</span>
+    <div style="text-align:right">${`<span style="display:flex;justify-content:flex-end">${av(b.slice(1, 3).toUpperCase(), !w)}</span>`}<b style="font-size:14px">${b}</b><br><span class="big${!w ? ' tlime' : ''}" style="font-size:24px">${av2}</span> <span class="small">votes${!w ? ' · WIN' : ''}</span></div></div>
+    <div class="bar"><i class="w" style="width:${Math.round(av1 / (av1 + av2) * 100)}%"></i></div></div>`; };
+  const rep = (title, len, shade) => `<div class="card" style="gap:8px;padding:12px"><div class="stage" style="background:${shade}"><div class="wait" style="background:none"><span><svg width="44" height="44" viewBox="0 0 24 24" fill="#C8F031" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><br><span class="small">${len}</span></span></div></div>
+    <b>${title}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sm" disabled>Rewatch</button><button class="btn ghost sm" disabled>✂ Clip it</button></div></div>`;
+  return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample battles</p><p class="small" style="margin:0">Here's what this page will look like once battles start. Names and numbers are samples.</p><a class="btn ghost sm full" href="#/example/battle">See a live battle example</a></div>
+  <div class="testzone">
+  <p class="lbl">Upcoming</p>
+  ${up('Vintage / Thrift', '@rerun.supply', '@thriftgod.tay', 'Sat 5:00 PM')}${up('Avant-garde', '@maison.vela', '@odd.form', 'Sat 6:00 PM')}${up('Streetwear', '@kingsley.cuts', '@denimdre', 'Sat 7:00 PM', true)}
+  <p class="lbl">Just finished</p>
+  ${res('Streetwear', '@northside.threads', 118, '@lowkey.lux', 96, 'Last night')}${res('Avant-garde', '@inksilk', 74, '@brutal.drape', 81, '2 days ago')}${res('Vintage / Thrift', '@second.wind', 132, '@patchwork.pete', 87, '3 days ago')}
+  <p class="lbl">Missed it? Watch the recap</p>
+  <p class="small" style="margin:0">Every battle is saved to rewatch. When a battle is over, clip your favorite moment (up to 60 seconds) and share it to Instagram, TikTok and more.</p>
+  ${rep('@northside.threads vs @lowkey.lux', '31:42', '#1a1f12')}${rep('@inksilk vs @brutal.drape', '29:15', '#17191f')}
+  <div class="testmark" aria-hidden="true"><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span></div></div>`;
+}
+
 function viewBattles() {
   const up = S.battles.filter(b => stageOf(b) !== 'done'), done = S.battles.filter(b => stageOf(b) === 'done').reverse();
   return `<h1>BATTLES</h1><p class="small">Each designer gets up to 15 minutes live. Voting stays open for 1 hour after, so people who missed it can still vote.</p>
-  <a class="card dash" href="#/example/battle" style="text-decoration:none"><p class="lbl lime">See an example</p><p class="body">What a live battle will look like on test day.</p><span class="btn ghost full">Example battle</span></a>
-  ${up.map(schedRow).join('') || '<p class="small">Nothing scheduled.</p>'}
-  ${done.length ? `<p class="lbl">Finished</p>${done.map(schedRow).join('')}` : ''}`;
+  ${!up.length && !done.length ? sampleBattles() : `${up.map(schedRow).join('') || '<p class="small">Nothing scheduled.</p>'}
+  ${done.length ? `<p class="lbl">Finished</p>${done.map(schedRow).join('')}` : ''}`}`;
 }
 
 async function viewBattle(id) {
