@@ -118,7 +118,7 @@ function viewHome() {
   <p class="body">Streetwear only. Send 4 pieces you've made, and we'll pick 2 designers for the first live 1v1 battle.</p>
   <div class="between"><span class="bold">${left ? `${left} of 2 spots open` : 'Both spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 2 * 100)}%"></i></div>
-  ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>`;
+  ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}<a class="btn ghost full" href="#/vote">Vote for a designer</a></div>`;
   const left2 = Math.max(0, FAN_GOAL - fansShown()), fullNow = fansShown() >= FAN_GOAL;
   const spots = `<div class="card spots"><p class="lbl" style="color:#fff">${fullNow ? 'Sold out' : 'Limited spots'}</p>
   <h2 class="spots-h">ONLY <span>${FAN_GOAL.toLocaleString()}</span> VIEWERS GET IN</h2>
@@ -362,7 +362,7 @@ async function viewMe() {
   const { data: fl } = await sb.from('follows').select('designer_id');
   let designerBlock = '';
   if (S.myDesigner) designerBlock = `<div class="card lime"><p class="lbl lime">You're an approved designer</p><a class="btn full" href="#/d/${encodeURIComponent(S.myDesigner.handle)}">View my page</a></div>`;
-  else if (app && app.status === 'pending') designerBlock = `<div class="card"><p class="lbl">Submission sent</p><p class="body">We review every application and will get back to you if you made it. Check back here for the result.</p></div>`;
+  else if (app && app.status === 'pending') designerBlock = myVoteCard(app) + `<div class="card"><p class="lbl">Submission sent</p><p class="body">We review every application and will get back to you if you made it. Check back here for the result.</p></div>`;
   else designerBlock = `${app?.status === 'declined' ? '<div class="card"><p class="lbl">Not this time</p><p class="body">Your last submission wasn\'t approved. You can apply again with new pieces.</p></div>' : ''}${applyForm()}`;
   return `${isAdmin() ? '<a class="btn full" href="#/admin">Open admin panel</a>' : ''}
   <h1>${esc((S.profile?.display_name || 'You').toUpperCase())}</h1><p class="small">${esc(S.user.email)}</p>
@@ -393,6 +393,7 @@ async function viewAdmin() {
   const { data: apps } = await sb.from('applications').select('*').eq('status', 'pending').order('created_at');
   const { data: inq } = await sb.from('inquiries').select('*').order('created_at', { ascending: false }).limit(50);
   const { data: set } = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  const { data: spikesRaw } = await sb.rpc('vote_spikes'); const spikes = spikesRaw || [];
   const { data: reps } = await sb.from('chat_reports').select('message_id, created_at, chat_messages(id, body, display_name, removed, battle_id)').order('created_at', { ascending: false }).limit(100);
   const repList = Object.values((reps || []).reduce((o, r) => { if (r.chat_messages && !r.chat_messages.removed) { (o[r.message_id] ||= { m: r.chat_messages, n: 0 }).n++; } return o; }, {}));
   const stats = {}; await Promise.all(S.battles.filter(b => b.live_at).map(async b => { const { data } = await sb.rpc('battle_stats', { bid: b.id }); stats[b.id] = data?.[0]; }));
@@ -427,7 +428,9 @@ async function viewAdmin() {
     <p class="small" style="margin:0">Friends &amp; family code: <b style="color:var(--lime);font-size:16px">${esc(set.invite_code || '')}</b> · used ${set.invite_used}/${set.invite_max}</p>
     <div class="field"><label for="set-cap">Close public sign-ups at (leave empty for no limit)</label><input id="set-cap" type="number" min="0" value="${set.signup_cap ?? ''}"></div>
     <div class="field"><label for="set-code">Friends &amp; family code</label><input id="set-code" maxlength="20" value="${esc(set.invite_code || '')}"></div>
+    <label class="small" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="set-vote" ${set.voting_open !== false ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--lime)"> Fan voting open</label>
     <button class="btn sm" data-act="savesettings">Save</button></div>` : ''}
+  ${spikes.length ? `<div class="card"><p class="lbl lime">Fan vote · watch for spikes</p>${spikes.map(r => `<div class="between"><span>${esc(r.name)} <span class="small">(${esc(r.code)})</span></span><span class="small" style="color:${r.last10 >= 20 ? 'var(--red)' : 'var(--soft)'}"><b>${r.total}</b> total · ${r.last10} in last 10 min${r.last10 >= 20 ? ' ⚠' : ''}</span></div>`).join('')}<p class="small" style="margin:0">Red means a lot of votes came in fast. Check them before you pick finalists.</p></div>` : ''}
   <p class="lbl">Reported chat messages · ${repList.length}</p>
   ${repList.map(({ m, n }) => `<div class="card"><div class="between"><b>${esc(m.display_name)}</b><span class="tag live">${n} report${n > 1 ? 's' : ''}</span></div><p class="body" style="margin:0">"${esc(m.body)}"</p><div class="wrap"><button class="btn red sm" data-act="rmrep" data-id="${m.id}">Remove message</button><button class="btn ghost sm" data-act="dismissrep" data-id="${m.id}">Dismiss</button></div></div>`).join('') || '<p class="small">No reports.</p>'}
   <p class="lbl">Sponsor &amp; investor messages · ${(inq || []).length}</p>
@@ -1241,6 +1244,121 @@ function startZap() {
   };
   requestAnimationFrame(step);
 }
+// ---------- Fan vote: pick who battles in Test 1 ----------
+const VOTE_URL = c => APP_URL + '#/vote/' + encodeURIComponent(c);
+function qrSvg(text, size = 160) {
+  if (!window.makeQR) return '';
+  const m = makeQR(text, 'M'), n = m.length, q = 2, t = n + q * 2; let d = '';
+  m.forEach((row, r) => row.forEach((on, c) => { if (on) d += `M${c + q} ${r + q}h1v1h-1z`; }));
+  return `<svg class="qr" width="${size}" height="${size}" viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#0B0B0B"/></svg>`;
+}
+async function viewVote(code) {
+  const [{ data: board }, { data: mine }, { data: set }] = await Promise.all([sb.rpc('vote_board'), S.user ? sb.rpc('my_vote') : Promise.resolve({ data: null }), sb.from('app_settings').select('voting_open').eq('id', 1).maybeSingle()]);
+  const list = board || [], open = set?.voting_open !== false, myVote = mine || null;
+  const pic = (x, sz) => x.photo ? `<img src="${esc(x.photo)}" alt="" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:${sz > 60 ? 16 : 50}${sz > 60 ? 'px' : '%'}">` : `<span class="av" style="width:${sz}px;height:${sz}px">${esc((x.name || '?').slice(0, 2).toUpperCase())}</span>`;
+  if (code) {
+    const i = list.findIndex(x => x.code === code.toUpperCase()), x = list[i];
+    if (!x) return `<a class="back" href="#/vote">← Fan vote</a><p class="body">We couldn't find that designer code. Check the spelling, or see everyone on the fan vote.</p>`;
+    const voted = myVote === x.code, votedOther = myVote && !voted;
+    return `<a class="back" href="#/vote">← Fan vote</a>
+    <div class="plate" style="align-items:center;text-align:center">
+      <p class="lbl lime" style="margin:0">Fan vote · Test 1</p>
+      ${x.photo ? `<img src="${esc(x.photo)}" alt="A piece by ${esc(x.name)}" style="width:100%;max-width:340px;aspect-ratio:4/5;object-fit:cover;border-radius:16px;border:2px solid var(--lime)">` : ''}
+      <h1 style="margin:0">${esc(x.name)}</h1><p class="small" style="margin:0">${esc(x.handle || '')}${x.city ? ' · ' + esc(x.city) : ''} · ${esc(x.style || 'Streetwear')}</p>
+      <div style="display:flex;gap:22px;justify-content:center"><div><b class="big tlime" style="font-size:34px">${x.votes}</b><br><span class="small">votes</span></div><div><b class="big" style="font-size:34px">#${i + 1}</b><br><span class="small">of ${list.length}</span></div></div>
+      ${x.pending ? `<p class="small" style="margin:0">+${x.pending} new ${x.pending === 1 ? 'vote counts' : 'votes count'} after 24 hours</p>` : ''}
+      ${!open ? '<span class="tag">Voting is closed</span>' : voted ? '<span class="tag vote" style="text-align:center">You voted for this designer ✓</span>' : votedOther ? `<span class="tag">You already voted for another designer</span>` : `<button class="btn full" data-act="castvote" data-code="${esc(x.code)}">Vote for ${esc(x.name)}</button>`}
+      <p class="small" style="margin:0">One vote per person. You'll verify your phone so every vote is real.</p>
+    </div>
+    <div class="card" style="align-items:center;text-align:center;gap:10px"><p class="lbl lime" style="margin:0">Share this designer</p>${qrSvg(VOTE_URL(x.code), 170)}<p class="small" style="margin:0">Code: <b style="color:var(--ink)">${esc(x.code)}</b></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%"><button class="btn sm" data-act="vshare" data-code="${esc(x.code)}" data-name="${esc(x.name)}">Share</button><button class="btn ghost sm" data-act="vcopy" data-code="${esc(x.code)}">Copy link</button></div></div>`;
+  }
+  return `<a class="back" href="#/">← Home</a><h1>FAN VOTE</h1>
+  <p class="body">You pick who battles in Test 1. The top 6 become finalists, and we choose the 2 who go live. Streetwear only.</p>
+  ${!open ? '<div class="card dash"><p class="body" style="margin:0">Voting is closed right now.</p></div>' : ''}
+  ${myVote ? `<div class="card"><p class="small" style="margin:0">You voted for <b style="color:var(--lime)">${esc((list.find(x => x.code === myVote) || {}).name || myVote)}</b>. Thanks!</p></div>` : ''}
+  ${list.length ? list.map((x, i) => `<a class="rk" href="#/vote/${encodeURIComponent(x.code)}"><span class="n">${i + 1}</span>${pic(x, 44)}<span><span class="handle">${esc(x.name)}</span><br><span class="small">${esc(x.handle || '')}${i < 6 ? ' · <b style="color:var(--lime)">Top 6</b>' : ''}</span></span><span class="p">${x.votes}<small>votes</small></span></a>`).join('')
+    : `<div class="card dash"><p class="body" style="margin:0">No designers yet. Designers who apply show up here with their own vote code.</p><a class="btn full" href="#/me">Apply as a designer</a></div>`}`;
+}
+// Phone check: one phone number = one vote.
+function phoneSheet(code) {
+  sheet(`<h2 style="font-size:26px">VERIFY YOUR PHONE</h2><p class="body" style="margin:0">One phone = one vote. We'll text you a 6-digit code. We never show your number to anyone.</p>
+  <form id="phf" style="display:flex;flex-direction:column;gap:10px"><div class="field"><label for="ph-n">Phone number</label><input id="ph-n" type="tel" inputmode="tel" autocomplete="tel" placeholder="(612) 555-0123" required></div>
+  <button class="btn full">Text me a code</button><p class="small err" id="ph-msg"></p></form>
+  <form id="phc" style="display:none;flex-direction:column;gap:10px"><div class="field"><label for="ph-c">Code from the text</label><input id="ph-c" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" required></div>
+  <button class="btn full">Verify and vote</button><p class="small err" id="phc-msg"></p></form>`);
+  const toE164 = v => { const d = v.replace(/\D/g, ''); return d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : v.trim().startsWith('+') ? '+' + d : ''; };
+  let phone = '';
+  document.getElementById('phf').addEventListener('submit', async ev => { ev.preventDefault(); const m = document.getElementById('ph-msg'); phone = toE164(document.getElementById('ph-n').value);
+    if (!phone) { m.textContent = 'Enter a US phone number, like (612) 555-0123.'; return; }
+    m.textContent = 'Sending…'; const { error } = await sb.auth.updateUser({ phone });
+    if (error) { m.textContent = /provider|sms|twilio|not enabled|unsupported/i.test(error.message) ? 'Phone check is being turned on. Your vote will be ready soon. Check back later.' : error.message; return; }
+    m.textContent = ''; document.getElementById('phf').style.display = 'none'; document.getElementById('phc').style.display = 'flex'; });
+  document.getElementById('phc').addEventListener('submit', async ev => { ev.preventDefault(); const m = document.getElementById('phc-msg'); m.textContent = 'Checking…';
+    const { error } = await sb.auth.verifyOtp({ phone, token: document.getElementById('ph-c').value.trim(), type: 'phone_change' });
+    if (error) { m.textContent = 'That code didn\'t work. Check it and try again.'; return; }
+    sheet(''); castVote(code); });
+}
+async function castVote(code) {
+  if (!S.user) { try { localStorage.setItem('bod-vote', code); } catch {} toast('Sign up or sign in first. Then you\'ll come right back to vote.'); location.hash = '#/me'; return; }
+  const { data, error } = await sb.rpc('cast_vote', { code });
+  if (error) return toast(error.message);
+  const msg = { ok: 'Vote counted! Share this designer to help them get picked.', already: 'You already voted. One vote per person.', own: 'You can\'t vote for yourself. Share your code instead!', closed: 'Voting is closed right now.', not_found: 'We couldn\'t find that designer.' }[data];
+  if (data === 'need_phone') return phoneSheet(code);
+  if (data === 'sign_in') { location.hash = '#/me'; return; }
+  toast(msg || 'Done.'); route();
+}
+// Designer's own vote card (Me page) + flyer
+function myVoteCard(app) {
+  if (!app?.vote_code) return '';
+  const url = VOTE_URL(app.vote_code);
+  return `<div class="card lime" style="gap:10px;align-items:center;text-align:center"><p class="lbl lime" style="margin:0">Your fan vote code</p>
+  <b class="big tlime" style="font-size:40px;letter-spacing:1px">${esc(app.vote_code)}</b>
+  <p class="small" style="margin:0">Share your link or QR code. The more real fans who vote for you, the better your chance to make the top 6 and get picked for Test 1.</p>
+  ${qrSvg(url, 170)}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%"><button class="btn sm" data-act="vshare" data-code="${esc(app.vote_code)}" data-name="${esc(app.name)}">Share</button><button class="btn ghost sm" data-act="vcopy" data-code="${esc(app.vote_code)}">Copy link</button></div>
+  <a class="btn full" href="#/flyer">Make my flyer</a><a class="small" href="#/vote/${encodeURIComponent(app.vote_code)}">See my vote page ›</a></div>`;
+}
+async function viewFlyer() {
+  if (!S.user) return '<a class="back" href="#/me">← Me</a><p class="body">Sign in to make your flyer.</p>';
+  const { data: apps } = await sb.from('applications').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
+  const app = apps?.[0];
+  if (!app?.vote_code) return '<a class="back" href="#/me">← Me</a><p class="body">Apply as a designer first. Your flyer is made from your submission.</p><a class="btn full" href="#/me">Apply as a designer</a>';
+  S.flyer = { app, pick: 0 };
+  return `<a class="back" href="#/me">← Me</a><h1>YOUR FLYER</h1><p class="small">Pick a photo, then save it and post it everywhere.</p>
+  <div class="wrap">${(app.photos || []).map((u, i) => `<button class="pill" data-act="flypick" data-i="${i}" aria-pressed="${i === 0}" style="padding:0;overflow:hidden;width:58px;height:58px;border-radius:12px"><img src="${esc(u)}" alt="Photo ${i + 1}" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>
+  <canvas id="flycv" width="1080" height="1350" style="width:100%;border-radius:16px;background:#000"></canvas>
+  <button class="btn full" data-act="flysave">Save flyer</button><p class="small" id="flymsg" style="text-align:center"></p>`;
+}
+async function drawFlyer() {
+  const cv = document.getElementById('flycv'); if (!cv || !S.flyer) return;
+  const { app, pick } = S.flyer, x = cv.getContext('2d'), W = 1080, H = 1350, L = '#C8F031';
+  const load = src => new Promise(r => { const im = new Image(); if (/^https?:/.test(src) && !src.startsWith(location.origin)) im.crossOrigin = 'anonymous'; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+  try { await document.fonts.load('80px Anton'); await document.fonts.load('800 40px Inter'); } catch {}
+  const [photo, logo] = await Promise.all([load((app.photos || [])[pick] || ''), load('img/logo-e.png')]);
+  x.fillStyle = '#0B0B0B'; x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(W / 2, 560, 60, W / 2, 560, 700); g.addColorStop(0, 'rgba(200,240,49,.45)'); g.addColorStop(1, 'rgba(200,240,49,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  if (logo) { const lw = 250, lh = lw * logo.height / logo.width; x.drawImage(logo, (W - lw) / 2, 18, lw, lh); }
+  // photo
+  const px = 150, py = 300, pw = 780, ph = 560;
+  x.save(); x.beginPath(); x.roundRect(px, py, pw, ph, 36); x.clip(); x.fillStyle = '#161616'; x.fillRect(px, py, pw, ph);
+  if (photo) { const s = Math.max(pw / photo.width, ph / photo.height), w = photo.width * s, h = photo.height * s; x.drawImage(photo, px + (pw - w) / 2, py + (ph - h) / 2, w, h); }
+  x.restore(); x.lineWidth = 8; x.strokeStyle = L; x.shadowColor = L; x.shadowBlur = 30; x.beginPath(); x.roundRect(px, py, pw, ph, 36); x.stroke(); x.shadowBlur = 0;
+  // headline
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '64px Anton, Impact, sans-serif'; x.fillText('VOTE FOR', W / 2, 960);
+  let nm = (app.handle || app.name || '').toUpperCase(), fs = 96; x.font = `${fs}px Anton, Impact, sans-serif`;
+  while (x.measureText(nm).width > W - 120 && fs > 40) { fs -= 4; x.font = `${fs}px Anton, Impact, sans-serif`; }
+  x.fillStyle = L; x.fillText(nm, W / 2, 960 + fs + 6);
+  // QR + code
+  const m = makeQR(VOTE_URL(app.vote_code), 'M'), n = m.length, qs = 210, cell = qs / (n + 4), qx = 70, qy = H - qs - 40;
+  x.fillStyle = '#fff'; x.beginPath(); x.roundRect(qx - 6, qy - 6, qs + 12, qs + 12, 14); x.fill(); x.fillStyle = '#0B0B0B';
+  m.forEach((row, r) => row.forEach((on, c) => { if (on) x.fillRect(qx + (c + 2) * cell, qy + (r + 2) * cell, Math.ceil(cell), Math.ceil(cell)); }));
+  x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '800 40px Inter, sans-serif'; x.fillText('Scan to vote', qx + qs + 36, qy + 60);
+  x.fillStyle = L; x.font = '800 34px Inter, sans-serif'; x.fillText('Code: ' + app.vote_code, qx + qs + 36, qy + 110);
+  x.fillStyle = '#bbb'; x.font = '600 28px Inter, sans-serif'; x.fillText('Battle of Designrs · Test 1', qx + qs + 36, qy + 155);
+  x.fillStyle = L; x.font = '34px Anton, Impact, sans-serif'; x.fillText('NOT EVERYONE MAKES THE CUT.', qx + qs + 36, qy + 200);
+}
+
 async function route() {
   // Expired or already-used email link (often opened in a different browser or pre-opened by an email scanner)
   if (/error_code=|error=access_denied/.test(location.hash)) {
@@ -1250,7 +1368,7 @@ async function route() {
   }
   closeReel(); clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', vote: 'designers', flyer: 'me', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -1271,6 +1389,8 @@ async function route() {
     else if (p === 'golive') html = viewGoLive();
     else if (p === 'help') html = viewHelp();
     else if (p === 'store') html = viewStore();
+    else if (p === 'vote') html = await viewVote(arg ? decodeURIComponent(arg) : '');
+    else if (p === 'flyer') html = await viewFlyer();
     else if (p === 'terms') html = viewTerms();
     else if (p === 'privacy') html = viewPrivacy();
     else if (p === 'designer-agreement') html = viewDesignerAgreement();
@@ -1279,6 +1399,7 @@ async function route() {
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = (!p || p === 'golive' ? '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>' : '') + html; setWho();
   bindPage(p, arg);
+  if (p === 'flyer') drawFlyer();
   if (!p) startZap();
   trackPage(p, arg);
   if (isAdmin() && Date.now() - (S.ipMark || 0) > 10 * 60e3) { S.ipMark = Date.now(); sb.rpc('mark_owner_ip').then(() => {}, () => {}); }
@@ -1390,6 +1511,15 @@ document.addEventListener('click', async e => {
   if (a.startsWith('lk')) { lkAct(a); return; }
   if (a.startsWith('sh')) { showAct(a, id, el); return; }
   if (a === 'getapp') { showInstall(true); return; }
+  if (a === 'castvote') { castVote(el.dataset.code); return; }
+  if (a === 'vcopy') { try { await navigator.clipboard.writeText(VOTE_URL(el.dataset.code)); toast('Link copied. Paste it anywhere to get votes.'); } catch { toast(VOTE_URL(el.dataset.code)); } return; }
+  if (a === 'vshare') { const url = VOTE_URL(el.dataset.code); try { if (navigator.share) { await navigator.share({ title: 'Vote for ' + el.dataset.name, text: 'Vote for ' + el.dataset.name + ' on Battle of Designrs. Code: ' + el.dataset.code, url }); return; } } catch (er) { if (er?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it anywhere to get votes.'); } catch { toast(url); } return; }
+  if (a === 'flypick') { S.flyer.pick = +el.dataset.i; document.querySelectorAll('[data-act="flypick"]').forEach(b => b.setAttribute('aria-pressed', b === el)); drawFlyer(); return; }
+  if (a === 'flysave') { const cv = document.getElementById('flycv'), msg = document.getElementById('flymsg'); try {
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], 'battle-of-designrs-flyer.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'My Battle of Designrs flyer' }); return; }
+      const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = 'battle-of-designrs-flyer.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); msg.textContent = 'Saved. Check your downloads or Photos.';
+    } catch (er) { if (er?.name !== 'AbortError') msg.textContent = 'Press and hold the flyer, then tap Save to Photos.'; } return; }
   if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; }); } document.querySelector('.pop')?.remove(); startPopTimer(30000); return; }
   if (a === 'copylink') { try { navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it in Safari or Chrome.'); } catch { toast(APP_URL); } return; }
   if (a === 'popclose') { if (el.dataset.overlay && e.target !== el) return; const pop = document.querySelector('.pop'); const wasInstall = pop?.dataset.kind === 'install'; pop?.remove(); if (wasInstall) startPopTimer(30000); return; }
@@ -1424,7 +1554,7 @@ document.addEventListener('click', async e => {
       await renderBattleStage(id, true);
     } else if (a === 'savesettings') {
       const cap = document.getElementById('set-cap').value.trim(), code = document.getElementById('set-code').value.trim().toUpperCase();
-      const { error } = await sb.from('app_settings').update({ signup_cap: cap === '' ? null : +cap, invite_code: code || null }).eq('id', 1); if (error) throw error;
+      const { error } = await sb.from('app_settings').update({ signup_cap: cap === '' ? null : +cap, invite_code: code || null, voting_open: !!document.getElementById('set-vote')?.checked }).eq('id', 1); if (error) throw error;
       toast('Saved.'); await loadCore(); route();
     } else if (a === 'msgmenu') { msgMenu(id); return;
     } else if (a === 'reportmsg') {
@@ -1471,7 +1601,7 @@ window.addEventListener('hashchange', route);
 sb.auth.onAuthStateChange((ev, session) => {
   const was = S.user?.id; S.user = session?.user || null;
   if (ev === 'INITIAL_SESSION' || (was === S.user?.id && ev !== 'SIGNED_IN')) return;
-  setTimeout(async () => { await loadProfile(); await loadCore(); route(); }, 0);
+  setTimeout(async () => { await loadProfile(); await loadCore(); let pv = null; try { pv = localStorage.getItem('bod-vote'); localStorage.removeItem('bod-vote'); } catch {} if (pv && S.user) { location.hash = '#/vote/' + encodeURIComponent(pv); return; } route(); }, 0);
 });
 function addGlitch() {
   const g = document.createElement('div'); g.className = 'glitch'; g.setAttribute('aria-hidden', 'true');
