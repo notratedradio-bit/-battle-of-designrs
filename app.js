@@ -140,7 +140,7 @@ function viewHome() {
 }
 
 // Sample photos (Expensive Paradise product shots) for example accounts
-const EPN = 6, hashStr = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const EPN = 23, hashStr = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const epImg = key => `img/ep${(typeof key === 'number' ? key : hashStr(key)) % EPN + 1}.jpg`;
 const epAv = (key, extra = '', size) => `<span class="av${extra}"${size ? ` style="width:${size}px;height:${size}px"` : ''}><img src="${epImg(key)}" alt="" loading="lazy"></span>`;
 
