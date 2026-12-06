@@ -1052,6 +1052,12 @@ async function drawActivity() {
 
 // ---------- router ----------
 async function route() {
+  // Expired or already-used email link (often opened in a different browser or pre-opened by an email scanner)
+  if (/error_code=|error=access_denied/.test(location.hash)) {
+    const expired = /otp_expired|invalid|expired/i.test(decodeURIComponent(location.hash));
+    history.replaceState(null, '', location.pathname + location.search + '#/me');
+    setTimeout(() => sheet(`<p class="lbl red">${expired ? 'That sign-in link expired' : 'Sign-in didn\'t work'}</p><p class="body" style="margin:0">No problem. Enter your email again and use the <b>6-digit code</b> from the new email instead of the link. Codes work in any browser or the home-screen app.</p><button class="btn full" data-act="close">Got it</button>`), 300);
+  }
   clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
   const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
