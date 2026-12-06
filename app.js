@@ -128,7 +128,7 @@ function viewHome() {
   ${S.user ? '<span class="tag" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff">You\'re in ✓ Your spot is saved</span>' : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}
   <details class="phasebox"><summary>${PHASES[phaseNow()][0]} of 3 · ${PHASES[phaseNow()][1]} <span>See all ›</span></summary>${phaseRows()}</details></div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
-  const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot livedot"></span><span style="flex:1;min-width:0"><b style="font-size:16px">Live</b><br><span class="small">Watch it live in the app</span></span><span class="zap"><video class="liveloop" src="img/live-loop.mp4" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video><svg class="bolts" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="zapf" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="turbulence" baseFrequency="0.35" numOctaves="1" seed="1" result="t"><animate attributeName="seed" values="1;5;9;3;7;2;8" dur="0.6s" repeatCount="indefinite" calcMode="discrete"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></defs><g filter="url(#zapf)" fill="none" stroke-linecap="round"><rect x="4" y="4" width="92" height="92" rx="16" stroke="#f4faff" stroke-width="1.6" stroke-dasharray="18 52" class="b1"/><rect x="4" y="4" width="92" height="92" rx="16" stroke="#cfe6ff" stroke-width="1.2" stroke-dasharray="10 70" class="b2"/></g></svg></span><span class="btn sm watchglow" style="flex:none;white-space:nowrap">Watch now ›</span></a>`;
+  const liveCard = `<a class="card hot livebox" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><canvas class="zapcv" aria-hidden="true"></canvas><span class="dot livedot"></span><span style="flex:1;min-width:0"><b style="font-size:16px">Live</b><br><span class="small">Watch it live in the app</span></span><video class="liveloop" src="img/live-loop.mp4" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video><span class="btn sm watchglow" style="flex:none;white-space:nowrap">Watch now ›</span></a>`;
   const storeCard = `<a class="card" href="#/store" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="font-size:24px;color:var(--lime)">◎</span><span style="flex:1"><b style="font-size:16px">Viewer Store</b> <span class="na" style="font-size:10px;padding:2px 8px">Coming soon</span><br><span class="small">Earn free tokens and get clothes from brands</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const soonCard = `<div class="card" style="gap:4px"><p class="lbl lime">Coming soon</p>
   ${[['#/store', '◎', 'Viewer Store', 'Earn free tokens, get clothes from brands'], ['#/host', '🏆', 'Host your own battles', 'For brands, boutiques and stores'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like'], ['#/example/battle', '▶', 'Battle example', 'What a live battle looks like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
@@ -1201,6 +1201,47 @@ async function shareReel() {
   try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it anywhere to share.'); } catch (e) { toast('Copy this link to share: ' + url); }
 }
 
+// Live box: lime lightning that bounces around; each hit flips it between green and red.
+function startZap() {
+  const box = document.querySelector('.livebox'); const cv = box && box.querySelector('.zapcv'); if (!cv) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ctx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  const G = '#C8F031', R = '#FF3B2E';
+  let W = 0, H = 0, obs = [];
+  const size = () => { const r = box.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    obs = [...box.querySelectorAll('.liveloop,.btn')].map(e => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; }); };
+  size();
+  const sparks = Array.from({ length: 3 }, (_, k) => { const a = Math.random() * 6.28, sp = 2.2 + Math.random() * 1.4;
+    return { x: 20 + Math.random() * (W * .3), y: 15 + Math.random() * (H - 30), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c: k % 2 ? R : G, trail: [], flash: 0 }; });
+  const hit = (s, nx, ny) => { s.c = s.c === G ? R : G; s.flash = 1; };
+  let last = performance.now();
+  const step = now => {
+    if (!cv.isConnected) return;
+    const dt = Math.min(2, (now - last) / 16.7); last = now;
+    if (Math.abs(box.getBoundingClientRect().width - W) > 1) size();
+    ctx.clearRect(0, 0, W, H);
+    for (const s of sparks) {
+      let nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+      if (nx < 4 || nx > W - 4) { s.vx *= -1; nx = Math.max(4, Math.min(W - 4, nx)); hit(s); }
+      if (ny < 4 || ny > H - 4) { s.vy *= -1; ny = Math.max(4, Math.min(H - 4, ny)); hit(s); }
+      for (const o of obs) if (nx > o.x && nx < o.x + o.w && ny > o.y && ny < o.y + o.h) {
+        const fromX = s.x <= o.x || s.x >= o.x + o.w; if (fromX) s.vx *= -1; else s.vy *= -1; nx = s.x; ny = s.y; hit(s); break; }
+      s.x = nx; s.y = ny; s.trail.push([nx, ny]); if (s.trail.length > 14) s.trail.shift();
+      // jagged bolt along the trail
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = s.c; ctx.shadowColor = s.c; ctx.shadowBlur = 12 + s.flash * 18;
+      ctx.globalAlpha = .55 + s.flash * .45; ctx.lineWidth = 1.6 + s.flash * 1.4; ctx.beginPath();
+      s.trail.forEach(([x, y], i) => { const j = i === s.trail.length - 1 ? 0 : (Math.random() - .5) * 9; i ? ctx.lineTo(x + j, y + j * .7) : ctx.moveTo(x, y); }); ctx.stroke();
+      // little branches crackling off the head
+      for (let b = 0; b < 2 + Math.round(s.flash * 4); b++) { ctx.beginPath(); ctx.moveTo(s.x, s.y); let bx = s.x, by = s.y;
+        for (let t = 0; t < 3; t++) { bx += (Math.random() - .5) * (14 + s.flash * 20); by += (Math.random() - .5) * (14 + s.flash * 20); ctx.lineTo(bx, by); }
+        ctx.globalAlpha = .35 + s.flash * .4; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.fillStyle = '#fff'; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(s.x, s.y, 1.8 + s.flash * 2, 0, 6.28); ctx.fill(); ctx.restore();
+      s.flash = Math.max(0, s.flash - .06 * dt);
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 async function route() {
   // Expired or already-used email link (often opened in a different browser or pre-opened by an email scanner)
   if (/error_code=|error=access_denied/.test(location.hash)) {
@@ -1239,6 +1280,7 @@ async function route() {
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   main.innerHTML = (!p || p === 'golive' ? '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>' : '') + html; setWho();
   bindPage(p, arg);
+  if (!p) startZap();
   trackPage(p, arg);
   if (isAdmin() && Date.now() - (S.ipMark || 0) > 10 * 60e3) { S.ipMark = Date.now(); sb.rpc('mark_owner_ip').then(() => {}, () => {}); }
   if (p === 'admin') { drawActivity(); S.timers.push(setInterval(drawActivity, 15000)); }
