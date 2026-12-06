@@ -214,7 +214,7 @@ nav a.on{color:var(--lime)}
 .freesplit>div{display:flex;flex-direction:column;gap:3px;background:#1A1A1A;border:1px solid #333;border-radius:12px;padding:10px 12px}
 .freesplit b{color:var(--lime);font-size:14px}.freesplit span{font-size:12.5px;color:var(--soft);line-height:1.35}
 .two{line-height:1.05;text-align:center;font-size:10.5px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#161616;border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:6px}
+.seg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;background:#161616;border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:6px}
 .seg a{min-height:40px;display:grid;place-items:center;border-radius:999px;font-weight:800;font-size:14px;color:var(--muted);text-decoration:none}
 .seg a.on{background:var(--lime);color:#0B0B0B}
 
@@ -270,3 +270,4 @@ nav a.on{color:var(--lime)}
 @keyframes fogA{0%{transform:translate(-5%,1%) scale(1.02)}100%{transform:translate(5%,-2%) scale(1.08)}}
 @keyframes fogB{0%{transform:scaleX(-1) translate(-6%,-1%) scale(1.05)}100%{transform:scaleX(-1) translate(4%,2%) scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.hero2 .fog{animation:none}}
+.seg a.sw{min-height:30px;padding:0 12px;font-size:12px;color:var(--ink);border:1px solid #444;background:#0B0B0B;white-space:nowrap}

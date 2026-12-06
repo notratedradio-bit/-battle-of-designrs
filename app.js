@@ -306,7 +306,7 @@ async function viewRankings() {
 
 function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
-  return `<div class="seg"><a class="on" href="#/designers">Designers</a><a href="#/host">Hosts</a></div><h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
+  return `<div class="seg"><a class="on" href="#/designers">Designers</a><a class="sw" href="#/host" aria-label="Switch to Hosts">⇄ Switch</a><a href="#/host">Hosts</a></div><h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
   <a class="card lime" href="#/challenge" style="text-decoration:none"><p class="lbl lime">Designers: 1v1 challenges</p><p class="body">After the test, challenge any designer in your style to a 1v1 battle. See how it works.</p><span class="btn ghost full">Challenge a designer</span></a>
   <a class="card dash" href="#/profile" style="text-decoration:none"><p class="lbl lime">Coming soon: profiles</p><p class="body">See what designer and host pages will look like.</p><span class="btn ghost full">Preview profiles</span></a>
   <a class="card lime" href="#/host" style="text-decoration:none"><p class="lbl lime">Brands, boutiques &amp; stores</p><p class="body">Host your own designer battles and tournaments. See how it works.</p><span class="btn ghost full">Host a battle</span></a>
@@ -615,7 +615,7 @@ function viewHost(step) {
     <button class="btn ghost sm" onclick="const p=this.textContent==='Pause';this.textContent=p?'Resume':'Pause';document.getElementById('hstat').textContent=p?'Paused. Viewers see Battle paused until you resume.':'Back live.'">Pause</button>
     <button class="btn ghost sm">Mark no-show</button><button class="btn ghost sm" style="color:var(--red);border-color:var(--red)">End battle</button></div></div>
     <p class="small" style="text-align:center">Winners move to the next round on their own after voting closes.</p>`;
-  } else b = `<div class="seg"><a href="#/designers">Designers</a><a class="on" href="#/host">Hosts</a></div><h1>HOST YOUR OWN BATTLES</h1>
+  } else b = `<div class="seg"><a href="#/designers">Designers</a><a class="sw" href="#/designers" aria-label="Switch to Designers">⇄ Switch</a><a class="on" href="#/host">Hosts</a></div><h1>HOST YOUR OWN BATTLES</h1>
   <p class="body">Run designer battles and tournaments under your name. You pick the prize, the style and the designers, and you run it from your own admin panel.</p>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Hosting plans start after the testing phase. Take a look at how it will work.</p>
   ${plan('Free', '$0', '<div class="freesplit"><div><b>Designers</b><span>2 free online 1v1 battles a month</span></div><div><b>Hosts</b><span>2 free in-person 1v1 battles a month</span></div></div><span>Up to 100 online viewers each. Need more viewers? Add a boost.</span>')}${plan('Starter', 'Unavailable', '1 tournament a month, 4 designers')}
