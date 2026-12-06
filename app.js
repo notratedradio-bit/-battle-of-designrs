@@ -1562,16 +1562,8 @@ function startPopTimer(delay = 15000) {
   const showIntro = !seen || Date.now() - lastIntro > 24 * 3600e3 || /[?&]intro=1/.test(location.search); // first visit, then once a day
   if (!showIntro) startPops();
   else { try { localStorage.setItem('bod-intro', String(Date.now())); } catch {}
-    document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><video class="introvid" id="introvid" src="intro.mp4?v=3" poster="img/logo-e.jpg" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-label="Battle of Designrs intro: scissors cut the E out of designers. Not everyone makes the cut."></video>
-    <button class="introsnd" onclick="const v=this.previousElementSibling;if(v.paused){v.muted=false;v.play()}else{v.muted=!v.muted}" id="introsnd">🔇 Tap for sound</button>
+    document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><picture class="introvid"><source srcset="img/intro.webp" type="image/webp"><img src="img/intro.gif" alt="Battle of Designrs intro: scissors cut the E out of designers. Not everyone makes the cut." style="width:100%;height:auto;display:block;border-radius:16px"></picture>
     <button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`); }
-    // Start muted (phones allow that). If the phone blocks it (Low Power Mode), the first tap anywhere starts it. The first tap also turns the sound on.
-    const iv = document.getElementById('introvid'), snd = document.getElementById('introsnd');
-    const setLbl = () => { if (snd) snd.textContent = iv.paused ? '▶ Tap anywhere to play' : iv.muted ? '🔇 Tap for sound' : '🔊 Sound on'; };
-    if (iv) { iv.muted = true; iv.play().catch(() => {}).finally(() => setTimeout(setLbl, 300));
-      iv.addEventListener('play', setLbl); iv.addEventListener('pause', setLbl); iv.addEventListener('volumechange', setLbl);
-      const wake = e => { if (e.target.closest('[data-act="enter"]') || e.target.id === 'introsnd') return; iv.muted = false; iv.play().catch(() => { iv.muted = true; iv.play().catch(() => {}); }); };
-      document.getElementById('splash').addEventListener('click', wake); }
   const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
   await loadProfile(); await loadCore(); route();
   setInterval(async () => { await loadCore(); if (!/^#\/(battle|admin|me)/.test(location.hash)) route(); }, 60000);

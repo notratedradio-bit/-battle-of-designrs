@@ -317,3 +317,5 @@ html.standalone .top{padding-top:calc(env(safe-area-inset-top) + 46px)!important
 .liveloop.wide{width:104px;height:58px}.livebox{gap:10px!important}
 .livesub{white-space:nowrap}@media (max-width:380px){.livesub{display:none}.livebox .liveloop.wide{width:96px;height:54px}}
 .hero2 .heroabout{white-space:normal;text-align:center;line-height:1.25;border-radius:14px;padding:6px 12px;left:13%;top:63%}
+picture.introvid{display:block;aspect-ratio:auto;background:none}
+.splash picture.introvid{width:min(100%,440px,70vh)}.splash picture.introvid img{max-height:none!important;width:100%;height:auto;object-fit:contain}
