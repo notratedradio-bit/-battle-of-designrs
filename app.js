@@ -1518,7 +1518,7 @@ function startPopTimer(delay = 15000) {
 (async () => {
   setTimeout(trackInstall, 3000);
   let seen = false, lastIntro = 0; try { seen = localStorage.getItem('bod-seen'); lastIntro = +localStorage.getItem('bod-intro') || 0; } catch {}
-  const showIntro = !seen || Date.now() - lastIntro > 24 * 3600e3; // first visit, then once a day
+  const showIntro = !seen || Date.now() - lastIntro > 24 * 3600e3 || /[?&]intro=1/.test(location.search); // first visit, then once a day
   if (!showIntro) startPops();
   else { try { localStorage.setItem('bod-intro', String(Date.now())); } catch {}
     document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><video class="introvid" id="introvid" src="intro.mp4?v=2" poster="img/logo-e.jpg" autoplay loop playsinline preload="auto" aria-label="Battle of Designrs intro: scissors cut the E out of designers. We took out the E. Not everyone makes the cut."></video>
