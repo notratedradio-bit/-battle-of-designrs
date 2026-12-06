@@ -722,7 +722,7 @@ function viewProfilePreview(step) {
   const stat = (n, l) => `<div style="text-align:center"><b style="font-size:18px">${n}</b><br><span class="small">${l}</span></div>`;
   const hl = (l) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:64px"><div style="width:58px;height:58px;border-radius:50%;border:2px solid #444;display:grid;place-items:center;background:var(--card);font-size:11px;font-weight:700;color:var(--lime);text-align:center;line-height:1.1">${l.split('|')[0]}</div><span class="small" style="font-size:11px">${l.split('|')[1]}</span></div>`;
   const shades = ['#1d1d1d', '#262626', '#1a1f12', '#2a1a17', '#202020', '#17191f', '#242424', '#1e1e16', '#1b1b1b'];
-  const grid = (labels, pics = []) => `<div class="grid">${labels.map((t, n) => pics.length && !pics[n] ? '' : `<div class="pc" style="background:${shades[n % 9]}${pics[n] ? ` url(${pics[n]}) center/cover;color:transparent` : ''};font-size:11px">${t}<span style="position:absolute;left:6px;bottom:5px;font-size:11px;color:var(--soft);display:flex;align-items:center;gap:3px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C8F031" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="views"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>${['2.1K', '1.8K', '3.4K', '960', '5.1K', '1.5K', '730', '2.2K', '1.4K'][n]}</span></div>`).join('')}</div>`;
+  const grid = (labels, pics = []) => `<div class="grid">${labels.map((t, n) => pics.length && !pics[n] ? '' : `<div class="pc" role="button" tabindex="0" data-cap="${esc(t)}" data-img="${pics[n] || ''}" data-views="${['2.1K', '1.8K', '3.4K', '960', '5.1K', '1.5K', '730', '2.2K', '1.4K'][n]}" onclick="openReel(this)" style="cursor:pointer;background:${shades[n % 9]}${pics[n] ? ` url(${pics[n]}) center/cover;color:transparent` : ''};font-size:11px">${t}<span style="position:absolute;left:6px;bottom:5px;font-size:11px;color:var(--soft);display:flex;align-items:center;gap:3px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C8F031" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="views"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>${['2.1K', '1.8K', '3.4K', '960', '5.1K', '1.5K', '730', '2.2K', '1.4K'][n]}</span></div>`).join('')}</div>`;
   const icons = `<div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px;text-align:center" class="small"><b style="color:var(--ink);border-bottom:2px solid var(--lime);padding-bottom:6px">${host ? 'Posts' : 'Looks'}</b><span>${host ? 'Tournaments' : 'Battles'}</span><span>${host ? 'Winners' : 'Wins'}</span></div>`;
   const nab = (t, cls) => `<button class="btn sm ${cls || ''}" disabled style="flex:1">${t}</button>`;
   let b;
@@ -1167,6 +1167,39 @@ function viewStore() {
   return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
 
+// Full-screen reel viewer for profile posts: picture, caption on the picture, view count, share. No comments or likes.
+let REEL = null;
+function openReel(el) {
+  const tiles = [...el.parentElement.querySelectorAll('.pc')];
+  REEL = { items: tiles.map(x => ({ cap: x.dataset.cap, img: x.dataset.img, views: x.dataset.views })), i: tiles.indexOf(el) };
+  let r = document.getElementById('reel');
+  if (!r) { r = document.createElement('div'); r.id = 'reel'; document.body.appendChild(r);
+    let y0 = null;
+    r.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+    r.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) > 50) reelGo(dy < 0 ? 1 : -1); });
+    r.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > 30 && !r.dataset.lock) { r.dataset.lock = 1; setTimeout(() => delete r.dataset.lock, 500); reelGo(e.deltaY > 0 ? 1 : -1); } }, { passive: true });
+    document.addEventListener('keydown', e => { if (!REEL) return; if (e.key === 'Escape') closeReel(); if (e.key === 'ArrowDown') reelGo(1); if (e.key === 'ArrowUp') reelGo(-1); });
+  }
+  document.body.style.overflow = 'hidden'; drawReel();
+}
+function reelGo(d) { if (!REEL) return; const n = REEL.i + d; if (n < 0 || n >= REEL.items.length) return; REEL.i = n; drawReel(); }
+function closeReel() { REEL = null; const r = document.getElementById('reel'); if (r) r.remove(); document.body.style.overflow = ''; }
+function drawReel() {
+  const r = document.getElementById('reel'), it = REEL.items[REEL.i];
+  r.innerHTML = `<div class="reel-bg"${it.img ? ` style="background-image:url(${it.img})"` : ''}></div>
+  ${it.img ? `<img class="reel-img" src="${it.img}" alt="${it.cap}">` : `<div class="reel-img reel-empty">${it.cap}</div>`}
+  <button class="reel-x" onclick="closeReel()" aria-label="Close">✕</button>
+  <div class="reel-dots">${REEL.items.map((_, k) => `<i${k === REEL.i ? ' class="on"' : ''}></i>`).join('')}</div>
+  <button class="reel-share" onclick="shareReel()" aria-label="Share"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5"/></svg><span>Share</span></button>
+  <div class="reel-cap"><b>${it.cap}</b><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C8F031" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>${it.views} views</span></div>`;
+}
+async function shareReel() {
+  const it = REEL && REEL.items[REEL.i]; if (!it) return;
+  const url = location.origin + location.pathname + location.hash, text = `${it.cap} · Battle of Designrs`;
+  try { if (navigator.share) { await navigator.share({ title: 'Battle of Designrs', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it anywhere to share.'); } catch (e) { toast('Copy this link to share: ' + url); }
+}
+
 async function route() {
   // Expired or already-used email link (often opened in a different browser or pre-opened by an email scanner)
   if (/error_code=|error=access_denied/.test(location.hash)) {
@@ -1174,7 +1207,7 @@ async function route() {
     history.replaceState(null, '', location.pathname + location.search + '#/me');
     setTimeout(() => sheet(`<p class="lbl red">${expired ? 'That sign-in link expired' : 'Sign-in didn\'t work'}</p><p class="body" style="margin:0">No problem. Enter your email again and use the <b>6-digit code</b> from the new email instead of the link. Codes work in any browser or the home-screen app.</p><button class="btn full" data-act="close">Got it</button>`), 300);
   }
-  clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
+  closeReel(); clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
   const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
