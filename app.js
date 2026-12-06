@@ -1136,6 +1136,11 @@ function viewStore() {
     <span>• The brand ships your item to you.</span>
     <span>• We only share your info with a brand if you say yes.</span></div></div>
   <div class="card dash" style="gap:10px"><p class="lbl lime">For brands</p><p class="body" style="margin:0">Put your product in the Viewer Store.</p>
+    <div class="card" style="gap:6px;margin:0;border-color:#444"><p class="lbl">How it works for brands</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
+    <span>• You give the items for free. Viewers get them with tokens, not money.</span>
+    <span>• You ship each item to the viewer who got it.</span>
+    <span>• You give a discount code for viewers who miss out.</span>
+    <span>• We put the details in a short agreement before your drop goes live.</span></div></div>
     <div class="bk"><b>Daily eyes</b><span>Every viewer sees your drop, not just the winners.</span></div>
     <div class="bk"><b>New customers</b><span>Viewers who want to hear from you can share their contact info.</span></div>
     <div class="bk"><b>Real sales</b><span>Viewers who miss out get your discount code.</span></div>
