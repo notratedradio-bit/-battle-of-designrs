@@ -107,7 +107,7 @@ function viewHome() {
     <div class="between"><span class="handle">${esc(handleOf(live.designer_a))}</span><span class="handle" style="text-align:right">${esc(handleOf(live.designer_b))}</span></div>
     <p class="body">${st === 'voting' ? 'Both designers have shown. Vote before the clock runs out.' : st === 'flip' ? 'Coin flip deciding who goes first.' : esc(handleOf(cur)) + ' is showing their 4 looks now.'}</p>
     <a class="btn full" href="#/battle/${live.id}">${st === 'voting' ? 'Vote now' : 'Watch live'}</a></div>`;
-  } else if (upcoming[0]) {
+  } else if (false && upcoming[0]) { // next-battle card hidden from Home for now
     const b = upcoming[0];
     hero = `<div class="card lime"><p class="lbl lime">Next battle · ${esc(b.style)}</p><div class="clock" style="font-size:40px" data-end="${new Date(b.starts_at).getTime()}">${fmt(new Date(b.starts_at) - Date.now())}</div>
     <p class="body">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · ${esc(tz(b.starts_at))}</p><a class="btn full" href="#/battle/${b.id}">See battle</a></div>`;
@@ -134,8 +134,6 @@ function viewHome() {
   ${[['#/store', '◎', 'Viewer Store', 'Earn free tokens, get clothes from brands'], ['#/host', '🏆', 'Host your own battles', 'For brands, boutiques and stores'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like'], ['#/example/battle', '▶', 'Battle example', 'What a live battle looks like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   return `<div class="hero2"><img src="img/hero.jpg" alt="Battle of Designrs. Not everyone makes the cut."><i class="fog f1"></i><i class="fog f2"></i><a class="heroabout" href="#/about">About the battles ›</a></div>${spots}${liveCard}${hero}
-  <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
-  ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   ${test}${soonCard}${helpCard}`;
 }
 
