@@ -319,3 +319,15 @@ html.standalone .top{padding-top:calc(env(safe-area-inset-top) + 46px)!important
 .hero2 .heroabout{white-space:normal;text-align:center;line-height:1.25;border-radius:14px;padding:6px 12px;left:13%;top:63%}
 picture.introvid{display:block;aspect-ratio:auto;background:none}
 .splash picture.introvid{width:min(100%,440px,70vh)}.splash picture.introvid img{max-height:none!important;width:100%;height:auto;object-fit:contain}
+
+/* Main picture: lime background pulse */
+.hero2{overflow:hidden;animation:heroouter 2.4s ease-in-out infinite}
+.hero2 .limepulse{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(200,240,49,.85),rgba(200,240,49,.35) 55%,rgba(200,240,49,.12) 80%,transparent 100%);animation:limepulse 2.4s ease-in-out infinite}
+@keyframes limepulse{0%,100%{opacity:.3}50%{opacity:.85}}
+@keyframes heroouter{0%,100%{filter:drop-shadow(0 0 0 rgba(200,240,49,0))}50%{filter:drop-shadow(0 0 18px rgba(200,240,49,.55))}}
+.hero2 .fog{z-index:2}
+/* WHAT IS BATTLE OF DESIGNRS? button: bright red pulse */
+.hero2 .heroabout{z-index:4;background:#E0201B;color:#fff;border:2px solid #FF6A5C;font-weight:900;letter-spacing:.3px;animation:redpulse 1.3s ease-in-out infinite}
+@keyframes redpulse{0%,100%{box-shadow:0 0 6px rgba(255,59,46,.6),0 0 0 0 rgba(255,59,46,.5);transform:scale(1)}50%{box-shadow:0 0 22px rgba(255,59,46,1),0 0 0 6px rgba(255,59,46,.25);transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.hero2,.hero2 .limepulse,.hero2 .heroabout{animation:none}}
