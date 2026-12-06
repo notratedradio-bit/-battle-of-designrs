@@ -115,29 +115,28 @@ function viewHome() {
   const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 6 - c.designers);
   const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
   const test = `<div class="card alertcard"><div class="alertbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Alert · Designers wanted</span><span class="blink"></span></div><h2 style="font-size:30px">WE'RE LOOKING FOR 6 DESIGNERS</h2>
-  <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 6 designers for the first battle day.</p>
+  <p class="body">Streetwear, Avant-garde or Vintage / Thrift. Send 4 pieces you made.</p>
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
   ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>`;
   const left2 = Math.max(0, FAN_GOAL - fansShown()), fullNow = fansShown() >= FAN_GOAL;
   const spots = `<div class="card spots"><p class="lbl" style="color:#fff">${fullNow ? 'Sold out' : 'Limited spots'}</p>
   <h2 class="spots-h">ONLY <span>${FAN_GOAL.toLocaleString()}</span> VIEWERS GET IN</h2>
-  <p class="body" style="margin:0;color:#fff">Test day is <b>members only</b>. Only the first ${FAN_GOAL.toLocaleString()} people who sign up can watch, chat and vote.</p>
+  <p class="body" style="margin:0;color:#fff">Test day is <b>members only</b>. Sign up free to watch, chat and vote.</p>
   <div class="between" style="margin-top:4px"><span class="big" style="font-size:40px;color:#fff">${fansShown().toLocaleString()}<span style="font-size:18px;opacity:.8"> / ${FAN_GOAL.toLocaleString()}</span></span><b style="font-size:15px;color:#fff">${fullNow ? 'All spots filled!' : `${left2.toLocaleString()} spots left`}</b></div>
   <div class="bar" style="background:rgba(0,0,0,.35)"><i style="width:${Math.max(2, Math.min(100, fansShown() / FAN_GOAL * 100))}%;background:#fff"></i></div>
-  ${S.user ? '<span class="tag" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff">You\'re in ✓ Your spot is saved</span>' : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}</div>`;
+  ${S.user ? '<span class="tag" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff">You\'re in ✓ Your spot is saved</span>' : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}
+  <details class="phasebox"><summary>${PHASES[phaseNow()][0]} of 3 · ${PHASES[phaseNow()][1]} <span>See all ›</span></summary>${phaseRows()}</details></div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot"></span><span style="flex:1"><b style="font-size:16px">Live</b><br><span class="small">Watch Battle of Designrs live in the app</span></span><span class="btn sm" style="flex:none;white-space:nowrap">Click here ›</span></a>`;
   const storeCard = `<a class="card" href="#/store" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="font-size:24px;color:var(--lime)">◎</span><span style="flex:1"><b style="font-size:16px">Viewer Store</b> <span class="na" style="font-size:10px;padding:2px 8px">Coming soon</span><br><span class="small">Earn free tokens and get clothes from brands</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
+  const soonCard = `<div class="card" style="gap:4px"><p class="lbl lime">Coming soon</p>
+  ${[['#/store', '◎', 'Viewer Store', 'Earn free tokens, get clothes from brands'], ['#/host', '🏆', 'Host your own battles', 'For brands, boutiques and stores'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like'], ['#/example/battle', '▶', 'Battle example', 'What a live battle looks like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `${spots}${phasesCard()}${getApp}${liveCard}${storeCard}${test}${helpCard}${about}${hero}
+  return `${spots}${liveCard}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
-  <p class="lbl">Styles</p>
-  <div class="styles">${STYLES.map(s => `<button class="st ${TEST_STYLES[s] ? 'on' : ''}" data-act="rstyle" data-s="${esc(s)}" data-go="1" style="text-align:left;cursor:pointer"><div class="bold">${s}</div><div class="small">${TEST_STYLES[s] ? 'In the test · see rankings' : 'After the test'}</div></button>`).join('')}</div>
-  <p class="small">Challenges between designers open after the test.</p>
-  <a class="card lime" href="#/host" style="text-decoration:none"><p class="lbl lime">Brands, boutiques &amp; stores</p><p class="body">Host your own designer battles and tournaments. See how it works.</p><span class="btn ghost full">Host a battle</span></a>
-  <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>`;
+  ${test}${soonCard}`;
 }
 
 function sampleBattles() {
@@ -347,6 +346,8 @@ function spamPop(em) {
     <li>Tap the link, or type the 6-digit code back here.</li></ol>
     <button class="btn full" data-act="popclose">Got it</button></div></div></div>`);
 }
+const moreList = () => `<div class="card" style="gap:4px"><p class="lbl">More</p>
+  ${[['#/help', 'How to use the app', 'Quick guide and support'], ['#/about', 'About Battle of Designrs', 'The platform and the rules'], ['#/partner', 'Sponsors &amp; investors', 'Get in touch'], ['#/terms', 'Terms', ''], ['#/privacy', 'Privacy', '']].map(([h, t, d]) => `<a class="mrow" href="${h}"><span><b>${t}</b>${d ? `<br><span class="small">${d}</span>` : ''}</span><span class="tlime">›</span></a>`).join('')}</div>`;
 async function viewMe() {
   if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Viewers:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
   ${SPAM_TIP}
@@ -358,7 +359,7 @@ async function viewMe() {
   <p class="small" id="sent"></p></form>
   <form id="codef" class="card" style="display:none"><p class="body">Using the app from your home screen? Type the 6-digit code from the email here instead of tapping the link.</p>
   <div class="field"><label for="code">Code from the email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>
-  <button class="btn full">Sign in with code</button><p class="err" id="code-err"></p></form>`;
+  <button class="btn full">Sign in with code</button><p class="err" id="code-err"></p></form>${moreList()}`;
   const { data: apps } = await sb.from('applications').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
   const app = apps?.[0];
   const { data: fl } = await sb.from('follows').select('designer_id');
@@ -374,8 +375,7 @@ async function viewMe() {
   <div class="card"><p class="lbl">Your updates</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Tap Get updates on a designer page to keep up with their battles.</p>'}</div>
   ${designerBlock}
   ${isStandalone() ? '' : '<button class="btn full" data-act="getapp">Get the app on your phone</button>'}
-  <a class="btn ghost full" href="#/help">How to use the app · Support</a>
-  <a class="btn ghost full" href="#/partner">Sponsors &amp; investors: get in touch</a>
+  ${moreList()}
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
 }
 function applyForm() {
@@ -450,8 +450,9 @@ const PHASES = [
   ['Phase 3', 'Open to viewers · Invite only for creators', 'After the test run, viewers can keep signing up free. Designers and hosts (brands, boutiques and stores) join by invitation. Sign up for an invitation to be next in line.'],
 ];
 function phaseNow() { return S.signup?.full_now ? 1 : 0; } // 0 = Phase 1 now, 1 = Phase 2 next
+const phaseRows = () => `${PHASES.map(([n, t, d], i) => { const st = i < phaseNow() ? 'done' : i === phaseNow() ? 'now' : 'next'; return `<div class="phase ${st}"><span class="pdot">${st === 'done' ? '✓' : i + 1}</span><div><p class="small" style="margin:0;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${st === 'now' ? 'var(--lime)' : 'var(--muted)'}">${n}${st === 'now' ? ' · We are here' : ''}</p><b style="font-size:16px">${t}</b><p class="small" style="margin:2px 0 0;color:var(--soft)">${d}</p></div></div>`; }).join('')}`;
 const phasesCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">How we're releasing the app</p>
-  ${PHASES.map(([n, t, d], i) => { const st = i < phaseNow() ? 'done' : i === phaseNow() ? 'now' : 'next'; return `<div class="phase ${st}"><span class="pdot">${st === 'done' ? '✓' : i + 1}</span><div><p class="small" style="margin:0;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${st === 'now' ? 'var(--lime)' : 'var(--muted)'}">${n}${st === 'now' ? ' · We are here' : ''}</p><b style="font-size:16px">${t}</b><p class="small" style="margin:2px 0 0;color:var(--soft)">${d}</p></div></div>`; }).join('')}
+  ${phaseRows()}
   </div>`;
 
 function viewAbout() {
@@ -1236,7 +1237,7 @@ async function route() {
     else html = viewHome();
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
-  main.innerHTML = (p === 'partner' ? '' : '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>') + html; setWho();
+  main.innerHTML = (!p || p === 'golive' ? '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>' : '') + html; setWho();
   bindPage(p, arg);
   trackPage(p, arg);
   if (isAdmin() && Date.now() - (S.ipMark || 0) > 10 * 60e3) { S.ipMark = Date.now(); sb.rpc('mark_owner_ip').then(() => {}, () => {}); }

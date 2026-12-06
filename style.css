@@ -130,7 +130,7 @@ nav a.on{color:var(--lime)}
 @keyframes band{0%{opacity:0;top:30%}92%{opacity:.9;top:22%}94%{opacity:.6;top:58%}96%{opacity:.9;top:71%}98%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.glitch::after{animation:none}}
 /* Sponsor spot: follows you as you scroll, on every page */
-.adspot{position:sticky;top:calc(76px + env(safe-area-inset-top));z-index:4;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:34px;margin:2px 0 4px;background:#E0201B;color:#fff;font-weight:900;font-size:12px;letter-spacing:.8px;text-transform:uppercase;padding:6px 12px;border-radius:10px;text-decoration:none;box-shadow:0 4px 14px rgba(224,32,27,.4);text-align:center}
+.adspot{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:34px;margin:2px 0 4px;background:#E0201B;color:#fff;font-weight:900;font-size:12px;letter-spacing:.8px;text-transform:uppercase;padding:6px 12px;border-radius:10px;text-decoration:none;box-shadow:0 4px 14px rgba(224,32,27,.4);text-align:center}
 .adspot small{font-weight:600;font-size:11px;letter-spacing:0;text-transform:none;opacity:.9}
 /* Share / follow pop-up */
 .pop{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .25s ease}
@@ -230,3 +230,13 @@ nav a.on{color:var(--lime)}
 #reel .reel-share svg{filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
 #reel .reel-cap{position:absolute;left:16px;right:80px;bottom:calc(env(safe-area-inset-bottom) + 34px);display:flex;flex-direction:column;gap:6px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 #reel .reel-cap b{font-size:18px}#reel .reel-cap span{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+
+.adspot{min-height:26px!important;padding-top:3px!important;padding-bottom:3px!important;font-size:12px!important}
+.phasebox{margin-top:2px;border-top:1px solid rgba(255,255,255,.25);padding-top:8px;color:#fff}
+.phasebox summary{cursor:pointer;font-size:13px;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.phasebox summary::-webkit-details-marker{display:none}.phasebox summary span{opacity:.85;font-weight:700;white-space:nowrap}
+.phasebox[open] summary span{display:none}.phasebox .phase{border-color:rgba(255,255,255,.2)}.phasebox .phase:first-of-type{margin-top:10px}
+.phasebox .small,.phasebox p{color:#fff!important}
+.mrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.mrow:first-of-type{border-top:0}.mrow>span:nth-last-child(2){flex:1;min-width:0}.mrow .tlime{font-size:20px}
+.mi{width:36px;height:36px;flex:none;border-radius:10px;background:#1b1b1b;display:grid;place-items:center;color:var(--lime);font-size:17px}
