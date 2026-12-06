@@ -1515,6 +1515,7 @@ function startPopTimer(delay = 15000) {
 }
 
 (async () => {
+  if (isStandalone()) document.documentElement.classList.add('standalone');
   setTimeout(trackInstall, 3000);
   let seen = false, lastIntro = 0; try { seen = localStorage.getItem('bod-seen'); lastIntro = +localStorage.getItem('bod-intro') || 0; } catch {}
   const showIntro = !seen || Date.now() - lastIntro > 24 * 3600e3 || /[?&]intro=1/.test(location.search); // first visit, then once a day
