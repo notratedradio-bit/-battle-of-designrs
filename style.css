@@ -258,3 +258,5 @@ nav a.on{color:var(--lime)}
 .brandhero img{-webkit-mask-image:none!important;mask-image:none!important;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
 .brandhero .slogan{text-shadow:0 0 3px #000,0 0 3px #000,0 2px 10px rgba(0,0,0,.8)}
 @media (prefers-reduced-motion:reduce){.brandhero::before{animation:none}}
+.introvid::-webkit-media-controls,.introvid::-webkit-media-controls-start-playback-button,.introvid::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
+.splash{cursor:pointer}
