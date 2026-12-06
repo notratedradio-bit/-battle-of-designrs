@@ -278,3 +278,5 @@ main>:is(h1,h2,p,.between):not(.slogan):not(.err),.testzone>:is(h1,h2,p,.between
 main>.between,.testzone>.between{width:100%}
 main>h1,.testzone>h1{padding:4px 12px}
 main>.back,.testzone>.back{background:rgba(11,11,11,.88);border-radius:999px;padding:6px 12px;width:fit-content}
+/* Home-screen app: keep the top bar fully below the phone's status bar */
+@media (display-mode: standalone){.top{top:0;padding-top:max(10px,env(safe-area-inset-top))}}
