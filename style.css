@@ -289,3 +289,24 @@ main>.back,.testzone>.back{background:rgba(11,11,11,.88);border-radius:999px;pad
 /* iPhone home-screen app: the phone blurs the area under the status bar, so keep the top bar below that zone */
 @media (display-mode: standalone){.top{padding-top:calc(env(safe-area-inset-top) + 46px)!important;padding-bottom:10px}}
 html.standalone .top{padding-top:calc(env(safe-area-inset-top) + 46px)!important;padding-bottom:10px}
+
+/* Electric gray border with shocks running around the Live clip */
+.zap{position:relative;flex:none;width:84px;height:84px;border-radius:14px;padding:3px;display:block;isolation:isolate}
+.zap .liveloop{width:78px;height:78px;border:0;border-radius:11px;position:relative;z-index:2}
+.zap::before,.zap::after{content:"";position:absolute;inset:0;border-radius:14px;z-index:1;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:3px}
+.zap::before{background:conic-gradient(from var(--za,0deg),#5a5f66 0deg,#8a9099 40deg,#fff 52deg,#cfe8ff 56deg,#6b7078 70deg,#5a5f66 150deg,#9aa0a8 190deg,#fff 200deg,#bfe0ff 204deg,#6b7078 220deg,#5a5f66 300deg,#e9f4ff 318deg,#5a5f66 330deg);
+  animation:zapspin 1.4s linear infinite,zapflick .9s steps(1) infinite;filter:drop-shadow(0 0 3px #d8ecff) drop-shadow(0 0 6px rgba(190,220,255,.7))}
+.zap::after{inset:-3px;padding:2px;border-radius:16px;background:conic-gradient(from var(--zb,0deg),transparent 0deg,transparent 100deg,#fff 104deg,transparent 110deg,transparent 250deg,#dff0ff 253deg,transparent 258deg);
+  animation:zapspin2 .7s linear infinite;filter:blur(.4px) drop-shadow(0 0 4px #fff)}
+@property --za{syntax:"<angle>";inherits:false;initial-value:0deg}
+@property --zb{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes zapspin{to{--za:360deg}}
+@keyframes zapspin2{to{--zb:-360deg}}
+@keyframes zapflick{0%{opacity:1}20%{opacity:.7}22%{opacity:1}55%{opacity:.85}57%{opacity:.4}60%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.zap::before,.zap::after{animation:none}}
+.zap .bolts{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);z-index:3;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #bfe0ff)}
+.zap .b1{animation:boltrun 1.1s linear infinite}.zap .b2{animation:boltrun 1.7s linear infinite reverse}
+@keyframes boltrun{to{stroke-dashoffset:-70}}
+.zap .bolts g{animation:zapflick .8s steps(1) infinite}
+@media (prefers-reduced-motion:reduce){.zap .bolts{display:none}}
