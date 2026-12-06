@@ -194,3 +194,9 @@ nav a.on{color:var(--lime)}
 .bkrow{display:flex;flex-wrap:wrap;gap:10px}
 .bkchip{display:flex;flex-direction:column;align-items:center;gap:4px;background:#1A1A1A;border:1px solid #333;border-radius:12px;padding:10px 12px;min-width:92px}
 .bkchip b{font-size:18px;color:var(--ink)}.bkchip span{font-size:11px;color:var(--muted)}
+.phase{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.phase:first-of-type{border-top:0;padding-top:0}
+.pdot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;border:2px solid #444;color:var(--muted)}
+.phase.now .pdot{background:var(--lime);border-color:var(--lime);color:#0B0B0B;box-shadow:0 0 14px rgba(200,240,49,.5)}
+.phase.done .pdot{border-color:var(--lime);color:var(--lime)}
+.phase.next{opacity:.85}

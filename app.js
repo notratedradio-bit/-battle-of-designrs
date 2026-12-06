@@ -129,7 +129,7 @@ function viewHome() {
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot"></span><span style="flex:1"><b style="font-size:16px">Live</b><br><span class="small">Watch Battle of Designrs live in the app</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `${spots}${getApp}${liveCard}${test}${helpCard}${about}${hero}
+  return `${spots}${phasesCard()}${getApp}${liveCard}${test}${helpCard}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
@@ -442,9 +442,21 @@ async function viewAdmin() {
   <p class="small">Chat: open a battle and tap Remove on a message.</p>`;
 }
 
+// ---------- release plan (phases) ----------
+const PHASES = [
+  ['Phase 1', 'Reach 1,000 viewers', 'Sign up free and claim your spot. When we hit 1,000 viewers, we unlock the test run: 6 designers, 3 live battles.'],
+  ['Phase 2', 'The test run', 'Our first live battle day, members only. Only the 1,000 viewers who signed up can watch, chat and vote.'],
+  ['Phase 3', 'Invite only', 'After the test run, viewer sign-ups close. Designers and hosts (brands, boutiques and stores) join by invitation. Sign up for an invitation to be next in line.'],
+];
+function phaseNow() { return S.signup?.full_now ? 1 : 0; } // 0 = Phase 1 now, 1 = Phase 2 next
+const phasesCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">How we're releasing the app</p>
+  ${PHASES.map(([n, t, d], i) => { const st = i < phaseNow() ? 'done' : i === phaseNow() ? 'now' : 'next'; return `<div class="phase ${st}"><span class="pdot">${st === 'done' ? '✓' : i + 1}</span><div><p class="small" style="margin:0;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:${st === 'now' ? 'var(--lime)' : 'var(--muted)'}">${n}${st === 'now' ? ' · We are here' : ''}</p><b style="font-size:16px">${t}</b><p class="small" style="margin:2px 0 0;color:var(--soft)">${d}</p></div></div>`; }).join('')}
+  </div>`;
+
 function viewAbout() {
   return `<a class="back" href="#/">← Home</a><h1>WHAT IS BATTLE OF DESIGNRS?</h1>
   <p class="body">Battle of Designrs is a platform for live fashion design battles. Designers face off 1v1 and show their work live, viewers watch, chat and vote, and the winners climb the rankings for the title of best designer in their style.</p>
+  ${phasesCard()}
   <div class="card"><p class="lbl lime">The platform</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li><b>For designers:</b> challenge another designer to a face-off, build your page, earn points and grow your following.</li>
