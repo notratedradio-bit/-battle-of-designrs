@@ -1517,9 +1517,13 @@ function startPopTimer(delay = 15000) {
 
 (async () => {
   setTimeout(trackInstall, 3000);
-  let seen = false; try { seen = localStorage.getItem('bod-seen'); } catch {}
-  if (seen) startPops();
-  if (!seen) document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><img src="poster.jpg" alt="Battle of Designrs: coming soon. Let the best designer win."><button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`);
+  let seen = false, lastIntro = 0; try { seen = localStorage.getItem('bod-seen'); lastIntro = +localStorage.getItem('bod-intro') || 0; } catch {}
+  const showIntro = !seen || Date.now() - lastIntro > 24 * 3600e3; // first visit, then once a day
+  if (!showIntro) startPops();
+  else { try { localStorage.setItem('bod-intro', String(Date.now())); } catch {}
+    document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><video class="introvid" src="intro.mp4" poster="img/logo-e.jpg" autoplay muted playsinline preload="auto" aria-label="Battle of Designrs intro: scissors cut the E out of designers. We took out the E. Not everyone makes the cut."></video>
+    <button class="introsnd" onclick="const v=this.previousElementSibling;v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play()}this.textContent=v.muted?'🔇 Tap for sound':'🔊 Sound on'">🔇 Tap for sound</button>
+    <button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`); }
   const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
   await loadProfile(); await loadCore(); route();
   setInterval(async () => { await loadCore(); if (!/^#\/(battle|admin|me)/.test(location.hash)) route(); }, 60000);

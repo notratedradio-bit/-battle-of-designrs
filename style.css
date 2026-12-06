@@ -250,3 +250,4 @@ nav a.on{color:var(--lime)}
 .word{font-size:clamp(16px,5vw,21px);white-space:nowrap;overflow:hidden;text-overflow:clip}
 .sub{font-size:11px}
 .who{flex:none;padding:5px 10px;font-size:11px}
+.introvid{width:100%;max-width:440px;aspect-ratio:1;display:block;background:#000;border-radius:16px}.introsnd{border:0;background:none;color:var(--soft);font:700 13px Inter,sans-serif;cursor:pointer;padding:6px}
