@@ -549,9 +549,9 @@ const hostedCard = () => `<div class="card" style="gap:12px"><p class="lbl lime"
   <li><b>Points count:</b> wins at hosted battles count toward the rankings, the same as online battles.</li></ol>
   <ul class="small" style="margin:0;padding-left:18px;color:var(--soft);display:flex;flex-direction:column;gap:4px">
   <li>The 100-viewer limit is for online viewers only. Your in-person crowd is up to your venue.</li>
-  <li>Free plan: in-person battles only. Paid brackets can be in person or online, so you can bring in designers from anywhere.</li>
+  <li>Free plan: in person at your store only. Paid plans can host anywhere, and brackets can be online, so you can bring in designers from anywhere.</li>
   <li>A hosted battle doesn't use up the designers' own 2 free battles.</li>
-  <li>Hosts are approved before they can host.</li></ul></div>`;
+  <li>Hosts are verified and approved before they can host.</li></ul></div>`;
 const frameCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">The sponsor frame on your battle</p>
   <p class="small" style="margin:0;color:var(--soft)">Every battle streams inside a red sponsor frame. Here's who appears on it:</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
@@ -559,6 +559,16 @@ const frameCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">
   <li>Otherwise, <b>a regional sponsor</b> for your city.</li>
   <li>Otherwise, <b>a national sponsor.</b></li>
   <li>If no one has the spot, it shows "Your ad here."</li></ol></div>`;
+
+const whoHostCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">Who can host</p>
+  <div class="boost"><span><b>Free plan</b><br><span class="small">For verified stores with a physical location. Battles happen at your store.</span></span></div>
+  <div class="boost"><span><b>Paid plans</b><br><span class="small">Host anywhere: your store, a pop-up, an event space, a studio or your home. Brackets can also be online.</span></span></div>
+  <ul class="small" style="margin:0;padding-left:18px;color:var(--soft);display:flex;flex-direction:column;gap:4px">
+  <li><b>Every host is verified</b> (business info for stores, ID for everyone else).</li>
+  <li><b>Venue addresses are shared only with confirmed designers,</b> never publicly.</li>
+  <li><b>Designers see the venue type</b> (store, event space or private home) before accepting, and can always decline.</li>
+  <li><b>Hosts agree to the host code of conduct:</b> a safe space, no harassment, and the prize gets delivered.</li>
+  <li><b>"Verified store"</b> means a shop open to the public, confirmed by a business license, Google Business listing, or website and Instagram showing the location.</li></ul></div>`;
 
 function viewHost(step) {
   const plan = (n, price, txt, hot) => `<div class="card${hot ? ' lime' : ''}" style="gap:4px"><div class="between"><b style="font-size:17px${hot ? ';color:var(--lime)' : ''}">${n}</b><b>${price}</b></div><p class="small" style="margin:0">${txt}</p></div>`;
@@ -568,6 +578,7 @@ function viewHost(step) {
   let b;
   if (step === 'apply') b = `${back('', 'Plans')}<h1>APPLY TO HOST</h1><p class="small">We review every host.</p>
   ${f('Business name', 'e.g. Your Boutique')}<div class="field"><span class="l">What are you?</span>${pills(['Boutique', 'Brand', 'Store', 'Event'], 'Boutique')}</div>
+  <div class="field"><span class="l">Do you have a physical store?</span>${pills(['Yes, a store', 'No (paid plans only)'], 'Yes, a store')}</div>
   ${f('City', 'Los Angeles')}${f('Instagram', '@yourstore')}${f('Website (optional)', 'yourstore.com')}
   <div class="field"><span class="l">Plan you're interested in</span>${pills(['Free', 'Starter', 'Pro', 'Elite'], 'Starter')}</div>
   ${f('What prize would you offer?', 'A spot in our shop, cash, gear…')}<button class="btn full" disabled>Send application · Not yet available</button>
@@ -619,6 +630,7 @@ function viewHost(step) {
     ${items.length ? `<div class="bkrow">${items.map(([size, count]) => `<div class="bkchip">${bkSvg(size)}<b>${count}×</b><span>${size}-designer</span></div>`).join('')}</div>` : ''}
     ${txt ? `<p class="small" style="margin:0;color:var(--soft)">${txt}</p>` : ''}</div>`).join('')}
   </div>
+  ${whoHostCard()}
   ${hostedCard()}
   ${frameCard()}
   ${boostCard()}
