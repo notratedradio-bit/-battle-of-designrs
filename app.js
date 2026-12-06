@@ -114,7 +114,7 @@ function viewHome() {
   }
   const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 6 - c.designers);
   const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
-  const test = `<div class="card lime"><p class="lbl lime">This is the test</p><h2 style="font-size:30px">WE'RE LOOKING FOR 6 DESIGNERS</h2>
+  const test = `<div class="card alertcard"><div class="alertbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Alert · Designers wanted</span><span class="blink"></span></div><h2 style="font-size:30px">WE'RE LOOKING FOR 6 DESIGNERS</h2>
   <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 6 designers for the first battle day.</p>
   <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>

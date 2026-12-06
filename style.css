@@ -200,3 +200,9 @@ nav a.on{color:var(--lime)}
 .phase.now .pdot{background:var(--lime);border-color:var(--lime);color:#0B0B0B;box-shadow:0 0 14px rgba(200,240,49,.5)}
 .phase.done .pdot{border-color:var(--lime);color:var(--lime)}
 .phase.next{opacity:.85}
+.alertcard{border:2px solid #FF4D2E;animation:alertglow 1.6s ease-in-out infinite;position:relative}
+.alertbar{display:flex;align-items:center;gap:8px;align-self:flex-start;background:#FF4D2E;color:#fff;font-weight:900;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;padding:7px 12px;border-radius:999px}
+.blink{width:9px;height:9px;border-radius:50%;background:#fff;animation:blink 1s steps(2,start) infinite}
+@keyframes alertglow{0%,100%{box-shadow:0 0 0 0 rgba(255,77,46,.0),0 0 18px rgba(255,77,46,.25)}50%{box-shadow:0 0 0 4px rgba(255,77,46,.25),0 0 34px rgba(255,77,46,.6)}}
+@keyframes blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.alertcard,.blink{animation:none}}
