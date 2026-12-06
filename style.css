@@ -177,9 +177,11 @@ nav a.on{color:var(--lime)}
 .help[open] summary::after{content:'−'}
 .help ol{margin:0 0 14px;padding-left:20px;display:flex;flex-direction:column;gap:8px}
 .lkpill{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(11,11,11,.78);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
-.spots{background:linear-gradient(135deg,#E0201B,#B3140F);border:2px solid #FF4D2E;box-shadow:0 0 30px rgba(224,32,27,.45);gap:8px}
+.spots{background:linear-gradient(135deg,#E0201B,#B3140F);border:2px solid #FF4D2E;box-shadow:0 0 30px rgba(224,32,27,.45);gap:8px;animation:spotsglow 2s ease-in-out infinite}
+@keyframes spotsglow{0%,100%{box-shadow:0 0 18px rgba(255,60,40,.35),0 0 0 0 rgba(255,77,46,0)}50%{box-shadow:0 0 46px rgba(255,60,40,.85),0 0 0 5px rgba(255,77,46,.3)}}
 .spots-h{font-size:clamp(24px,7.6vw,36px);color:#fff;line-height:1;margin:0}
-.spots-h span{color:#C8F031;text-shadow:0 0 18px rgba(200,240,49,.6)}
+.spots-h span{color:#C8F031;text-shadow:0 0 18px rgba(200,240,49,.6);animation:limeglow 2s ease-in-out infinite}
+@keyframes limeglow{0%,100%{text-shadow:0 0 10px rgba(200,240,49,.45)}50%{text-shadow:0 0 26px rgba(200,240,49,.95)}}
 .spots .btn{color:#0B0B0B}
 .bk{display:flex;flex-direction:column;gap:4px;border-left:3px solid var(--lime);padding:6px 0 6px 12px}.bk>b{font-size:15px}.bk span{font-size:13px;color:var(--soft)}
 .bkex{display:flex;align-items:stretch;gap:0;padding:4px 0}
@@ -205,7 +207,7 @@ nav a.on{color:var(--lime)}
 .blink{width:9px;height:9px;border-radius:50%;background:#fff;animation:blink 1s steps(2,start) infinite}
 @keyframes alertglow{0%,100%{box-shadow:0 0 0 0 rgba(255,77,46,.0),0 0 18px rgba(255,77,46,.25)}50%{box-shadow:0 0 0 4px rgba(255,77,46,.25),0 0 34px rgba(255,77,46,.6)}}
 @keyframes blink{to{visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.alertcard,.blink{animation:none}}
+@media (prefers-reduced-motion:reduce){.alertcard,.blink,.spots,.spots-h span{animation:none}}
 .boost{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #333;border-radius:12px;background:#1A1A1A}.boost.free{opacity:.8}
 .na{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);border:1px solid #444;border-radius:999px;padding:4px 10px;white-space:nowrap}
 .freesplit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
