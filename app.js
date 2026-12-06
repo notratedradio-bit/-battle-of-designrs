@@ -307,11 +307,10 @@ async function viewRankings() {
 function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
   return `<div class="seg"><a class="on" href="#/designers">Designers</a><a class="sw" href="#/host" aria-label="Switch to Hosts">⇄ Switch</a><a href="#/host">Hosts</a></div><h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
-  <a class="card lime" href="#/challenge" style="text-decoration:none"><p class="lbl lime">Designers: 1v1 challenges</p><p class="body">After the test, challenge any designer in your style to a 1v1 battle. See how it works.</p><span class="btn ghost full">Challenge a designer</span></a>
-  <a class="card dash" href="#/profile" style="text-decoration:none"><p class="lbl lime">Coming soon: profiles</p><p class="body">See what designer and host pages will look like.</p><span class="btn ghost full">Preview profiles</span></a>
-  <a class="card lime" href="#/host" style="text-decoration:none"><p class="lbl lime">Brands, boutiques &amp; stores</p><p class="body">Host your own designer battles and tournaments. See how it works.</p><span class="btn ghost full">Host a battle</span></a>
-  <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>
-  ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}`;
+  ${groups.length ? '' : '<div class="card dash"><p class="body" style="margin:0">No approved designers yet. The first 6 get picked for test day.</p><a class="btn full" href="#/me">Apply as a designer</a></div>'}
+  ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}
+  <div class="card" style="gap:4px"><p class="lbl lime">Coming after the test</p>
+  ${[['#/challenge', '⚔', 'Challenge a designer', '1v1 battles in your style'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
 }
 
 async function viewDesigner(handle) {
