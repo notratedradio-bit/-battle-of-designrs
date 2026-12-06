@@ -136,7 +136,7 @@ function viewHome() {
   return `${spots}${liveCard}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
-  ${test}${soonCard}`;
+  ${test}${soonCard}${helpCard}`;
 }
 
 function sampleBattles() {
