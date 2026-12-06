@@ -150,15 +150,15 @@ function sampleBattles() {
     <div class="bar"><i class="w" style="width:${Math.round(av1 / (av1 + av2) * 100)}%"></i></div></div>`; };
   const rep = (title, len, shade) => `<div class="card" style="gap:8px;padding:12px"><div class="stage" style="background:${shade}"><div class="wait" style="background:none"><span><svg width="44" height="44" viewBox="0 0 24 24" fill="#C8F031" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><br><span class="small">${len}</span></span></div></div>
     <b>${title}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sm" disabled>Rewatch</button><button class="btn ghost sm" disabled>✂ Clip it</button></div></div>`;
-  return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample battles</p><p class="small" style="margin:0">Here's what this page will look like once battles start. Names and numbers are samples.</p><a class="btn ghost sm full" href="#/example/battle">See a live battle example</a></div>
+  return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample battles</p><p class="small" style="margin:0">A quick look at how battles will show up here. Names are samples.</p><a class="btn ghost sm full" href="#/example/battle">See a live battle example</a></div>
   <div class="testzone">
   <p class="lbl">Upcoming</p>
-  ${up('Vintage / Thrift', '@rerun.supply', '@thriftgod.tay', 'Sat 5:00 PM')}${up('Avant-garde', '@maison.vela', '@odd.form', 'Sat 6:00 PM')}${up('Streetwear', '@kingsley.cuts', '@denimdre', 'Sat 7:00 PM', true)}
+  ${up('Streetwear', '@kingsley.cuts', '@denimdre', 'Sat 7:00 PM', true)}
   <p class="lbl">Just finished</p>
-  ${res('Streetwear', '@northside.threads', 118, '@lowkey.lux', 96, 'Last night')}${res('Avant-garde', '@inksilk', 74, '@brutal.drape', 81, '2 days ago')}${res('Vintage / Thrift', '@second.wind', 132, '@patchwork.pete', 87, '3 days ago')}
+  ${res('Avant-garde', '@inksilk', 74, '@brutal.drape', 81, 'Last night')}
   <p class="lbl">Missed it? Watch the recap</p>
-  <p class="small" style="margin:0">Every battle is saved to rewatch. When a battle is over, clip your favorite moment (up to 60 seconds) and share it to Instagram, TikTok and more.</p>
-  ${rep('@northside.threads vs @lowkey.lux', '31:42', '#1a1f12')}${rep('@inksilk vs @brutal.drape', '29:15', '#17191f')}
+  <p class="small" style="margin:0">Rewatch any battle, and clip your favorite moment to share.</p>
+  ${rep('@inksilk vs @brutal.drape', '29:15', '#17191f')}
   <div class="testmark" aria-hidden="true"><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span></div></div>`;
 }
 
