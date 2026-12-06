@@ -112,12 +112,12 @@ function viewHome() {
     hero = `<div class="card lime"><p class="lbl lime">Next battle · ${esc(b.style)}</p><div class="clock" style="font-size:40px" data-end="${new Date(b.starts_at).getTime()}">${fmt(new Date(b.starts_at) - Date.now())}</div>
     <p class="body">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · ${esc(tz(b.starts_at))}</p><a class="btn full" href="#/battle/${b.id}">See battle</a></div>`;
   }
-  const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 6 - c.designers);
+  const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 2 - c.designers);
   const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
-  const test = `<div class="card alertcard"><div class="alertbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Alert · Designers wanted</span><span class="blink"></span></div><h2 style="font-size:30px">WE'RE LOOKING FOR 6 DESIGNERS</h2>
-  <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 6 designers for the first battle day.</p>
-  <div class="between"><span class="bold">${left ? `${left} of 6 spots open` : 'All 6 spots are filled'}</span><span class="small">${c.designers} picked</span></div>
-  <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 6 * 100)}%"></i></div>
+  const test = `<div class="card alertcard"><div class="alertbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Alert · Designers wanted</span><span class="blink"></span></div><h2 style="font-size:30px">WE'RE LOOKING FOR 2 DESIGNERS</h2>
+  <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 2 designers for the first live battle.</p>
+  <div class="between"><span class="bold">${left ? `${left} of 2 spots open` : 'Both spots are filled'}</span><span class="small">${c.designers} picked</span></div>
+  <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 2 * 100)}%"></i></div>
   ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>`;
   const left2 = Math.max(0, FAN_GOAL - fansShown()), fullNow = fansShown() >= FAN_GOAL;
   const spots = `<div class="card spots"><p class="lbl" style="color:#fff">${fullNow ? 'Sold out' : 'Limited spots'}</p>
@@ -305,7 +305,7 @@ async function viewRankings() {
 function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
   return `<div class="seg"><a class="on" href="#/designers">Designers</a><a class="sw" href="#/host" aria-label="Switch to Hosts">⇄ Switch</a><a href="#/host">Hosts</a></div><h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
-  ${groups.length ? '' : '<div class="card dash"><p class="body" style="margin:0">No approved designers yet. The first 6 get picked for test day.</p><a class="btn full" href="#/me">Apply as a designer</a></div>'}
+  ${groups.length ? '' : '<div class="card dash"><p class="body" style="margin:0">No approved designers yet. The first 2 get picked for test day.</p><a class="btn full" href="#/me">Apply as a designer</a></div>'}
   ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}
   <div class="card" style="gap:4px"><p class="lbl lime">Coming after the test</p>
   ${[['#/challenge', '⚔', 'Challenge a designer', '1v1 battles in your style'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
@@ -376,7 +376,7 @@ async function viewMe() {
   <button class="btn ghost full" data-act="signout">Sign out</button>`;
 }
 function applyForm() {
-  return `<h1 style="font-size:26px">APPLY AS A DESIGNER</h1><p class="body">We're picking 6 designers for the test. Send 4 pieces you've made. We review every application and will get back to you if you made it.</p>
+  return `<h1 style="font-size:26px">APPLY AS A DESIGNER</h1><p class="body">We're picking 2 designers for the test. Send 4 pieces you've made. We review every application and will get back to you if you made it.</p>
   <form id="af" style="display:flex;flex-direction:column;gap:14px">
   <div class="field"><span class="l">4 pieces</span><div class="slots">${S.photos.map((p, i) => `<label class="slot" for="ph${i}">${p ? `<img src="${esc(p.preview)}" alt="">` : '+'}</label><input type="file" accept="image/*" id="ph${i}" data-i="${i}" hidden>`).join('')}</div></div>
   <div class="field"><label for="a-name">Designer or brand name</label><input id="a-name" required maxlength="40"></div>
@@ -401,7 +401,7 @@ async function viewAdmin() {
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
   <div class="card"><div class="between"><p class="lbl lime">Activity · live</p><span class="small">updates every 15s</span></div><div id="activity"><p class="small">Loading…</p></div></div>
   <a class="btn ghost full" href="#/golive">Go live (only you)</a>
-  <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Viewers signed up</span></div><div><b>${S.counts?.designers ?? 0}/6</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
+  <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Viewers signed up</span></div><div><b>${S.counts?.designers ?? 0}/2</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
   <p class="lbl">Battles</p>
   ${S.battles.map(b => { const st = stageOf(b); return `<div class="card"><div class="between"><span class="bold">${esc(b.style)} · ${esc(day(b.starts_at))} ${esc(time(b.starts_at))}</span>${tagFor(b, st)}</div>
@@ -442,7 +442,7 @@ async function viewAdmin() {
 
 // ---------- release plan (phases) ----------
 const PHASES = [
-  ['Phase 1', 'Reach 1,000 viewers', 'Sign up free and claim your spot. When we hit 1,000 viewers, we unlock the test run: 6 designers, 3 live battles.'],
+  ['Phase 1', 'Reach 1,000 viewers', 'Sign up free and claim your spot. When we hit 1,000 viewers, we unlock the test run: 2 designers, 1 live battle.'],
   ['Phase 2', 'The test run', 'Our first live battle day, members only. Only the 1,000 viewers who signed up can watch, chat and vote.'],
   ['Phase 3', 'Open to viewers · Invite only for creators', 'After the test run, viewers can keep signing up free. Designers and hosts (brands, boutiques and stores) join by invitation. Sign up for an invitation to be next in line.'],
 ];
@@ -463,8 +463,8 @@ function viewAbout() {
   <li><b>For designers:</b> challenge another designer to a face-off, build your page, earn points and grow your following.</li>
   <li><b>For clothing brands, boutiques and stores:</b> host your own designer battles, online or as a live event, including full tournament brackets. Find new talent, bring a crowd and give your winner whatever prize you choose, like a spot in your shop, cash or gear. <a href="#/host">See hosting plans</a></li>
   <li><b>For viewers:</b> watch live, chat, vote and follow the designers you believe in.</li></ul></div>
-  <div class="card dash"><p class="lbl lime">The test: our first example</p><p class="body">Before the platform opens, we're running a test: 6 designers, 3 battles, one day. It shows exactly how a battle on the platform works, from the coin flip to the final vote. Once it's done, the same tools open up for designers to set up their own face-offs and for brands and stores to host their own events.</p>
-  <p class="small">Test day unlocks at ${FAN_GOAL} viewers and 6 designers.</p></div>
+  <div class="card dash"><p class="lbl lime">The test: our first example</p><p class="body">Before the platform opens, we're running a test: 2 designers, 1 live battle, one day. It shows exactly how a battle on the platform works, from the coin flip to the final vote. Once it's done, the same tools open up for designers to set up their own face-offs and for brands and stores to host their own events.</p>
+  <p class="small">Test day unlocks at ${FAN_GOAL} viewers and 2 designers.</p></div>
   <h2 style="font-size:26px;margin-top:6px">HOW THE TEST WORKS</h2>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Rules are subject to change as we work out the testing phase. We'll post any updates here.</p>
   <div class="card"><p class="lbl lime">A battle, start to finish</p>
