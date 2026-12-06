@@ -281,3 +281,8 @@ main>.back,.testzone>.back{background:rgba(11,11,11,.88);border-radius:999px;pad
 /* Home-screen app: keep the top bar fully below the phone's status bar */
 @media (display-mode: standalone){.top{top:0;padding-top:max(10px,env(safe-area-inset-top))}}
 .liveloop{width:78px;height:78px;flex:none;border-radius:12px;object-fit:cover;background:#000;border:1px solid #333;pointer-events:none}.liveloop::-webkit-media-controls,.liveloop::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+.livedot{animation:liveflick 2.2s steps(1) infinite;box-shadow:0 0 10px #FF3B2E}
+@keyframes liveflick{0%{opacity:1}8%{opacity:.25}12%{opacity:1}40%{opacity:1}44%{opacity:.4}46%{opacity:1}70%{opacity:.15}74%{opacity:1}100%{opacity:1}}
+.watchglow{animation:watchglow 1.6s ease-in-out infinite}
+@keyframes watchglow{0%,100%{box-shadow:0 0 6px rgba(200,240,49,.35)}50%{box-shadow:0 0 22px rgba(200,240,49,.95),0 0 4px rgba(200,240,49,1)}}
+@media (prefers-reduced-motion:reduce){.livedot,.watchglow{animation:none}}
