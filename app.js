@@ -1129,11 +1129,19 @@ function viewStore() {
   ${item('Expensive Paradise', 'Nocturnal Winter hoodie', 2500)}
   ${item('Expensive Paradise', 'Nocturnal Winter ski mask', 800)}
   ${item('Expensive Paradise', 'Logo tee', 1200)}
+  <p class="lbl">Perks</p>
+  ${item('Sample Barbershop', 'Free haircut code · No shipping', 300)}
+  <p class="lbl">Experiences</p>
+  ${item('Battle of Designrs', 'VIP spot at battle night', 2000)}
+  <p class="lbl">Local pickup</p>
+  ${item('Sample Boutique', 'Free beanie · Pick it up in the store', 600)}
   <div class="card"><p class="lbl">Store rules</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
     <span>• Tokens are free. You can't buy them or cash them out.</span>
     <span>• One account per person. New accounts can spend after 7 days.</span>
     <span>• Only viewers earn tokens. Designers and hosts don't.</span>
-    <span>• The brand ships your item to you.</span>
+    <span>• You can get 1 of each item, and up to 2 items a month.</span>
+    <span>• Drops last 3 to 14 days. When they're gone, they're gone.</span>
+    <span>• The brand ships your item to you, or you pick it up in the store.</span>
     <span>• We only share your info with a brand if you say yes.</span></div></div>
   <div class="card dash" style="gap:10px"><p class="lbl lime">For brands</p><p class="body" style="margin:0">Put your product in the Viewer Store.</p>
     <div class="card" style="gap:6px;margin:0;border-color:#444"><p class="lbl">How it works for brands</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
@@ -1141,6 +1149,16 @@ function viewStore() {
     <span>• You ship each item to the viewer who got it.</span>
     <span>• You give a discount code for viewers who miss out.</span>
     <span>• We put the details in a short agreement before your drop goes live.</span></div></div>
+    <div class="card" style="gap:6px;margin:0;border-color:#444"><p class="lbl">What you can put in the store</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
+    <span>• <b style="color:var(--ink)">Drops:</b> clothing, shoes, bags, hats, jewelry</span>
+    <span>• <b style="color:var(--ink)">Perks:</b> discount codes, gift cards, free trials. Nothing to ship.</span>
+    <span>• <b style="color:var(--ink)">Experiences:</b> VIP spots, meet a designer, event tickets, photoshoots</span>
+    <span>• <b style="color:var(--ink)">Local pickup:</b> viewers pick up the item at your store</span></div></div>
+    <div class="card" style="gap:6px;margin:0;border-color:#444"><p class="lbl">Limits</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
+    <span>• Each drop has 10 to 500 items and lasts 3 to 14 days.</span>
+    <span>• Up to 2 of your drops can be live at the same time.</span>
+    <span>• We approve every drop and set the token price.</span>
+    <span>• Not allowed: alcohol, vapes, weed, gambling, adult content, or fake products.</span></div></div>
     <div class="bk"><b>Daily eyes</b><span>Every viewer sees your drop, not just the winners.</span></div>
     <div class="bk"><b>New customers</b><span>Viewers who want to hear from you can share their contact info.</span></div>
     <div class="bk"><b>Real sales</b><span>Viewers who miss out get your discount code.</span></div>
