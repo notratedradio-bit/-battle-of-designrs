@@ -616,7 +616,7 @@ function viewHost(step) {
   <p class="body">Run designer battles and tournaments under your name. You pick the prize, the style and the designers, and you run it from your own admin panel.</p>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Hosting plans start after the testing phase. Take a look at how it will work.</p>
   ${plan('Free', '$0', '<div class="freesplit"><div><b>Designers</b><span>2 free online 1v1 battles a month</span></div><div><b>Hosts</b><span>2 free in-person 1v1 battles a month</span></div></div><span>Up to 100 online viewers each. Need more viewers? Add a boost.</span>')}${plan('Starter', 'Unavailable', '1 tournament a month, 4 designers')}
-  ${plan('Pro', '$89/mo', '4 tournaments a month: two with 4 designers, one with 8, one with 16', true)}
+  ${plan('Pro', 'Unavailable', '4 tournaments a month: two with 4 designers, one with 8, one with 16', true)}
   ${plan('Elite', 'Unavailable', 'Unlimited tournaments (4, 8 or 16), a branded host page, and your ad in the sponsor box twice a month for 12 hours on your event day.')}
   <div class="card" style="gap:14px"><p class="lbl lime">How the brackets work</p>
   <p class="body" style="margin:0">Every tournament is a knockout bracket. Win and you move on, lose and you're out. Each battle follows the normal rules, and winners move to the next round on their own.</p>
@@ -626,7 +626,7 @@ function viewHost(step) {
   <div class="bk"><b>8 designers · 7 battles</b><span>4 quarterfinals → 2 semifinals → 1 final. A full weekend event.</span></div>
   <div class="bk"><b>16 designers · 15 battles</b><span>8 first-round battles → quarterfinals → semifinals → final. The big championship.</span></div></div>
   <div class="card" style="gap:14px"><p class="lbl lime">What you get each month</p>
-  ${[['Free', '$0', [], '<div class="freesplit"><div><b>Designers</b><span>2 free online 1v1 battles a month</span></div><div><b>Hosts</b><span>2 free in-person 1v1 battles a month</span></div></div><span>Up to 100 online viewers each. Need more viewers? Add a boost.</span>'], ['Starter', 'Unavailable', [[4, 1]], ''], ['Pro', '$89/mo', [[4, 2], [8, 1], [16, 1]], ''], ['Elite', 'Unavailable', [], 'Unlimited brackets of any size (4, 8 or 16), plus a branded host page and the sponsor box on your event days.']].map(([n, p, items, txt]) => `<div class="plan2"><div class="between"><b style="font-size:17px">${n}</b><b class="${p === 'Unavailable' ? 'na' : 'tlime'}">${p}</b></div>
+  ${[['Free', '$0', [], '<div class="freesplit"><div><b>Designers</b><span>2 free online 1v1 battles a month</span></div><div><b>Hosts</b><span>2 free in-person 1v1 battles a month</span></div></div><span>Up to 100 online viewers each. Need more viewers? Add a boost.</span>'], ['Starter', 'Unavailable', [[4, 1]], ''], ['Pro', 'Unavailable', [[4, 2], [8, 1], [16, 1]], ''], ['Elite', 'Unavailable', [], 'Unlimited brackets of any size (4, 8 or 16), plus a branded host page and the sponsor box on your event days.']].map(([n, p, items, txt]) => `<div class="plan2"><div class="between"><b style="font-size:17px">${n}</b><b class="${p === 'Unavailable' ? 'na' : 'tlime'}">${p}</b></div>
     ${items.length ? `<div class="bkrow">${items.map(([size, count]) => `<div class="bkchip">${bkSvg(size)}<b>${count}×</b><span>${size}-designer</span></div>`).join('')}</div>` : ''}
     ${txt ? `<div class="small" style="margin:0;color:var(--soft)">${txt}</div>` : ''}</div>`).join('')}
   </div>
