@@ -306,7 +306,7 @@ async function viewRankings() {
 
 function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
-  return `<h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
+  return `<div class="seg"><a class="on" href="#/designers">Designers</a><a href="#/host">Hosts</a></div><h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
   <a class="card lime" href="#/challenge" style="text-decoration:none"><p class="lbl lime">Designers: 1v1 challenges</p><p class="body">After the test, challenge any designer in your style to a 1v1 battle. See how it works.</p><span class="btn ghost full">Challenge a designer</span></a>
   <a class="card dash" href="#/profile" style="text-decoration:none"><p class="lbl lime">Coming soon: profiles</p><p class="body">See what designer and host pages will look like.</p><span class="btn ghost full">Preview profiles</span></a>
   <a class="card lime" href="#/host" style="text-decoration:none"><p class="lbl lime">Brands, boutiques &amp; stores</p><p class="body">Host your own designer battles and tournaments. See how it works.</p><span class="btn ghost full">Host a battle</span></a>
@@ -518,7 +518,7 @@ function viewPartner() {
 
 const PREVIEW_NOTE_HTML = () => `<div class="card lime" style="gap:8px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at designer pages, host pages and the host admin panel. These open up after our testing phase.</p>${S.user ? '' : `<p class="small" style="margin:0;color:var(--soft)">You can sign up today. Viewers don't get a profile of their own. Sign in to watch battles, vote and chat live, and like designers' looks or share them to Instagram and other social media. Designers can apply now for the first test battles.</p><a class="btn sm full" href="#/me">Sign up free</a>`}</div>`;
 // Put the back link first, then the note, then the page.
-const withNote = b => { const m = b.match(/^\s*(<a class="back"[^>]*>[^<]*<\/a>)/); return m ? m[1] + PREVIEW_NOTE_HTML() + b.slice(m[0].length) : PREVIEW_NOTE_HTML() + b; };
+const withNote = b => { const m = b.match(/^\s*(<a class="back"[^>]*>[^<]*<\/a>|<div class="seg">.*?<\/div>)/); return m ? m[1] + PREVIEW_NOTE_HTML() + b.slice(m[0].length) : PREVIEW_NOTE_HTML() + b; };
 
 // Small bracket drawing for n designers (4, 8 or 16).
 function bkSvg(n) {
@@ -612,7 +612,7 @@ function viewHost(step) {
     <button class="btn ghost sm" onclick="const p=this.textContent==='Pause';this.textContent=p?'Resume':'Pause';document.getElementById('hstat').textContent=p?'Paused. Viewers see Battle paused until you resume.':'Back live.'">Pause</button>
     <button class="btn ghost sm">Mark no-show</button><button class="btn ghost sm" style="color:var(--red);border-color:var(--red)">End battle</button></div></div>
     <p class="small" style="text-align:center">Winners move to the next round on their own after voting closes.</p>`;
-  } else b = `<a class="back" href="#/">← Home</a><h1>HOST YOUR OWN BATTLES</h1>
+  } else b = `<div class="seg"><a href="#/designers">Designers</a><a class="on" href="#/host">Hosts</a></div><h1>HOST YOUR OWN BATTLES</h1>
   <p class="body">Run designer battles and tournaments under your name. You pick the prize, the style and the designers, and you run it from your own admin panel.</p>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Hosting plans start after the testing phase. Take a look at how it will work.</p>
   ${plan('Free', '$0', '<div class="freesplit"><div><b>Designers</b><span>2 free online 1v1 battles a month</span></div><div><b>Hosts</b><span>2 free in-person 1v1 battles a month</span></div></div><span>Up to 100 online viewers each. Need more viewers? Add a boost.</span>')}${plan('Starter', 'Unavailable', '1 tournament a month, 4 designers')}
@@ -1113,7 +1113,7 @@ async function route() {
   }
   clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'home', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);

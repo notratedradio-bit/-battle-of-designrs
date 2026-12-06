@@ -211,3 +211,7 @@ nav a.on{color:var(--lime)}
 .freesplit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
 .freesplit>div{display:flex;flex-direction:column;gap:3px;background:#1A1A1A;border:1px solid #333;border-radius:12px;padding:10px 12px}
 .freesplit b{color:var(--lime);font-size:14px}.freesplit span{font-size:12.5px;color:var(--soft);line-height:1.35}
+.two{line-height:1.05;text-align:center;font-size:10.5px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#161616;border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:6px}
+.seg a{min-height:40px;display:grid;place-items:center;border-radius:999px;font-weight:800;font-size:14px;color:var(--muted);text-decoration:none}
+.seg a.on{background:var(--lime);color:#0B0B0B}
