@@ -240,3 +240,5 @@ nav a.on{color:var(--lime)}
 .mrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
 .mrow:first-of-type{border-top:0}.mrow>span:nth-last-child(2){flex:1;min-width:0}.mrow .tlime{font-size:20px}
 .mi{width:36px;height:36px;flex:none;border-radius:10px;background:#1b1b1b;display:grid;place-items:center;color:var(--lime);font-size:17px}
+
+.slogan{margin:0;text-align:center;font-family:Anton,Impact,sans-serif;font-size:19px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink)}.slogan span{color:var(--lime);display:block}
