@@ -206,3 +206,4 @@ nav a.on{color:var(--lime)}
 @keyframes alertglow{0%,100%{box-shadow:0 0 0 0 rgba(255,77,46,.0),0 0 18px rgba(255,77,46,.25)}50%{box-shadow:0 0 0 4px rgba(255,77,46,.25),0 0 34px rgba(255,77,46,.6)}}
 @keyframes blink{to{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.alertcard,.blink{animation:none}}
+.boost{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #333;border-radius:12px;background:#1A1A1A}.boost.free{opacity:.8}

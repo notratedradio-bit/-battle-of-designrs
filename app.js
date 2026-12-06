@@ -524,6 +524,15 @@ function bkSvg(n) {
   return `<svg width="${W + 8}" height="${H}" viewBox="0 0 ${W + 8} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="#C8F031" stroke-width="1.6"/><circle cx="${W + 3}" cy="${ys[0]}" r="3.5" fill="#C8F031"/></svg>`;
 }
 
+// Viewer boosts for free 1v1 battles (shown in previews)
+const boostCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">Viewer boosts for 1v1 battles</p>
+  <p class="small" style="margin:0;color:var(--soft)">Free battles hold up to <b>100 viewers at a time</b>. Expecting a bigger crowd? Boost your battle.</p>
+  ${[['Free', '100 viewers', '$0'], ['Boost 250', 'up to 250 viewers', '$12.99'], ['Boost 500', 'up to 500 viewers', '$29.99'], ['Boost 1,000', 'up to 1,000 viewers', '$59.99']].map(([n, v, p], i) => `<div class="boost${i ? '' : ' free'}"><span><b>${n}</b><br><span class="small">${v} · per battle</span></span><b class="${i ? 'tlime' : ''}" style="font-size:18px">${p}</b></div>`).join('')}
+  <ul class="small" style="margin:0;padding-left:18px;color:var(--soft);display:flex;flex-direction:column;gap:4px">
+  <li>Either designer can buy the boost, or <b>split it</b> with your opponent.</li>
+  <li>The limit counts people watching at the same time. If someone leaves, someone new can join.</li>
+  <li>When a battle is full, extra viewers can join the waitlist or watch the replay.</li></ul></div>`;
+
 function viewHost(step) {
   const plan = (n, price, txt, hot) => `<div class="card${hot ? ' lime' : ''}" style="gap:4px"><div class="between"><b style="font-size:17px${hot ? ';color:var(--lime)' : ''}">${n}</b><b>${price}</b></div><p class="small" style="margin:0">${txt}</p></div>`;
   const f = (l, ph) => `<div class="field"><label>${l}</label><input placeholder="${ph}"></div>`;
@@ -568,7 +577,7 @@ function viewHost(step) {
   } else b = `<a class="back" href="#/">← Home</a><h1>HOST YOUR OWN BATTLES</h1>
   <p class="body">Run designer battles and tournaments under your name. You pick the prize, the style and the designers, and you run it from your own admin panel.</p>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Hosting plans start after the testing phase. Take a look at how it will work.</p>
-  ${plan('Free', '$0', 'Unlimited single 1v1 battles')}${plan('Starter', '$29/mo', '1 tournament a month, 4 designers')}
+  ${plan('Free', '$0', '2 free 1v1 battles a month, up to 100 viewers each. Need more viewers? Add a boost.')}${plan('Starter', '$29/mo', '1 tournament a month, 4 designers')}
   ${plan('Pro', '$89/mo', '4 tournaments a month: two with 4 designers, one with 8, one with 16', true)}
   ${plan('Elite', 'Custom', 'Unlimited tournaments (4, 8 or 16), a branded host page, and your ad in the sponsor box twice a month for 12 hours on your event day. <a href="#/partner">Contact us for pricing</a>')}
   <div class="card" style="gap:14px"><p class="lbl lime">How the brackets work</p>
@@ -579,10 +588,11 @@ function viewHost(step) {
   <div class="bk"><b>8 designers · 7 battles</b><span>4 quarterfinals → 2 semifinals → 1 final. A full weekend event.</span></div>
   <div class="bk"><b>16 designers · 15 battles</b><span>8 first-round battles → quarterfinals → semifinals → final. The big championship.</span></div></div>
   <div class="card" style="gap:14px"><p class="lbl lime">What you get each month</p>
-  ${[['Free', '$0', [], 'Unlimited single 1v1 battles'], ['Starter', '$29/mo', [[4, 1]], ''], ['Pro', '$89/mo', [[4, 2], [8, 1], [16, 1]], ''], ['Elite', 'Custom', [], 'Unlimited brackets of any size (4, 8 or 16), plus a branded host page and the sponsor box on your event days.<br><a class="btn sm" style="margin-top:10px" href="#/partner">Contact us for pricing</a>']].map(([n, p, items, txt]) => `<div class="plan2"><div class="between"><b style="font-size:17px">${n}</b><b class="tlime">${p}</b></div>
+  ${[['Free', '$0', [], '2 free 1v1 battles a month, up to 100 viewers each. Need more viewers? Add a boost.'], ['Starter', '$29/mo', [[4, 1]], ''], ['Pro', '$89/mo', [[4, 2], [8, 1], [16, 1]], ''], ['Elite', 'Custom', [], 'Unlimited brackets of any size (4, 8 or 16), plus a branded host page and the sponsor box on your event days.<br><a class="btn sm" style="margin-top:10px" href="#/partner">Contact us for pricing</a>']].map(([n, p, items, txt]) => `<div class="plan2"><div class="between"><b style="font-size:17px">${n}</b><b class="tlime">${p}</b></div>
     ${items.length ? `<div class="bkrow">${items.map(([size, count]) => `<div class="bkchip">${bkSvg(size)}<b>${count}×</b><span>${size}-designer</span></div>`).join('')}</div>` : ''}
     ${txt ? `<p class="small" style="margin:0;color:var(--soft)">${txt}</p>` : ''}</div>`).join('')}
   </div>
+  ${boostCard()}
   <a class="btn full" href="#/host/apply">Apply to host</a><a class="btn ghost full" href="#/profile/host">Preview a host profile</a>`;
   return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
@@ -653,10 +663,12 @@ function viewChallenge(step) {
   <li><b>Battle day.</b> Coin flip, 15 minutes each live, 1 hour of voting, points to the rankings.</li></ol></div>
   <div class="card"><p class="lbl lime">The fine print</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
-  <li>Free for approved designers.</li>
+  <li>Free for approved designers: 2 battles a month, up to 100 viewers each.</li>
+  <li>Need more viewers? Boost your battle (see below).</li>
   <li>You can battle the same designer once a month.</li>
   <li>Beat a higher-ranked designer for an upset bonus.</li>
   <li>Declining a challenge never costs points.</li></ul></div>
+  ${boostCard()}
   <a class="btn full" href="#/challenge/new">Start a challenge</a>`;
   return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
 }
