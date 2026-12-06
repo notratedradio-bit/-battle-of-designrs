@@ -328,7 +328,7 @@ async function viewDesigner(handle) {
   return `<a class="back" href="#/designers">← Designers</a>
   <div class="prof"><div class="av ${rank === 1 && me.points > 0 ? 'top' : ''}">${posts[0] ? `<img src="${esc(posts[0].image_url)}" alt="">` : ini(d)}</div><div><h1 style="font-size:28px">${esc(d.name.toUpperCase())}</h1><p class="small">${esc(d.handle)} · ${esc(d.city)}</p><div class="wrap" style="margin-top:8px"><span class="tag main">${esc(d.style)}</span><span class="tag">${fc ?? 0} viewers</span></div></div></div>
   <div class="stats"><div><b>${me.wins}–${me.losses}</b><span>Record</span></div><div><b>${me.points}</b><span>Points</span></div><div><b>#${rank}</b><span>${esc(d.style)}</span></div></div>
-  ${mine ? `<label class="btn full" for="newpost">Add an outfit</label><input type="file" id="newpost" accept="image/*" hidden>` : `<div class="wrap"><button class="btn ${following ? 'ghost' : ''}" style="flex:1" data-act="follow" data-id="${d.id}" data-on="${following ? 1 : 0}">${following ? 'Following ✓' : 'Follow'}</button><button class="btn ghost" style="flex:1" disabled>Challenge</button></div><p class="small">Challenges open after the test.</p>`}
+  ${mine ? `<label class="btn full" for="newpost">Add an outfit</label><input type="file" id="newpost" accept="image/*" hidden>` : `<div class="wrap"><button class="btn ${following ? 'ghost' : ''}" style="flex:1" data-act="follow" data-id="${d.id}" data-on="${following ? 1 : 0}">${following ? 'Updates on ✓' : 'Get updates'}</button><button class="btn ghost" style="flex:1" disabled>Challenge</button></div><p class="small">Challenges open after the test.</p>`}
   ${d.social ? `<div class="wrap">${social ? `<a class="tag" href="${esc(social)}" target="_blank" rel="noopener">Socials</a>` : `<span class="tag">${esc(d.social)}</span>`}</div>` : ''}
   <div class="grid">${posts.map(p => `<div class="pc"><img src="${esc(p.image_url)}" alt="" loading="lazy">${p.is_battle ? '<span class="bb">Battle</span>' : ''}</div>`).join('') || '<p class="small">No posts yet.</p>'}</div>`;
 }
@@ -370,7 +370,7 @@ async function viewMe() {
   <form id="namef" class="say"><input id="dn" maxlength="24" value="${esc(S.profile?.display_name || '')}" aria-label="Display name"><button class="btn sm">Save name</button></form>
   <p class="small">This is the name people see in chat.</p>
   <div class="card"><div class="between"><div><p class="bold">Battle updates by email</p><p class="small">Test day, the designers, results.</p></div><button class="btn sm ${S.profile?.wants_updates ? 'ghost' : ''}" data-act="updates" data-on="${S.profile?.wants_updates ? 1 : 0}">${S.profile?.wants_updates ? 'On ✓' : 'Turn on'}</button></div></div>
-  <div class="card"><p class="lbl">Following</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Follow designers to keep up with their battles.</p>'}</div>
+  <div class="card"><p class="lbl">Your updates</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Tap Get updates on a designer page to keep up with their battles.</p>'}</div>
   ${designerBlock}
   ${isStandalone() ? '' : '<button class="btn full" data-act="getapp">Get the app on your phone</button>'}
   <a class="btn ghost full" href="#/help">How to use the app · Support</a>
@@ -1278,7 +1278,7 @@ document.addEventListener('click', async e => {
       const { data, error } = await sb.rpc('cast_vote', { bid: id, pick: +el.dataset.i });
       if (error) throw error; toast(data === 'already_voted' ? 'You already voted.' : 'Vote in.'); await renderBattleStage(id, true);
     } else if (a === 'follow') {
-      if (el.dataset.on === '1') await sb.from('follows').delete().eq('designer_id', id); else { const { error } = await sb.from('follows').insert({ designer_id: id }); if (error) throw error; toast('Following. You\'ll see their battles here.'); }
+      if (el.dataset.on === '1') await sb.from('follows').delete().eq('designer_id', id); else { const { error } = await sb.from('follows').insert({ designer_id: id }); if (error) throw error; toast('Updates on. You\'ll see their battles here.'); }
       route();
     } else if (a === 'alert') {
       if (el.dataset.on === '1') await sb.from('alerts').delete().eq('battle_id', id); else { const { error } = await sb.from('alerts').insert({ battle_id: id }); if (error) throw error; toast('Reminder set. We\'ll email you 24 hours and 15 minutes before.'); }
