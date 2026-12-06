@@ -732,7 +732,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;gap:8px">${nab('Follow')}${nab('Visit shop', 'ghost')}${nab('Share', 'ghost')}</div>
   <div style="display:flex;gap:10px;overflow-x:auto">${['NEXT|Upcoming', 'WIN|Past winners', '$|Prizes', 'LIVE|Events', 'SHOP|Our shop'].map(hl).join('')}</div>
   <div class="card hot" style="padding:12px"><div class="between"><span><b>Winter Streetwear Cup</b><br><span class="small">4 designers · Sat, Jan 10 · Prize: shop spot + $200</span></span><b class="lbl red">Soon</b></div></div>
-  ${icons}${grid(['Winner: @designer_one', 'Event recap', 'Prize reveal', 'Bracket', 'Shop spot', 'Behind the scenes', 'Finalists', 'Crowd', 'Next event'], ['img/host1.jpg', 'img/host2.jpg'])}`;
+  ${icons}${grid(['Winner: @designer_one', 'Event recap', 'Prize reveal', 'Bracket', 'Shop spot', 'Behind the scenes', 'Finalists', 'Crowd', 'Next event'], ['img/host1.jpg', 'img/host2.jpg', 'img/host3.jpg', 'img/host4.jpg'])}`;
   else b = `${tabs}
   <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">D1</div>
   <div style="flex:1;display:flex;justify-content:space-around">${stat('12', 'Battles')}${stat('9-3', 'Record')}${stat('1.4K', 'Viewers')}</div></div>
