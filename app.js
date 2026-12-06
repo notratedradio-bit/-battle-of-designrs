@@ -1200,7 +1200,7 @@ async function shareReel() {
   try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it anywhere to share.'); } catch (e) { toast('Copy this link to share: ' + url); }
 }
 
-// Live box: sewing needles and scissors bounce around; when two of them hit, they spark and flip green <-> red.
+// Live box: lime lightning that bounces around; each hit flips it between green and red.
 function startZap() {
   const box = document.querySelector('.livebox'); const cv = box && box.querySelector('.zapcv'); if (!cv) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1210,47 +1210,33 @@ function startZap() {
   const size = () => { const r = box.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     obs = [...box.querySelectorAll('.liveloop,.btn')].map(e => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; }); };
   size();
-  const kinds = ['needle', 'scissors', 'needle', 'scissors'];
-  const items = kinds.map((k, n) => { const a = Math.random() * 6.28, sp = 1.1 + Math.random() * .8;
-    return { k, x: 25 + Math.random() * (W - 50), y: 20 + Math.random() * (H - 40), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .06, c: n % 2 ? R : G, flash: 0, rad: k === 'needle' ? 17 : 16 }; });
-  const sparks = [];
-  const burst = (x, y) => { for (let n = 0; n < 3; n++) sparks.push({ x, y, life: 1, c: n % 2 ? R : G, a: Math.random() * 6.28 }); };
-  const flip = o => { o.c = o.c === G ? R : G; o.flash = 1; };
-  const drawNeedle = o => { ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(13, 0); ctx.stroke();
-    ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(-11, 0, 3.2, 1.6, 0, 0, 6.28); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(13, -1); ctx.lineTo(17, 0); ctx.lineTo(13, 1); ctx.fill(); };
-  const drawScissors = o => { const open = .28 + Math.sin(performance.now() / 160 + o.x) * .18; ctx.lineWidth = 2;
-    for (const sgn of [1, -1]) { ctx.save(); ctx.rotate(sgn * open);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(15, 0); ctx.stroke();
-      ctx.beginPath(); ctx.arc(-6, sgn * 3, 3.6, 0, 6.28); ctx.stroke(); ctx.restore(); }
-    ctx.beginPath(); ctx.arc(0, 0, 1.4, 0, 6.28); ctx.fill(); };
+  const sparks = Array.from({ length: 3 }, (_, k) => { const a = Math.random() * 6.28, sp = 2.2 + Math.random() * 1.4;
+    return { x: 20 + Math.random() * (W * .3), y: 15 + Math.random() * (H - 30), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c: k % 2 ? R : G, trail: [], flash: 0 }; });
+  const hit = (s, nx, ny) => { s.c = s.c === G ? R : G; s.flash = 1; };
   let last = performance.now();
   const step = now => {
     if (!cv.isConnected) return;
     const dt = Math.min(2, (now - last) / 16.7); last = now;
     if (Math.abs(box.getBoundingClientRect().width - W) > 1) size();
     ctx.clearRect(0, 0, W, H);
-    for (const o of items) {
-      let nx = o.x + o.vx * dt, ny = o.y + o.vy * dt;
-      if (nx < o.rad || nx > W - o.rad) { o.vx *= -1; nx = Math.max(o.rad, Math.min(W - o.rad, nx)); }
-      if (ny < o.rad || ny > H - o.rad) { o.vy *= -1; ny = Math.max(o.rad, Math.min(H - o.rad, ny)); }
-      o.x = nx; o.y = ny; o.rot += o.vr * dt;
+    for (const s of sparks) {
+      let nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+      if (nx < 4 || nx > W - 4) { s.vx *= -1; nx = Math.max(4, Math.min(W - 4, nx)); hit(s); }
+      if (ny < 4 || ny > H - 4) { s.vy *= -1; ny = Math.max(4, Math.min(H - 4, ny)); hit(s); }
+      for (const o of obs) if (nx > o.x && nx < o.x + o.w && ny > o.y && ny < o.y + o.h) {
+        const fromX = s.x <= o.x || s.x >= o.x + o.w; if (fromX) s.vx *= -1; else s.vy *= -1; nx = s.x; ny = s.y; hit(s); break; }
+      s.x = nx; s.y = ny; s.trail.push([nx, ny]); if (s.trail.length > 14) s.trail.shift();
+      // jagged bolt along the trail
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = s.c; ctx.shadowColor = s.c; ctx.shadowBlur = 12 + s.flash * 18;
+      ctx.globalAlpha = .55 + s.flash * .45; ctx.lineWidth = 1.6 + s.flash * 1.4; ctx.beginPath();
+      s.trail.forEach(([x, y], i) => { const j = i === s.trail.length - 1 ? 0 : (Math.random() - .5) * 9; i ? ctx.lineTo(x + j, y + j * .7) : ctx.moveTo(x, y); }); ctx.stroke();
+      // little branches crackling off the head
+      for (let b = 0; b < 2 + Math.round(s.flash * 4); b++) { ctx.beginPath(); ctx.moveTo(s.x, s.y); let bx = s.x, by = s.y;
+        for (let t = 0; t < 3; t++) { bx += (Math.random() - .5) * (14 + s.flash * 20); by += (Math.random() - .5) * (14 + s.flash * 20); ctx.lineTo(bx, by); }
+        ctx.globalAlpha = .35 + s.flash * .4; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.fillStyle = '#fff'; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(s.x, s.y, 1.8 + s.flash * 2, 0, 6.28); ctx.fill(); ctx.restore();
+      s.flash = Math.max(0, s.flash - .06 * dt);
     }
-    // items hitting each other: bounce apart, spark, flip colors
-    for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
-      const p = items[a], q = items[b], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), min = p.rad + q.rad;
-      if (d < min && d > 0) { const ux = dx / d, uy = dy / d, rel = (q.vx - p.vx) * ux + (q.vy - p.vy) * uy;
-        if (rel < 0) { p.vx += rel * ux; p.vy += rel * uy; q.vx -= rel * ux; q.vy -= rel * uy; p.vr *= -1.2; q.vr *= -1.2; flip(p); flip(q); burst((p.x + q.x) / 2, (p.y + q.y) / 2); }
-        const push = (min - d) / 2; p.x -= ux * push; p.y -= uy * push; q.x += ux * push; q.y += uy * push; } }
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-    for (const o of items) { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot); ctx.scale(1.35, 1.35); ctx.strokeStyle = ctx.fillStyle = o.c; ctx.shadowColor = o.c; ctx.shadowBlur = 8 + o.flash * 16; ctx.globalAlpha = .75 + o.flash * .25;
-      (o.k === 'needle' ? drawNeedle : drawScissors)(o); ctx.restore(); o.flash = Math.max(0, o.flash - .04 * dt); o.vr = Math.max(-.12, Math.min(.12, o.vr)); }
-    // electric sparks where they hit
-    for (let n = sparks.length - 1; n >= 0; n--) { const sp = sparks[n]; ctx.strokeStyle = sp.c; ctx.shadowColor = sp.c; ctx.shadowBlur = 14; ctx.globalAlpha = sp.life; ctx.lineWidth = 1.4;
-      for (let b = 0; b < 3; b++) { ctx.beginPath(); ctx.moveTo(sp.x, sp.y); let bx = sp.x, by = sp.y; const ang = sp.a + b * 2.1;
-        for (let t = 0; t < 3; t++) { bx += Math.cos(ang) * 4 * (1.4 - sp.life) + (Math.random() - .5) * 6; by += Math.sin(ang) * 4 * (1.4 - sp.life) + (Math.random() - .5) * 6; ctx.lineTo(bx, by); } ctx.stroke(); }
-      sp.life -= .05 * dt; if (sp.life <= 0) sparks.splice(n, 1); }
-    ctx.restore();
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
