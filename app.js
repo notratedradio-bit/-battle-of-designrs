@@ -726,7 +726,7 @@ function viewProfilePreview(step) {
   const nab = (t, cls) => `<button class="btn sm ${cls || ''}" disabled style="flex:1">${t}</button>`;
   let b;
   if (host) b = `${tabs}
-  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">YB</div>
+  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px;overflow:hidden"><img src="img/host.jpg" alt="Battle of Designrs event" style="width:100%;height:100%;object-fit:cover"></div>
   <div style="flex:1;display:flex;justify-content:space-around">${stat('6', 'Tournaments')}${stat('48', 'Designers')}${stat('3.2K', 'Viewers')}</div></div>
   <div><b>Your Boutique</b> <span class="small">· Host</span><p class="body" style="margin:4px 0 0">Boutique · Los Angeles<br>Hosting monthly Streetwear battles. Winner gets a spot in our shop.<br><a href="#/profile/host">yourboutique.com</a></p></div>
   <div style="display:flex;gap:8px">${nab('Follow')}${nab('Visit shop', 'ghost')}${nab('Share', 'ghost')}</div>
