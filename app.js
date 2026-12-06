@@ -139,21 +139,16 @@ function viewHome() {
   <a class="card dash" href="#/partner" style="text-decoration:none"><p class="lbl lime">Sponsors &amp; investors</p><p class="body">Want to sponsor a battle or invest in Battle of Designrs? Email us here.</p><span class="btn ghost full">Get in touch</span></a>`;
 }
 
-// Sample photos (Expensive Paradise product shots) for example accounts
-const EPN = 6, hashStr = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const epImg = key => `img/ep${(typeof key === 'number' ? key : hashStr(key)) % EPN + 1}.jpg`;
-const epAv = (key, extra = '', size) => `<span class="av${extra}"${size ? ` style="width:${size}px;height:${size}px"` : ''}><img src="${epImg(key)}" alt="" loading="lazy"></span>`;
-
 function sampleBattles() {
-  const av = (h, top) => epAv(h, top ? ' top' : '', 40);
+  const av = (t, top) => `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;font-size:15px">${t}</span>`;
   const up = (style, a, b, when, main) => `<div class="card${main ? ' lime' : ''}" style="gap:8px"><div class="between"><span class="tag${main ? ' main' : ''}">${main ? 'Main event · ' : ''}${style}</span><span class="small">${when}</span></div>
-    <div class="vs"><div>${av(a)}<b style="font-size:14px;overflow-wrap:anywhere">${a}</b></div><span class="x">VS</span><div style="text-align:right"><span style="display:flex;justify-content:flex-end">${av(b)}</span><b style="font-size:14px;overflow-wrap:anywhere">${b}</b></div></div>
+    <div class="vs"><div>${av(a.slice(1, 3).toUpperCase())}<b style="font-size:14px;overflow-wrap:anywhere">${a}</b></div><span class="x">VS</span><div style="text-align:right"><span style="display:flex;justify-content:flex-end">${av(b.slice(1, 3).toUpperCase())}</span><b style="font-size:14px;overflow-wrap:anywhere">${b}</b></div></div>
     <button class="btn ghost sm full" disabled>Remind me</button></div>`;
   const res = (style, a, av1, b, av2, when) => { const w = av1 >= av2; return `<div class="card" style="gap:8px"><div class="between"><span class="tag">${style}</span><span class="small">${when}</span></div>
-    <div class="vs"><div>${av(a, w)}<b style="font-size:14px">${a}</b><br><span class="big${w ? ' tlime' : ''}" style="font-size:24px">${av1}</span> <span class="small">votes${w ? ' · WIN' : ''}</span></div><span class="x">VS</span>
-    <div style="text-align:right">${`<span style="display:flex;justify-content:flex-end">${av(b, !w)}</span>`}<b style="font-size:14px">${b}</b><br><span class="big${!w ? ' tlime' : ''}" style="font-size:24px">${av2}</span> <span class="small">votes${!w ? ' · WIN' : ''}</span></div></div>
+    <div class="vs"><div>${av(a.slice(1, 3).toUpperCase(), w)}<b style="font-size:14px">${a}</b><br><span class="big${w ? ' tlime' : ''}" style="font-size:24px">${av1}</span> <span class="small">votes${w ? ' · WIN' : ''}</span></div><span class="x">VS</span>
+    <div style="text-align:right">${`<span style="display:flex;justify-content:flex-end">${av(b.slice(1, 3).toUpperCase(), !w)}</span>`}<b style="font-size:14px">${b}</b><br><span class="big${!w ? ' tlime' : ''}" style="font-size:24px">${av2}</span> <span class="small">votes${!w ? ' · WIN' : ''}</span></div></div>
     <div class="bar"><i class="w" style="width:${Math.round(av1 / (av1 + av2) * 100)}%"></i></div></div>`; };
-  const rep = (title, len, shade) => `<div class="card" style="gap:8px;padding:12px"><div class="stage" style="background:${shade} url(${epImg(title)}) center/cover"><div class="wait" style="background:none"><span><svg width="44" height="44" viewBox="0 0 24 24" fill="#C8F031" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><br><span class="small">${len}</span></span></div></div>
+  const rep = (title, len, shade) => `<div class="card" style="gap:8px;padding:12px"><div class="stage" style="background:${shade}"><div class="wait" style="background:none"><span><svg width="44" height="44" viewBox="0 0 24 24" fill="#C8F031" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><br><span class="small">${len}</span></span></div></div>
     <b>${title}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sm" disabled>Rewatch</button><button class="btn ghost sm" disabled>✂ Clip it</button></div></div>`;
   return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample battles</p><p class="small" style="margin:0">Here's what this page will look like once battles start. Names and numbers are samples.</p><a class="btn ghost sm full" href="#/example/battle">See a live battle example</a></div>
   <div class="testzone">
@@ -292,8 +287,8 @@ function sampleRanks(style) {
   const ini2 = h => h.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase();
   return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample rankings</p><p class="small" style="margin:0">Here's what ${esc(style)} rankings will look like. Real designers show up here once battles start.</p><a class="btn ghost sm full" href="#/me">Apply as a designer</a></div>
   <div class="testzone"><div class="title">Best ${esc(style)} Designer: ${top.h}</div>
-  <div class="card lime" style="flex-direction:row;align-items:center;gap:14px">${epAv(top.h, " top", 64)}<span style="flex:1;min-width:0"><b style="font-size:17px">${top.h}</b><br><span class="small">${top.w}–${top.lo} · ${top.c} · ${top.streak}</span></span><span class="big tlime" style="font-size:30px;text-align:right">${top.pts}<small class="small" style="display:block;font-family:Inter">pts</small></span></div>
-  ${rest.map((x, i) => `<div class="rk"><span class="n">${i + 2}</span>${epAv(x.h)}<span><span class="handle">${x.h}</span><br><span class="small">${x.w}–${x.lo} · ${x.c}</span></span><span class="p">${x.pts}<small>pts</small></span></div>`).join('')}
+  <div class="card lime" style="flex-direction:row;align-items:center;gap:14px"><span class="av top" style="width:64px;height:64px;font-size:24px">${ini2(top.h)}</span><span style="flex:1;min-width:0"><b style="font-size:17px">${top.h}</b><br><span class="small">${top.w}–${top.lo} · ${top.c} · ${top.streak}</span></span><span class="big tlime" style="font-size:30px;text-align:right">${top.pts}<small class="small" style="display:block;font-family:Inter">pts</small></span></div>
+  ${rest.map((x, i) => `<div class="rk"><span class="n">${i + 2}</span><span class="av">${ini2(x.h)}</span><span><span class="handle">${x.h}</span><br><span class="small">${x.w}–${x.lo} · ${x.c}</span></span><span class="p">${x.pts}<small>pts</small></span></div>`).join('')}
   <div class="testmark" aria-hidden="true"><span>SAMPLE</span><span>SAMPLE</span></div></div>`;
 }
 
@@ -726,12 +721,12 @@ function viewProfilePreview(step) {
   const stat = (n, l) => `<div style="text-align:center"><b style="font-size:18px">${n}</b><br><span class="small">${l}</span></div>`;
   const hl = (l) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:64px"><div style="width:58px;height:58px;border-radius:50%;border:2px solid #444;display:grid;place-items:center;background:var(--card);font-size:11px;font-weight:700;color:var(--lime);text-align:center;line-height:1.1">${l.split('|')[0]}</div><span class="small" style="font-size:11px">${l.split('|')[1]}</span></div>`;
   const shades = ['#1d1d1d', '#262626', '#1a1f12', '#2a1a17', '#202020', '#17191f', '#242424', '#1e1e16', '#1b1b1b'];
-  const grid = (labels) => `<div class="grid">${labels.map((t, n) => `<div class="pc" style="background:${shades[n % 9]} url(img/ep${n % EPN + 1}.jpg) center/cover;font-size:11px;color:transparent">${t}<span style="position:absolute;left:6px;bottom:5px;font-size:11px;color:var(--soft);display:flex;align-items:center;gap:3px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C8F031" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>${[214, 187, 342, 96, 511, 158, 73, 229, 140][n]}</span></div>`).join('')}</div>`;
+  const grid = (labels) => `<div class="grid">${labels.map((t, n) => `<div class="pc" style="background:${shades[n % 9]};font-size:11px">${t}<span style="position:absolute;left:6px;bottom:5px;font-size:11px;color:var(--soft);display:flex;align-items:center;gap:3px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C8F031" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>${[214, 187, 342, 96, 511, 158, 73, 229, 140][n]}</span></div>`).join('')}</div>`;
   const icons = `<div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px;text-align:center" class="small"><b style="color:var(--ink);border-bottom:2px solid var(--lime);padding-bottom:6px">${host ? 'Posts' : 'Looks'}</b><span>${host ? 'Tournaments' : 'Battles'}</span><span>${host ? 'Winners' : 'Wins'}</span></div>`;
   const nab = (t, cls) => `<button class="btn sm ${cls || ''}" disabled style="flex:1">${t}</button>`;
   let b;
   if (host) b = `${tabs}
-  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px;overflow:hidden"><img src="img/ep2.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></div>
+  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">YB</div>
   <div style="flex:1;display:flex;justify-content:space-around">${stat('6', 'Tournaments')}${stat('48', 'Designers')}${stat('3.2K', 'Viewers')}</div></div>
   <div><b>Your Boutique</b> <span class="small">· Host</span><p class="body" style="margin:4px 0 0">Boutique · Los Angeles<br>Hosting monthly Streetwear battles. Winner gets a spot in our shop.<br><a href="#/profile/host">yourboutique.com</a></p></div>
   <div style="display:flex;gap:8px">${nab('Follow')}${nab('Visit shop', 'ghost')}${nab('Share', 'ghost')}</div>
@@ -739,7 +734,7 @@ function viewProfilePreview(step) {
   <div class="card hot" style="padding:12px"><div class="between"><span><b>Winter Streetwear Cup</b><br><span class="small">4 designers · Sat, Jan 10 · Prize: shop spot + $200</span></span><b class="lbl red">Soon</b></div></div>
   ${icons}${grid(['Winner: @designer_one', 'Event recap', 'Prize reveal', 'Bracket', 'Shop spot', 'Behind the scenes', 'Finalists', 'Crowd', 'Next event'])}`;
   else b = `${tabs}
-  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px;overflow:hidden"><img src="img/ep3.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></div>
+  <div style="display:flex;align-items:center;gap:18px"><div style="width:84px;height:84px;flex:none;border-radius:50%;border:3px solid var(--lime);display:grid;place-items:center;background:#161616;font-family:Anton,Impact,sans-serif;font-size:22px">D1</div>
   <div style="flex:1;display:flex;justify-content:space-around">${stat('12', 'Battles')}${stat('9-3', 'Record')}${stat('1.4K', 'Viewers')}</div></div>
   <div><b>@designer_one</b> <span class="small">· Streetwear</span><p class="body" style="margin:4px 0 0">#2 Streetwear · Season 1 · 30 pts<br>Oakland · Upcycled denim and one-of-one pieces.<br><a href="#/profile">instagram.com/designer_one</a></p></div>
   <div style="display:flex;gap:8px">${nab('Follow')}${nab('Challenge', 'ghost')}${nab('Share', 'ghost')}</div>
@@ -756,7 +751,7 @@ function viewExample(step) {
     const msg = (n, t) => `<div class="msg"><b>${n}</b><span>${t}</span><span></span></div>`;
     b = `${note('This is what a battle looks like once test day starts.')}<a class="back" href="#/battles">← Battles</a>
     <div class="between"><span class="tag main">Main event · Streetwear</span><span class="tag live"><span class="dot" style="background:#fff"></span>LIVE</span></div>
-    <div class="vs"><div>${epAv("@designer_one", " top", 52)}<b>@designer_one</b><br><span class="small">9–3 · #2 Streetwear</span></div><span class="x">VS</span><div style="text-align:right"><span style="display:flex;justify-content:flex-end">${epAv("@designer_two", "", 52)}</span><b>@designer_two</b><br><span class="small">7–4 · #4 Streetwear</span></div></div>
+    <div class="vs"><div><span class="av top" style="width:52px;height:52px">D1</span><b>@designer_one</b><br><span class="small">9–3 · #2 Streetwear</span></div><span class="x">VS</span><div style="text-align:right"><span class="av" style="width:52px;height:52px;margin-left:auto">D2</span><b>@designer_two</b><br><span class="small">7–4 · #4 Streetwear</span></div></div>
     <p class="small" style="margin:0">Coin flip: <b style="color:var(--ink)">@designer_one</b> goes first.</p>
     <div class="stage"><div class="wait"><span><b style="color:var(--ink);font-size:16px">@designer_one is live here</b><br>Showing piece 2 of 4</span></div></div>
     <div class="card"><div class="between"><b>Round 1 · @designer_one</b><span class="big tlime" style="font-size:28px">08:41</span></div><div class="bar"><i class="w" style="width:42%"></i></div><p class="small" style="margin:0">Up next: @designer_two for 15 minutes. Voting opens right after.</p></div>
@@ -766,11 +761,11 @@ function viewExample(step) {
     <div class="card"><p class="lbl">Live chat</p><div class="chat">${msg('Fan 4821', 'that denim jacket is crazy')}${msg('Fan 1307', 'piece 2 >>> piece 1')}${msg('mia_k', 'colorway on that hoodie though')}${msg('Fan 9055', "designer_two got something coming, watch")}${msg('jaylen', 'the stitching on that 🔥')}</div>
     <div class="say"><input placeholder="Say something…" disabled><button class="btn sm" disabled>Send</button></div><p class="small" style="margin:0">Sign in to chat and vote.</p></div>`;
   } else {
-    const row = (n, i, h, rec, city, pts, top) => `<div class="rk"><span class="n">${n}</span>${epAv(h, top ? ' top' : '')}<span><span class="handle">${h}</span><br><span class="small">${rec} · ${city}</span></span><span class="p">${pts}<small>pts</small></span></div>`;
+    const row = (n, i, h, rec, city, pts, top) => `<div class="rk"><span class="n">${n}</span><span class="av${top ? ' top' : ''}">${i}</span><span><span class="handle">${h}</span><br><span class="small">${rec} · ${city}</span></span><span class="p">${pts}<small>pts</small></span></div>`;
     b = `${note('This is what rankings look like once battles start.')}<a class="back" href="#/rankings">← Rankings</a><h1>RANKINGS</h1><p class="small" style="margin:0">Season 1 · ends Mar 31 · points reset every 3 months</p>
     <div class="wrap"><button class="pill" aria-pressed="true">Streetwear</button><button class="pill">Avant-garde</button><button class="pill">Vintage / Thrift</button></div>
     <div class="title">Best Streetwear Designer: @designer_three</div>
-    <div class="card lime" style="flex-direction:row;align-items:center;gap:14px">${epAv("@designer_three", " top", 64)}<span style="flex:1"><b style="font-size:17px">@designer_three</b><br><span class="small">11–1 · Los Angeles · 6 win streak</span></span><span class="big tlime" style="font-size:30px;text-align:right">35<small class="small" style="display:block;font-family:Inter">pts</small></span></div>
+    <div class="card lime" style="flex-direction:row;align-items:center;gap:14px"><span class="av top" style="width:64px;height:64px;font-size:24px">D3</span><span style="flex:1"><b style="font-size:17px">@designer_three</b><br><span class="small">11–1 · Los Angeles · 6 win streak</span></span><span class="big tlime" style="font-size:30px;text-align:right">35<small class="small" style="display:block;font-family:Inter">pts</small></span></div>
     ${row(2, 'D1', '@designer_one', '9–3', 'Oakland', 30)}${row(3, 'D5', '@designer_five', '8–3', 'Minneapolis', 27)}${row(4, 'D2', '@designer_two', '7–4', 'Fresno', 25)}${row(5, 'D6', '@designer_six', '5–5', 'San Diego', 20)}${row(6, 'D7', '@designer_seven', '3–6', 'Sacramento', 13)}
     <div class="card"><p class="lbl">How points work</p><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small" style="margin:0">The #1 designer in each style holds the title when the season ends.</p></div>`;
   }
