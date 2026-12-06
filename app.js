@@ -283,9 +283,9 @@ const SAMPLE_RANKS = {
 function sampleRanks(style) {
   const l = (SAMPLE_RANKS[style] || []).map(([h, c, w, lo, streak]) => ({ h, c, w, lo, streak, pts: w * 3 + lo }));
   if (!l.length) return '';
-  const [top, ...rest] = l;
+  const [top, ...rest] = l.slice(0, 3);
   const ini2 = h => h.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase();
-  return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample rankings</p><p class="small" style="margin:0">Here's what ${esc(style)} rankings will look like. Real designers show up here once battles start.</p><a class="btn ghost sm full" href="#/me">Apply as a designer</a></div>
+  return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample rankings</p><p class="small" style="margin:0">A quick look at the top 3. Real designers show up here once battles start.</p><a class="btn ghost sm full" href="#/me">Apply as a designer</a></div>
   <div class="testzone"><div class="title">Best ${esc(style)} Designer: ${top.h}</div>
   <div class="card lime" style="flex-direction:row;align-items:center;gap:14px"><span class="av top" style="width:64px;height:64px;font-size:24px">${ini2(top.h)}</span><span style="flex:1;min-width:0"><b style="font-size:17px">${top.h}</b><br><span class="small">${top.w}–${top.lo} · ${top.c} · ${top.streak}</span></span><span class="big tlime" style="font-size:30px;text-align:right">${top.pts}<small class="small" style="display:block;font-family:Inter">pts</small></span></div>
   ${rest.map((x, i) => `<div class="rk"><span class="n">${i + 2}</span><span class="av">${ini2(x.h)}</span><span><span class="handle">${x.h}</span><br><span class="small">${x.w}–${x.lo} · ${x.c}</span></span><span class="p">${x.pts}<small>pts</small></span></div>`).join('')}
@@ -301,7 +301,7 @@ async function viewRankings() {
   ${list.length ? `${list[0].s.points > 0 ? `<div class="title">Best ${esc(S.rstyle)} Designer: ${esc(list[0].d.name)}</div>` : ''}
   ${list.map((x, i) => `<a class="rk" href="#/d/${encodeURIComponent(x.d.handle)}"><span class="n">${i + 1}</span><span class="av ${i || !x.s.points ? '' : 'top'}">${S.posts[x.d.id]?.[0] ? `<img src="${esc(S.posts[x.d.id][0].image_url)}" alt="">` : ini(x.d)}</span><span><span class="handle">${esc(x.d.name)}</span><br><span class="small">${x.s.wins}–${x.s.losses} · ${esc(x.d.city)}</span></span><span class="p">${x.s.points}<small>pts</small></span></a>`).join('')}`
     : S.rstyle === 'Luxury' ? `<div class="card dash"><p class="body">Luxury opens after the test.</p></div>` : sampleRanks(S.rstyle)}
-  <div class="card"><p class="lbl">How points work</p><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small">Battling the same designer counts once a month. Under 10 votes is a no contest. Ties get 10 more minutes, then a coin flip. The upset bonus and once-a-month rule switch on after the test.</p></div>`;
+  <details class="card help"><summary><b>How points work</b></summary><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small">Battling the same designer counts once a month. Under 10 votes is a no contest. Ties get 10 more minutes, then a coin flip. The upset bonus and once-a-month rule switch on after the test.</p></details>`;
 }
 
 function viewDesigners() {
