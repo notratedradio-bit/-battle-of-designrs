@@ -310,3 +310,4 @@ html.standalone .top{padding-top:calc(env(safe-area-inset-top) + 46px)!important
 @keyframes boltrun{to{stroke-dashoffset:-70}}
 .zap .bolts g{animation:zapflick .8s steps(1) infinite}
 @media (prefers-reduced-motion:reduce){.zap .bolts{display:none}}
+.hero2 .heroabout{position:absolute;left:15%;top:66%;z-index:3;background:rgba(11,11,11,.85);color:#fff;border:1.5px solid var(--lime);border-radius:999px;padding:6px 11px;font:800 11.5px Inter,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 0 12px rgba(200,240,49,.45)}
