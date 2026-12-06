@@ -446,7 +446,7 @@ async function viewAdmin() {
 const PHASES = [
   ['Phase 1', 'Reach 1,000 viewers', 'Sign up free and claim your spot. When we hit 1,000 viewers, we unlock the test run: 6 designers, 3 live battles.'],
   ['Phase 2', 'The test run', 'Our first live battle day, members only. Only the 1,000 viewers who signed up can watch, chat and vote.'],
-  ['Phase 3', 'Invite only', 'After the test run, viewer sign-ups close. Designers and hosts (brands, boutiques and stores) join by invitation. Sign up for an invitation to be next in line.'],
+  ['Phase 3', 'Open to viewers · Invite only for creators', 'After the test run, viewers can keep signing up free. Designers and hosts (brands, boutiques and stores) join by invitation. Sign up for an invitation to be next in line.'],
 ];
 function phaseNow() { return S.signup?.full_now ? 1 : 0; } // 0 = Phase 1 now, 1 = Phase 2 next
 const phasesCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">How we're releasing the app</p>
