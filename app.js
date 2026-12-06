@@ -128,8 +128,9 @@ function viewHome() {
   ${S.user ? '<span class="tag" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff">You\'re in ✓ Your spot is saved</span>' : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}</div>`;
   const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   const liveCard = `<a class="card hot" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span class="dot"></span><span style="flex:1"><b style="font-size:16px">Live</b><br><span class="small">Watch Battle of Designrs live in the app</span></span><span class="btn sm" style="flex:none;white-space:nowrap">Click here ›</span></a>`;
+  const storeCard = `<a class="card" href="#/store" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="font-size:24px;color:var(--lime)">◎</span><span style="flex:1"><b style="font-size:16px">Viewer Store</b> <span class="na" style="font-size:10px;padding:2px 8px">Coming soon</span><br><span class="small">Earn free tokens and get clothes from brands</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `${spots}${phasesCard()}${getApp}${liveCard}${test}${helpCard}${about}${hero}
+  return `${spots}${phasesCard()}${getApp}${liveCard}${storeCard}${test}${helpCard}${about}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   <p class="lbl">Styles</p>
@@ -1104,6 +1105,45 @@ async function drawActivity() {
 }
 
 // ---------- router ----------
+// Viewer Store preview (TEST). Viewers earn free tokens by using the app and spend them on brand drops.
+function viewStore() {
+  const bal = 1240, tk = n => `<span style="color:var(--lime);font-weight:800">◎ ${n.toLocaleString()}</span>`;
+  const item = (brand, name, cost, extra = '') => `<div class="card" style="gap:8px"><div class="between"><span class="tag">${brand}</span>${tk(cost)}</div>
+    <div style="height:120px;border-radius:12px;background:#161616;border:1px dashed #333;display:grid;place-items:center" class="small">Product photo</div>
+    <b>${name}</b>${extra}
+    <button class="btn sm full${cost > bal ? ' ghost' : ''}" disabled>${cost > bal ? `Need ◎ ${(cost - bal).toLocaleString()} more` : 'Get it'}</button></div>`;
+  const b = `<a class="back" href="#/">← Home</a>
+  <div class="card lime" style="gap:8px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at the Viewer Store. Names, tokens and products are samples.</p></div>
+  <h1>VIEWER STORE</h1>
+  <p class="body" style="margin:0">Use the app, earn free tokens, and spend them on clothes from real brands. Only viewers can earn and shop.</p>
+  <div class="card lime" style="flex-direction:row;align-items:center;gap:14px"><span style="flex:1"><span class="small">Your tokens</span><br><span class="big tlime" style="font-size:38px">◎ ${bal.toLocaleString()}</span></span><span style="text-align:right"><b style="font-size:20px">🔥 6</b><br><span class="small">day streak</span></span></div>
+  <div class="card"><p class="lbl lime">How to earn tokens</p><div class="pts">
+    <span>Open the app (once a day)</span><b>+10</b><span>Vote in a battle</span><b>+25</b><span>Watch a battle live</span><b>+50</b><span>Share a battle or designer</span><b>+15</b><span>7-day streak bonus</span><b>+100</b></div>
+    <p class="small" style="margin:0">You can earn up to ◎ 150 a day.</p></div>
+  <div class="between"><p class="lbl">Sponsor drop</p><span class="tag live" style="background:var(--red);color:#fff;border-color:var(--red)">Ends in 3 days</span></div>
+  ${item('Sample Brand', 'Graphic tee · Limited drop', 1000, `<div class="bar"><i class="w" style="width:62%"></i></div><span class="small">31 of 50 left</span>
+    <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled> Let this brand contact me about new drops</label>`)}
+  <div class="card" style="gap:8px;opacity:.85"><div class="between"><span class="tag">Sample Brand</span><span class="na">Sold out</span></div><b>Hoodie · Limited drop</b>
+    <p class="small" style="margin:0">All 50 are gone. Didn't get one? Use code <b style="color:var(--lime)">SAMPLE15</b> for 15% off on the brand's website.</p></div>
+  <p class="lbl">Expensive Paradise</p>
+  ${item('Expensive Paradise', 'Nocturnal Winter hoodie', 2500)}
+  ${item('Expensive Paradise', 'Nocturnal Winter ski mask', 800)}
+  ${item('Expensive Paradise', 'Logo tee', 1200)}
+  <div class="card"><p class="lbl">Store rules</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
+    <span>• Tokens are free. You can't buy them or cash them out.</span>
+    <span>• One account per person. New accounts can spend after 7 days.</span>
+    <span>• Only viewers earn tokens. Designers and hosts don't.</span>
+    <span>• The brand ships your item to you.</span>
+    <span>• We only share your info with a brand if you say yes.</span></div></div>
+  <div class="card dash" style="gap:10px"><p class="lbl lime">For brands</p><p class="body" style="margin:0">Put your product in the Viewer Store.</p>
+    <div class="bk"><b>Daily eyes</b><span>Every viewer sees your drop, not just the winners.</span></div>
+    <div class="bk"><b>New customers</b><span>Viewers who want to hear from you can share their contact info.</span></div>
+    <div class="bk"><b>Real sales</b><span>Viewers who miss out get your discount code.</span></div>
+    <div class="bk"><b>A report after every drop</b><span>How many saw it, saved for it, got it, and used your code.</span></div>
+    <a class="btn ghost full" href="#/partner">Get in touch</a></div>`;
+  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+}
+
 async function route() {
   // Expired or already-used email link (often opened in a different browser or pre-opened by an email scanner)
   if (/error_code=|error=access_denied/.test(location.hash)) {
@@ -1113,7 +1153,7 @@ async function route() {
   }
   clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -1133,6 +1173,7 @@ async function route() {
     else if (p === 'example') html = viewExample(arg);
     else if (p === 'golive') html = viewGoLive();
     else if (p === 'help') html = viewHelp();
+    else if (p === 'store') html = viewStore();
     else if (p === 'terms') html = viewTerms();
     else if (p === 'privacy') html = viewPrivacy();
     else if (p === 'designer-agreement') html = viewDesignerAgreement();
