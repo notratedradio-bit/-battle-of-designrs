@@ -6,7 +6,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { lock: async (_name, _timeout, fn) => await fn() } });
 
 const STYLES = ['Streetwear', 'Avant-garde', 'Vintage / Thrift', 'Luxury'];
-const TEST_STYLES = { 'Streetwear': 1, 'Avant-garde': 1, 'Vintage / Thrift': 1 };
+const TEST_STYLES = { 'Streetwear': 1 };
 const MIN = 60e3;
 const FAN_GOAL = 1000;
 
@@ -115,7 +115,7 @@ function viewHome() {
   const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 2 - c.designers);
   const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
   const test = `<div class="card alertcard"><div class="alertbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Alert · Designers wanted</span><span class="blink"></span></div><h2 style="font-size:30px">WE'RE LOOKING FOR 2 DESIGNERS</h2>
-  <p class="body">Streetwear, Avant-garde and Vintage / Thrift. Send 4 pieces you've made, and we'll pick 2 designers for the first live battle.</p>
+  <p class="body">Streetwear only. Send 4 pieces you've made, and we'll pick 2 designers for the first live 1v1 battle.</p>
   <div class="between"><span class="bold">${left ? `${left} of 2 spots open` : 'Both spots are filled'}</span><span class="small">${c.designers} picked</span></div>
   <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 2 * 100)}%"></i></div>
   ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}</div>`;
@@ -295,10 +295,10 @@ async function viewRankings() {
   const st = Object.fromEntries((data || []).map(r => [r.designer_id, r]));
   const list = S.designers.filter(d => d.style === S.rstyle).map(d => ({ d, s: st[d.id] || { wins: 0, losses: 0, points: 0 } })).sort((a, b) => b.s.points - a.s.points || b.s.wins - a.s.wins);
   return `<h1>RANKINGS</h1><p class="small">Season 1 · points reset every 3 months</p>
-  <div class="wrap">${STYLES.map(s => `<button class="pill" data-act="rstyle" data-s="${esc(s)}" aria-pressed="${S.rstyle === s}">${esc(s)}</button>`).join('')}</div>
+  <div class="wrap">${STYLES.map(s => `<button class="pill" data-act="rstyle" data-s="${esc(s)}" aria-pressed="${S.rstyle === s}">${esc(s)}${TEST_STYLES[s] ? '' : ' <span class="soon">Coming soon</span>'}</button>`).join('')}</div>
   ${list.length ? `${list[0].s.points > 0 ? `<div class="title">Best ${esc(S.rstyle)} Designer: ${esc(list[0].d.name)}</div>` : ''}
   ${list.map((x, i) => `<a class="rk" href="#/d/${encodeURIComponent(x.d.handle)}"><span class="n">${i + 1}</span><span class="av ${i || !x.s.points ? '' : 'top'}">${S.posts[x.d.id]?.[0] ? `<img src="${esc(S.posts[x.d.id][0].image_url)}" alt="">` : ini(x.d)}</span><span><span class="handle">${esc(x.d.name)}</span><br><span class="small">${x.s.wins}–${x.s.losses} · ${esc(x.d.city)}</span></span><span class="p">${x.s.points}<small>pts</small></span></a>`).join('')}`
-    : S.rstyle === 'Luxury' ? `<div class="card dash"><p class="body">Luxury opens after the test.</p></div>` : sampleRanks(S.rstyle)}
+    : !TEST_STYLES[S.rstyle] ? `<div class="card dash"><p class="lbl lime">Coming soon</p><p class="body" style="margin:0">${esc(S.rstyle)} battles open after the test. The test is Streetwear only.</p></div>` : sampleRanks(S.rstyle)}
   <details class="card help"><summary><b>How points work</b></summary><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small">Battling the same designer counts once a month. Under 10 votes is a no contest. Ties get 10 more minutes, then a coin flip. The upset bonus and once-a-month rule switch on after the test.</p></details>`;
 }
 
@@ -442,8 +442,8 @@ async function viewAdmin() {
 
 // ---------- release plan (phases) ----------
 const PHASES = [
-  ['Phase 1', 'Reach 1,000 viewers', 'Sign up free and claim your spot. When we hit 1,000 viewers, we unlock the test run: 2 designers, 1 live battle.'],
-  ['Phase 2', 'The test run', 'Our first live battle day, members only. Only the 1,000 viewers who signed up can watch, chat and vote.'],
+  ['Phase 1', 'Reach 1,000 viewers', 'Sign up free and claim your spot. When we hit 1,000 viewers, we unlock the test run: 2 Streetwear designers, 1 live 1v1 battle.'],
+  ['Phase 2', 'The test run', 'Our first live 1v1 battle, so everyone can see how 1v1 battles work. Members only: only the 1,000 viewers who signed up can watch, chat and vote.'],
   ['Phase 3', 'Open to viewers · Invite only for creators', 'After the test run, viewers can keep signing up free. Designers and hosts (brands, boutiques and stores) join by invitation. Sign up for an invitation to be next in line.'],
 ];
 function phaseNow() { return S.signup?.full_now ? 1 : 0; } // 0 = Phase 1 now, 1 = Phase 2 next
@@ -463,7 +463,7 @@ function viewAbout() {
   <li><b>For designers:</b> challenge another designer to a face-off, build your page, earn points and grow your following.</li>
   <li><b>For clothing brands, boutiques and stores:</b> host your own designer battles, online or as a live event, including full tournament brackets. Find new talent, bring a crowd and give your winner whatever prize you choose, like a spot in your shop, cash or gear. <a href="#/host">See hosting plans</a></li>
   <li><b>For viewers:</b> watch live, chat, vote and follow the designers you believe in.</li></ul></div>
-  <div class="card dash"><p class="lbl lime">The test: our first example</p><p class="body">Before the platform opens, we're running a test: 2 designers, 1 live battle, one day. It shows exactly how a battle on the platform works, from the coin flip to the final vote. Once it's done, the same tools open up for designers to set up their own face-offs and for brands and stores to host their own events.</p>
+  <div class="card dash"><p class="lbl lime">The test: our first example</p><p class="body">Before the platform opens, we're running a test: 2 Streetwear designers, 1 live 1v1 battle, one day. It shows exactly how a battle on the platform works, from the coin flip to the final vote. Once it's done, the same tools open up for designers to set up their own face-offs and for brands and stores to host their own events.</p>
   <p class="small">Test day unlocks at ${FAN_GOAL} viewers and 2 designers.</p></div>
   <h2 style="font-size:26px;margin-top:6px">HOW THE TEST WORKS</h2>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Rules are subject to change as we work out the testing phase. We'll post any updates here.</p>
