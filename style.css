@@ -260,3 +260,13 @@ nav a.on{color:var(--lime)}
 @media (prefers-reduced-motion:reduce){.brandhero::before{animation:none}}
 .introvid::-webkit-media-controls,.introvid::-webkit-media-controls-start-playback-button,.introvid::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
 .splash{cursor:pointer}
+
+/* Main picture with drifting fog */
+.hero2{position:relative;overflow:hidden;border-radius:16px;margin:-2px 0 2px;-webkit-mask-image:radial-gradient(ellipse 85% 80% at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse 85% 80% at 50% 50%,#000 72%,transparent 100%)}
+.hero2 img{display:block;width:100%;height:auto}
+.hero2 .fog{position:absolute;inset:-6% -12%;background:url(img/fog.png) center/100% 100% no-repeat;pointer-events:none;mix-blend-mode:screen;opacity:.75}
+.hero2 .f1{animation:fogA 9s ease-in-out infinite alternate}
+.hero2 .f2{transform:scaleX(-1);opacity:.45;animation:fogB 13s ease-in-out infinite alternate}
+@keyframes fogA{0%{transform:translate(-5%,1%) scale(1.02)}100%{transform:translate(5%,-2%) scale(1.08)}}
+@keyframes fogB{0%{transform:scaleX(-1) translate(-6%,-1%) scale(1.05)}100%{transform:scaleX(-1) translate(4%,2%) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.hero2 .fog{animation:none}}
