@@ -32,7 +32,7 @@ function stageOf(b, now = Date.now()) {
   if (b.status === 'ended') return 'done';
   if (now < s) return 'upcoming';
   if (now < s + 1 * MIN) return 'flip';
-  if (now < s + (16 + (b.extra_live1 || 0)) * MIN) return 'live1';
+  if (now < s + (21 + (b.extra_live1 || 0)) * MIN) return 'live1';
   if (now < new Date(b.vote_opens_at).getTime()) return 'live2';
   if (now < close) return 'voting';
   return 'done';
@@ -162,7 +162,7 @@ function sampleBattles() {
 
 function viewBattles() {
   const up = S.battles.filter(b => stageOf(b) !== 'done'), done = S.battles.filter(b => stageOf(b) === 'done').reverse();
-  return `<h1>BATTLES</h1><p class="small">Each designer gets up to 15 minutes live. Voting stays open for 1 hour after, so people who missed it can still vote.</p>
+  return `<h1>BATTLES</h1><p class="small">Each designer gets up to 20 minutes live. Voting stays open for 1 hour after, so people who missed it can still vote.</p>
   ${!up.length && !done.length ? sampleBattles() : `${up.map(schedRow).join('') || '<p class="small">Nothing scheduled.</p>'}
   ${done.length ? `<p class="lbl">Finished</p>${done.map(schedRow).join('')}` : ''}`}`;
 }
@@ -205,7 +205,7 @@ async function renderBattleStage(id, force) {
     const [d, y] = st === 'live1' ? [f, fy] : [s2, sy], vid = ytId(y), inApp = isAppStream(y);
     el.innerHTML = `${inApp ? '<div id="lkbox"></div>' : `<div class="sframe"><div class="stage">${vid ? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&mute=1&playsinline=1" title="Live stream" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` : `<div class="wait">${esc(handleOf(d))}'s stream link isn't in yet.<br>Hang tight.</div>`}${paused}</div><a class="sbar" ${sponsorHref(b)}>${sponsorBar(b)}</a></div>`}
     <div class="between"><span class="badge" style="background:var(--red);color:#fff"><span class="dot" style="background:#fff"></span>LIVE · ${esc(handleOf(d))} · ${st === 'live1' ? '1st' : '2nd'}</span><span class="clock" style="font-size:22px" data-end="${stageEnd(b, st)}">${fmt(stageEnd(b, st) - Date.now())}</span></div>
-    <p class="small">Up to 15 minutes for 4 looks. Tap the video for sound. ${st === 'live1' ? 'Then ' + esc(handleOf(s2)) + '.' : 'Then voting opens for 1 hour.'}</p>`;
+    <p class="small">Up to 20 minutes for 4 looks. Tap the video for sound. ${st === 'live1' ? 'Then ' + esc(handleOf(s2)) + '.' : 'Then voting opens for 1 hour.'}</p>`;
     if (inApp) lkJoin('battle-' + id, document.getElementById('lkbox'), 'd:' + d); else lkLeave();
   } else {
     if (LK.room) lkLeave();
@@ -473,7 +473,7 @@ function viewAbout() {
   <li>Both designers check in and tap READY, then a 20-second countdown starts the show.</li>
   <li>Each designer introduces themselves and their brand (90 seconds each).</li>
   <li>A coin flip, and the winner picks whether to go first or second.</li>
-  <li>Each designer takes the full screen for up to 15 minutes to show 4 pieces they made, with a 30-second intermission in between.</li>
+  <li>Each designer takes the full screen for up to 20 minutes to show 4 pieces they made, with a 2-minute break in between.</li>
   <li>Both come back for a 30-second final word each.</li>
   <li>Voting stays open for 1 hour after the battle, so people who missed it live can still vote.</li>
   <li>The winner is revealed and points are added to the rankings.</li></ol></div>
@@ -545,7 +545,7 @@ const hostedCard = () => `<div class="card" style="gap:12px"><p class="lbl lime"
   <li><b>Set up the event:</b> date, time, address and prize.</li>
   <li><b>Pick your designers:</b> invite local designers, and the app also suggests designers in your city.</li>
   <li><b>Go live with one camera:</b> a phone or camera on a tripod pointed at your runway or stage.</li>
-  <li><b>Same show:</b> countdown, intros, coin flip, 15 minutes each, intermission and a final word.</li>
+  <li><b>Same show:</b> countdown, intros, coin flip, 20 minutes each, a break and a final word.</li>
   <li><b>Everyone votes in the app:</b> your crowd scans a QR code at the door, one vote per person, the same as online viewers.</li>
   <li><b>Points count:</b> wins at hosted battles count toward the rankings, the same as online battles.</li></ol>
   <ul class="small" style="margin:0;padding-left:18px;color:var(--soft);display:flex;flex-direction:column;gap:4px">
@@ -675,7 +675,7 @@ function viewChallenge(step) {
   <div class="card"><p class="lbl lime">On battle day</p>
   <ol class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>The app flips a coin to decide who goes first.</li>
-  <li>Each designer gets up to 15 minutes live to show their 4 pieces.</li>
+  <li>Each designer gets up to 20 minutes live to show their 4 pieces.</li>
   <li>Fans vote for 1 hour after, one vote per person.</li>
   <li>Win +3, loss +1. Under 10 votes is a no contest.</li></ol></div>
   <a class="btn full" href="#/challenge/youtube">Stream setup →</a>`;
@@ -702,7 +702,7 @@ function viewChallenge(step) {
   <li><b>Choose your 4 pieces.</b> Pieces you already made.</li>
   <li><b>Get your setup ready.</b> Phone, tripod, good lighting and strong Wi-Fi. You go live right in the app.</li>
   <li><b>They accept or decline</b> within 24 hours. No answer and it expires, no points lost.</li>
-  <li><b>Battle day.</b> Coin flip, 15 minutes each live, 1 hour of voting, points to the rankings.</li></ol></div>
+  <li><b>Battle day.</b> Coin flip, 20 minutes each live, 1 hour of voting, points to the rankings.</li></ol></div>
   <div class="card"><p class="lbl lime">The fine print</p>
   <ul class="body" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
   <li>Free for approved designers: 2 battles a month, up to 100 viewers each.</li>
@@ -866,19 +866,19 @@ function viewGoLive() {
 // ---------- in-app live show ----------
 // Both stream boxes set to "app" in Admin = the full in-app show:
 // green room (READY) → 20s countdown → split-screen intros (90s each) → coin flip (winner picks order)
-// → round 1 full screen → 30s intermission (sponsor) → round 2 full screen → 60s split face-off → voting.
+// → round 1 full screen → 2-min intermission (sponsor) → round 2 full screen → 60s split face-off → voting.
 const isShow = () => true; // all battles stream in the app now (no YouTube)
 const SHOW_LIVE = ['greenroom', 'countdown', 'introA', 'introB', 'flip', 'round1', 'intermission', 'round2', 'faceoff'];
 const SHOW_MAP = { greenroom: 'upcoming', countdown: 'flip', introA: 'flip', introB: 'flip', flip: 'flip', round1: 'live1', intermission: 'live1', round2: 'live2', faceoff: 'live2' };
 const SPONSOR_DEFAULT = 'Your brand here · Sponsor this battle';
 function showTimes(b) {
   const L = new Date(b.live_at || b.starts_at).getTime(), s = x => L + x * 1e3;
-  const r1e = s(215) + (15 + (b.extra_live1 || 0)) * MIN, im = r1e + 30e3, r2e = im + (15 + (b.extra_live2 || 0)) * MIN;
+  const r1e = s(215) + (20 + (b.extra_live1 || 0)) * MIN, im = r1e + 120e3, r2e = im + (20 + (b.extra_live2 || 0)) * MIN;
   return { L, cd: s(20), ia: s(110), ib: s(200), flip: s(215), r1e, im, r2e, fo1: r2e + 30e3, fo: r2e + 60e3 };
 }
 function showStageOf(b, now = Date.now()) {
   if (b.no_show || b.status === 'ended') return 'done';
-  if (!b.live_at || now < new Date(b.live_at).getTime()) return now >= new Date(b.starts_at).getTime() - 10 * MIN ? 'greenroom' : 'upcoming';
+  if (!b.live_at || now < new Date(b.live_at).getTime()) return now >= new Date(b.starts_at).getTime() - 15 * MIN ? 'greenroom' : 'upcoming';
   const t = showTimes(b);
   for (const [k, v] of [['countdown', t.cd], ['introA', t.ia], ['introB', t.ib], ['flip', t.flip], ['round1', t.r1e], ['intermission', t.im], ['round2', t.r2e], ['faceoff', t.fo]]) if (now < v) return k;
   return now < new Date(b.vote_closes_at).getTime() ? 'voting' : 'done';
@@ -919,7 +919,7 @@ async function showPublish(b) {
   // Came back after dropping during your own round? Add 2 minutes (max twice per battle).
   const key = 'bod-live-' + b.id, st = showStageOf(b), act = showActive(b, st), mine = showSlotIdx(b, S.myDesigner?.id);
   let was = false; try { was = !!localStorage.getItem(key); localStorage.setItem(key, '1'); } catch {}
-  if (was && (st === 'round1' || st === 'round2') && act === mine) { const { data } = await sb.rpc('show_reconnect', { bid: b.id }); if (data === 'added') toast('Welcome back! 2 minutes were added to your round.'); }
+  if (was && (st === 'round1' || st === 'round2') && act === mine) { const { data } = await sb.rpc('show_reconnect', { bid: b.id }); if (data === 'added') toast('Welcome back! 3 minutes were added to your round.'); }
 }
 function showAttach(id) {
   const b = S.battles.find(x => x.id === id), show = document.getElementById('show'); if (!b || !show || !LK.room) return;
@@ -979,7 +979,7 @@ function renderShow(b) {
   } else if (st === 'round1' || st === 'round2') label = `${st === 'round1' ? 'Round 1' : 'Round 2'} · ${H(act)}`;
   else if (st === 'intermission') {
     label = 'Intermission';
-    over = `<div class="sbox wide"><p class="lbl">Up next</p><p class="big" style="font-size:30px;margin:2px 0">${H(1 - fi)}</p><p class="small" style="margin:0 0 10px">15 minutes · 4 looks</p><div class="spon">${b.sponsor ? `<span class="small">Brought to you by</span><b>${esc(b.sponsor)}</b>` : `<b>Your ad here</b><span class="small">Sponsor this intermission</span>`}</div></div>`;
+    over = `<div class="sbox wide"><p class="lbl">Up next</p><p class="big" style="font-size:30px;margin:2px 0">${H(1 - fi)}</p><p class="small" style="margin:0 0 10px">20 minutes · 4 looks</p><div class="spon">${b.sponsor ? `<span class="small">Brought to you by</span><b>${esc(b.sponsor)}</b>` : `<b>Your ad here</b><span class="small">Sponsor this intermission</span>`}</div></div>`;
   } else if (st === 'faceoff') label = `Final word · ${H(act)}`;
   const so = document.getElementById('sover'); if (so.dataset.k !== over) { so.dataset.k = over; so.innerHTML = over; }
   document.getElementById('slabel').innerHTML = `<span class="dot"></span>${label}`;
@@ -1065,10 +1065,10 @@ function viewHelp() {
   <p class="body">Tap a topic to open it.</p>
   ${sec('Get the app on your phone', ['Open the link in <b>Safari</b> (iPhone) or <b>Chrome</b> (Android).', 'iPhone: tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.', 'Android: tap <b>Install app</b> or the ⋮ menu, then <b>Add to Home screen</b>.', 'Opened it from Instagram or TikTok? Tap ••• and <b>Open in browser</b> first.', '<a href="#" data-act="getapp">Show me the steps</a>'])}
   ${sec('Sign up and sign in', ['Go to the <b>Me</b> tab and enter your email. No password needed.', 'We email you a sign-in link and a 6-digit code.', 'Not in your inbox? Check <b>Spam</b> or <b>Junk</b>, and tap <b>"Not spam"</b> so the link works.', 'Using the app from your home screen? Type the <b>code</b> instead of tapping the link.'])}
-  ${sec('Watch a battle', ['Open the <b>Battles</b> tab and tap a battle. Tap <b>Remind me</b> and we\'ll email you 24 hours and 15 minutes before it starts.', 'The show: designers check in, a 20-second countdown, intros, a coin flip, then each designer takes the full screen for up to 15 minutes, with a 30-second break between.', 'Tap <b>Tap for sound</b> to hear the designers.', 'Chat is under the video. Keep it about the clothes, not the person.'])}
+  ${sec('Watch a battle', ['Open the <b>Battles</b> tab and tap a battle. Tap <b>Remind me</b> and we\'ll email you 24 hours and 15 minutes before it starts.', 'The show: designers check in, a 20-second countdown, intros, a coin flip, then each designer takes the full screen for up to 20 minutes, with a 2-minute break between.', 'Tap <b>Tap for sound</b> to hear the designers.', 'Chat is under the video. Keep it about the clothes, not the person.'])}
   ${sec('Vote', ['Voting opens for <b>1 hour</b> after both designers finish, so you can vote even if you missed it live.', 'Sign in to vote. One vote per person per battle.', 'Results show when voting closes. Under 10 votes is a no contest, and a tie gets 10 more minutes.'])}
   ${sec('Rankings and points', ['Win <b>+3</b>, loss <b>+1</b>, no-show <b>−2</b>.', 'Each style has its own rankings: Streetwear, Avant-garde and Vintage / Thrift.', 'Seasons last 3 months. The #1 designer in each style holds the title.'])}
-  ${sec('For designers', ['Sign up on the <b>Me</b> tab, then fill out the application with 4 pieces you made, your style, socials and city.', 'We review every application and will get back to you if you made it.', 'Once approved, you get your own page where you can post outfits.', 'Battle day: open your battle 10 minutes early, tap <b>Camera on + I\'m READY</b>, and stay on the screen for the whole show.', 'Use a tripod, good lighting and strong Wi-Fi. Use <b>Flip camera</b> to switch between your face and your pieces, and <b>Next look</b> as you show each piece.'])}
+  ${sec('For designers', ['Sign up on the <b>Me</b> tab, then fill out the application with 4 pieces you made, your style, socials and city.', 'We review every application and will get back to you if you made it.', 'Once approved, you get your own page where you can post outfits.', 'Battle day: open your battle 15 minutes early, tap <b>Camera on + I\'m READY</b>, and stay on the screen for the whole show.', 'Use a tripod, good lighting and strong Wi-Fi. Use <b>Flip camera</b> to switch between your face and your pieces, and <b>Next look</b> as you show each piece.'])}
   ${sec('For brands, sponsors and investors', ['Want to host battles, sponsor the stream or invest? Tap the red sponsor banner or <a href="#/partner">get in touch here</a>.', 'See how hosting will work: <a href="#/host">hosting plans</a>.'])}
   ${sec('Something not working?', ['<b>Page looks old or stuck:</b> close the app all the way and open it again.', '<b>No sign-in email:</b> check Spam or Junk, and wait a minute before asking for a new one.', '<b>No sound:</b> tap <b>Tap for sound</b> and turn your volume up.', '<b>Video won\'t load:</b> check your Wi-Fi, then pull down to refresh.', '<b>Camera blocked (designers):</b> on iPhone, go to Settings › Safari › Camera and Microphone, and set them to Allow.'])}
   <div class="card lime"><p class="lbl lime">Questions? Contact support</p>
