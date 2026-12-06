@@ -271,3 +271,10 @@ nav a.on{color:var(--lime)}
 @keyframes fogB{0%{transform:scaleX(-1) translate(-6%,-1%) scale(1.05)}100%{transform:scaleX(-1) translate(4%,2%) scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.hero2 .fog{animation:none}}
 .seg a.sw{min-height:30px;padding:0 12px;font-size:12px;color:var(--ink);border:1px solid #444;background:#0B0B0B;white-space:nowrap}
+
+/* Dark backing so the moving background lights pass behind words, not through them */
+.plate{display:flex;flex-direction:column;gap:14px;background:rgba(11,11,11,.9);border:1px solid #1f1f1f;border-radius:16px;padding:14px}
+main>:is(h1,h2,p,.between):not(.slogan):not(.err),.testzone>:is(h1,h2,p,.between){background:rgba(11,11,11,.88);border-radius:12px;padding:6px 12px;margin-left:0;margin-right:0;width:fit-content;max-width:100%;box-sizing:border-box}
+main>.between,.testzone>.between{width:100%}
+main>h1,.testzone>h1{padding:4px 12px}
+main>.back,.testzone>.back{background:rgba(11,11,11,.88);border-radius:999px;padding:6px 12px;width:fit-content}
