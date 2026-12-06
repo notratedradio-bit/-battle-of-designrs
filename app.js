@@ -133,7 +133,7 @@ function viewHome() {
   const soonCard = `<div class="card" style="gap:4px"><p class="lbl lime">Coming soon</p>
   ${[['#/store', '◎', 'Viewer Store', 'Earn free tokens, get clothes from brands'], ['#/host', '🏆', 'Host your own battles', 'For brands, boutiques and stores'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like'], ['#/example/battle', '▶', 'Battle example', 'What a live battle looks like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `<div class="brandhero"><img src="img/logo-e.jpg" alt="Battle of Designrs logo"><p class="slogan">We took out the E. <span>Not everyone makes the cut.</span></p></div>${spots}${liveCard}${hero}
+  return `<div class="brandhero"><img src="img/logo-e.png" alt="Battle of Designrs logo"><p class="slogan">We took out the E. <span>Not everyone makes the cut.</span></p></div>${spots}${liveCard}${hero}
   <div class="between"><p class="lbl">Battles</p><a class="small" href="#/battles">See all</a></div>
   ${S.battles.filter(b => stageOf(b) !== 'done').map(schedRow).join('') || '<div class="card dash"><p class="body">No battles scheduled yet. Check back soon.</p></div>'}
   ${test}${soonCard}${helpCard}`;
