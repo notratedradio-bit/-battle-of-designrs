@@ -113,7 +113,7 @@ function viewHome() {
     <p class="body">${esc(handleOf(b.designer_a))} vs ${esc(handleOf(b.designer_b))} · ${esc(tz(b.starts_at))}</p><a class="btn full" href="#/battle/${b.id}">See battle</a></div>`;
   }
   const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 2 - c.designers);
-  const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
+  const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png?v=3" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
   const test = `<div class="card alertcard"><div class="alertbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Alert · Designers wanted</span><span class="blink"></span></div><h2 style="font-size:30px">WE'RE LOOKING FOR 2 DESIGNERS</h2>
   <p class="body">Streetwear only. Send 4 pieces you've made, and we'll pick 2 designers for the first live 1v1 battle.</p>
   <div class="between"><span class="bold">${left ? `${left} of 2 spots open` : 'Both spots are filled'}</span><span class="small">${c.designers} picked</span></div>
@@ -133,7 +133,7 @@ function viewHome() {
   const soonCard = `<div class="card" style="gap:4px"><p class="lbl lime">Coming soon</p>
   ${[['#/store', '◎', 'Viewer Store', 'Earn free tokens, get clothes from brands'], ['#/host', '🏆', 'Host your own battles', 'For brands, boutiques and stores'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like'], ['#/example/battle', '▶', 'Battle example', 'What a live battle looks like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
   const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `<div class="hero2"><img src="img/hero.jpg" alt="Battle of Designrs. Not everyone makes the cut."><i class="limepulse"></i><i class="fog f1"></i><i class="fog f2"></i><a class="heroabout" href="#/about">WHAT IS BATTLE<br>OF DESIGNRS? ›</a></div>${spots}${liveCard}${hero}
+  return `<div class="hero2"><img src="img/hero.jpg?v=3" alt="Battle of Designrs. Not everyone makes the cut."><i class="limepulse"></i><i class="fog f1"></i><i class="fog f2"></i><a class="heroabout" href="#/about">WHAT IS BATTLE<br>OF DESIGNRS? ›</a></div>${spots}${liveCard}${hero}
   ${test}${soonCard}${helpCard}`;
 }
 
@@ -1361,7 +1361,7 @@ async function drawFlyer() {
   const { app, pick } = S.flyer, x = cv.getContext('2d'), W = 1080, H = 1350, L = '#C8F031';
   const load = src => new Promise(r => { const im = new Image(); if (/^https?:/.test(src) && !src.startsWith(location.origin)) im.crossOrigin = 'anonymous'; im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
   try { await document.fonts.load('80px Anton'); await document.fonts.load('800 40px Inter'); } catch {}
-  const [photo, logo] = await Promise.all([load((app.photos || [])[pick] || ''), load('img/logo-e.png')]);
+  const [photo, logo] = await Promise.all([load((app.photos || [])[pick] || ''), load('img/logo-e.png?v=3')]);
   x.fillStyle = '#0B0B0B'; x.fillRect(0, 0, W, H);
   const g = x.createRadialGradient(W / 2, 560, 60, W / 2, 560, 700); g.addColorStop(0, 'rgba(200,240,49,.45)'); g.addColorStop(1, 'rgba(200,240,49,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   if (logo) { const lw = 250, lh = lw * logo.height / logo.width; x.drawImage(logo, (W - lw) / 2, 18, lw, lh); }
@@ -1668,7 +1668,7 @@ function showInstall(force) {
   else steps = `<ol class="body" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px">${li('Tap the <b>⋮</b> menu at the top right of your browser.')}${li('Tap <b>Install app</b> or <b>Add to Home screen</b>.')}${li('Tap <b>Install</b> or <b>Add</b>. Done!')}</ol>`;
   document.body.insertAdjacentHTML('beforeend', `<div class="pop" data-kind="install" data-act="popclose" data-overlay="1" role="dialog" aria-modal="true" aria-label="Get the app"><div class="box">
     <button class="x" data-act="popclose" aria-label="Close">×</button>
-    <div class="in" style="padding-top:26px"><img src="icon-192.png" alt="" style="width:84px;height:84px;border-radius:20px;align-self:center;object-fit:cover">
+    <div class="in" style="padding-top:26px"><img src="icon-192.png?v=3" alt="" style="width:84px;height:84px;border-radius:20px;align-self:center;object-fit:cover">
     <h2 style="font-size:30px">GET THE APP</h2><p class="small" style="margin:0">Free. No App Store needed. Takes about 10 seconds, and it opens full screen from your home screen like any app.</p>
     ${steps}<button class="back" style="align-self:center" data-act="popclose">Not now</button></div></div></div>`);
   return true;
@@ -1722,7 +1722,7 @@ function startPopTimer(delay = 15000) {
   const showIntro = !seen || Date.now() - lastIntro > 24 * 3600e3 || /[?&]intro=1/.test(location.search); // first visit, then once a day
   if (!showIntro) startPops();
   else { try { localStorage.setItem('bod-intro', String(Date.now())); } catch {}
-    document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><picture class="introvid"><source srcset="img/intro.webp" type="image/webp"><img src="img/intro.gif" alt="Battle of Designrs intro: scissors cut the E out of designers. Not everyone makes the cut." style="width:100%;height:auto;display:block;border-radius:16px"></picture>
+    document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><picture class="introvid"><img src="img/hero.jpg?v=3" alt="Battle of Designrs. Not everyone makes the cut." style="width:100%;height:auto;display:block;border-radius:16px"></picture>
     <button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`); }
   const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
   await loadProfile(); await loadCore(); route();
