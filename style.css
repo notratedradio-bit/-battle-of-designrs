@@ -340,3 +340,15 @@ picture.introvid{display:block;aspect-ratio:auto;background:none}
 .info{gap:8px}.info-h{font-size:clamp(24px,7vw,32px);margin:0;line-height:1}
 .info .mrow{padding:10px 0}.info .mi{font-weight:900}
 .info .mrow>.mi{flex:none}.info .mrow>span:last-child{flex:1;min-width:0}
+
+/* Lime icons with red outline (app-wide icon boxes) */
+.mi{background:#121212;color:var(--lime);border:1.5px solid #E0201B;box-shadow:0 0 8px rgba(224,32,27,.45),inset 0 0 6px rgba(224,32,27,.15);font-weight:900;text-shadow:0 0 10px rgba(200,240,49,.55)}
+.mi svg{filter:drop-shadow(0 0 4px rgba(200,240,49,.55))}
+/* Neon lime glow behind the home video */
+.adstage{position:relative;padding:4px;margin:6px 0 4px}
+.adstage::before{content:'';position:absolute;inset:-22px -14px;border-radius:28px;background:radial-gradient(ellipse at center,rgba(200,240,49,.85) 0%,rgba(200,240,49,.35) 50%,transparent 75%);filter:blur(16px);z-index:0;animation:adglow 2.4s ease-in-out infinite}
+.adstage::after{content:'';position:absolute;inset:0;border-radius:18px;background:repeating-linear-gradient(0deg,rgba(200,240,49,.10) 0 1px,transparent 1px 4px);z-index:0;pointer-events:none}
+.adstage>.adwrap{position:relative;z-index:1;border:2px solid var(--lime);box-shadow:0 0 14px rgba(200,240,49,.9),0 0 44px 10px rgba(200,240,49,.45);animation:adbox 2.4s ease-in-out infinite}
+@keyframes adbox{0%,100%{box-shadow:0 0 12px rgba(200,240,49,.7),0 0 34px 6px rgba(200,240,49,.35)}50%{box-shadow:0 0 18px rgba(200,240,49,1),0 0 56px 14px rgba(200,240,49,.55)}}
+@keyframes adglow{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.adstage::before{animation:none}}
