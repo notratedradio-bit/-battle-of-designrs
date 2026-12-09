@@ -210,7 +210,7 @@ async function renderBattleStage(id, force) {
   const steps = ['flip', 'live1', 'live2', 'voting', 'done'], si = steps.indexOf(st);
   document.getElementById('b-steps').innerHTML = steps.map((s, i) => `<span class="${si >= i ? 'on' : ''}"></span>`).join('');
   document.getElementById('b-tag').innerHTML = tagFor(b, st);
-  if (isShow(b)) { const ss = showStageOf(b); if (SHOW_LIVE.includes(ss)) { document.getElementById('b-tag').innerHTML = ss === 'greenroom' ? '<span class="tag main">Checking in</span>' : '<span class="tag live">Live</span>'; renderShow(b); return; } if (document.getElementById('show')) { force = true; lkLeave(); } }
+  if (isShow(b)) { const ss = showStageOf(b); if (SHOW_LIVE.includes(ss)) { document.getElementById('b-tag').innerHTML = ss === 'greenroom' ? '<span class="tag main">Checking in</span>' : '<span class="tag live">Live</span>'; renderShow(b); return; } if (document.getElementById('show')) { force = true; lkLeave(); fsBody(false); } }
   if (!force && st === lastStage && !['voting', 'done'].includes(st)) return;
   lastStage = st;
   const [[f, fy], [s2, sy]] = order(b);
@@ -283,7 +283,7 @@ function drawChat(id) {
   let blocked = []; try { blocked = JSON.parse(localStorage.getItem('bod-blocked') || '[]'); } catch {}
   const list = S.chat.filter(m => (!m.removed || isAdmin()) && !blocked.includes(m.user_id));
   c.innerHTML = list.length ? list.map(m => `<div class="msg"${S.user && !isAdmin() && m.user_id !== S.user.id ? ` data-act="msgmenu" data-id="${m.id}" style="cursor:pointer"` : ''}><b>${esc(m.display_name)}</b><span style="${m.removed ? 'opacity:.4;text-decoration:line-through' : ''}">${esc(m.body)}</span>${isAdmin() && !m.removed ? `<button class="rm" data-act="rmchat" data-id="${m.id}">Remove</button>` : ''}</div>`).join('') : '<p class="small">No messages yet. Say something.</p>';
-  c.scrollTop = c.scrollHeight;
+  c.scrollTop = c.scrollHeight; fsChat();
   const say = document.getElementById('say');
   say.innerHTML = S.user ? `<form class="say" id="sayf"><input id="say-t" maxlength="200" placeholder="Chat as ${esc(S.profile?.display_name || 'fan')}" autocomplete="off"><button class="btn sm">Send</button></form>` : '<a class="btn ghost full sm" href="#/me">Sign in to chat and vote</a>';
   const f = document.getElementById('sayf');
@@ -967,6 +967,13 @@ function showAudio(b) {
   const act = showActive(b, showStageOf(b));
   [0, 1].forEach(i => { const a = document.getElementById('a-' + i); if (a) { a.muted = !(LK.sound && i === act); if (!a.muted) a.play().catch(() => {}); } });
 }
+function fsBody(on) { document.body.classList.toggle('fsopen', !!on); }
+function fsChat() {
+  const c = document.getElementById('fschat'); if (!c) return;
+  let blocked = []; try { blocked = JSON.parse(localStorage.getItem('bod-blocked') || '[]'); } catch {}
+  const list = (S.chat || []).filter(m => !m.removed && !blocked.includes(m.user_id)).slice(-6);
+  c.innerHTML = list.map(m => `<div class="fsmsg"><b>${esc(m.display_name)}</b> ${esc(m.body)}</div>`).join('');
+}
 function renderShow(b) {
   const el = document.getElementById('b-stage'); if (!el) return;
   if (!S.user) { if (!document.getElementById('membersonly')) el.innerHTML = `<div id="membersonly" class="sframe"><div class="card" style="border:0;border-radius:12px 12px 0 0;text-align:center;align-items:center;padding:28px 16px"><p class="lbl lime">Members only</p><h2 style="font-size:28px">SIGN IN TO WATCH</h2><p class="body">This battle is only for people who signed up. Sign in with your email to watch, chat and vote.</p><a class="btn full" href="#/me">Sign in</a></div><a class="sbar" ${sponsorHref(b)}>${sponsorBar(b)}</a></div>`; return; }
@@ -976,7 +983,12 @@ function renderShow(b) {
   if (!document.getElementById('show')) {
     el.innerHTML = `<div id="show"><div class="sframe"><div class="sstage" id="sstage">
       ${[0, 1].map(i => `<div class="vbox" id="vb-${i}"><video id="v-${i}" playsinline autoplay muted></video><div class="off" id="off-${i}">${H(i)}<br><span class="small">Waiting for video…</span></div><span class="nm">${H(i)}</span><span class="look" id="look-${i}"></span></div>`).join('')}
-      <div class="sover" id="sover"></div></div><a class="sbar" id="sbar"></a></div>
+      <div class="sover" id="sover"></div>
+      <div class="fshud" id="fshud">
+        <div class="fstop"><span class="fslive"><span>LIVE</span></span><div class="fsinfo"><b id="fslabel"></b><span class="fsclock" id="fsclock"></span></div><span class="fseye" id="fseye"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="fseyen">0</span></span><button class="fsx" data-act="shfsoff" data-id="${id}" aria-label="Exit full screen">✕</button></div>
+        <div class="fsup" id="fsup"></div>
+        <div class="fsbot"><div class="fschat" id="fschat"></div><div class="fsctl" id="fsctl"></div>${mine < 0 ? `<form class="fssay" id="fssay"><input id="fssay-t" maxlength="200" placeholder="Say something…" autocomplete="off"><button class="btn sm">Send</button></form>` : ''}</div>
+      </div></div><a class="sbar" id="sbar"></a></div>
       <div class="between" style="margin-top:10px"><b id="slabel"></b><span class="clock" id="sclock" style="font-size:22px"></span></div>
       <div class="wrap" id="sctl" style="margin-top:8px"></div><p class="small" id="snote" style="margin:6px 0 0"></p></div>`;
   }
@@ -986,7 +998,7 @@ function renderShow(b) {
   const act = showActive(b, st, now);
   const layout = ['round1', 'round2'].includes(st) ? 'full-' + act : st === 'intermission' ? 'none' : 'split';
   document.getElementById('sstage').className = 'sstage ' + layout + (act >= 0 && layout === 'split' ? ' act-' + act : '');
-  [0, 1].forEach(i => { const l = document.getElementById('look-' + i); l.textContent = (st === 'round1' || st === 'round2') && i === act ? `Look ${i ? b.look_b : b.look_a} of 4` : ''; l.style.display = l.textContent ? '' : 'none'; });
+  [0, 1].forEach(i => { const l = document.getElementById('look-' + i); l.textContent = ''; l.style.display = 'none'; });
   // overlay, label, clock
   const end = { greenroom: b.live_at ? new Date(b.live_at).getTime() : new Date(b.starts_at).getTime(), countdown: t.cd, introA: t.ia, introB: t.ib, flip: t.flip, round1: t.r1e, intermission: t.im, round2: t.r2e, faceoff: t.fo }[st];
   const left = Math.max(0, end - now), secs = Math.ceil(left / 1e3);
@@ -1005,7 +1017,7 @@ function renderShow(b) {
   } else if (st === 'round1' || st === 'round2') label = `${st === 'round1' ? 'Round 1' : 'Round 2'} · ${H(act)}`;
   else if (st === 'intermission') {
     label = 'Intermission';
-    over = `<div class="sbox wide"><p class="lbl">Up next</p><p class="big" style="font-size:30px;margin:2px 0">${H(1 - fi)}</p><p class="small" style="margin:0 0 10px">20 minutes · 4 looks</p><div class="spon">${b.sponsor ? `<span class="small">Brought to you by</span><b>${esc(b.sponsor)}</b>` : `<b>Your ad here</b><span class="small">Sponsor this intermission</span>`}</div></div>`;
+    over = `<div class="sbox wide"><p class="lbl">Up next</p><p class="big" style="font-size:30px;margin:2px 0">${H(1 - fi)}</p><p class="small" style="margin:0 0 10px">20 minutes</p><div class="spon">${b.sponsor ? `<span class="small">Brought to you by</span><b>${esc(b.sponsor)}</b>` : `<b>Your ad here</b><span class="small">Sponsor this intermission</span>`}</div></div>`;
   } else if (st === 'faceoff') label = `Final word · ${H(act)}`;
   const so = document.getElementById('sover'); if (so.dataset.k !== over) { so.dataset.k = over; so.innerHTML = over; }
   document.getElementById('slabel').innerHTML = `<span class="dot"></span>${label}`;
@@ -1016,16 +1028,31 @@ function renderShow(b) {
   if (mine >= 0) {
     if (st === 'greenroom' && !b.live_at) ctl = (mine === 0 ? b.ready_a : b.ready_b) ? '<span class="tag vote">You\'re ready ✓</span>' : '<button class="btn sm" data-act="shready" data-id="' + id + '">Camera on + I\'m READY</button>';
     if (st === 'flip' && mine === fw && now - t.ib >= 5000) ctl = `<button class="btn sm" data-act="shfirst" data-id="${id}" data-v="1">I'll go first</button><button class="btn ghost sm" data-act="shfirst" data-id="${id}" data-v="0">I'll go second</button>`;
-    if ((st === 'round1' || st === 'round2') && mine === act && (mine ? b.look_b : b.look_a) < 4) ctl = `<button class="btn sm" data-act="shlook" data-id="${id}">Next look →</button>`;
     if (LK.local) ctl += '<button class="btn ghost sm" data-act="lkflip">Flip camera</button>';
     else if (st !== 'greenroom' || b.live_at) ctl += `<button class="btn ghost sm" data-act="shcam" data-id="${id}">Turn camera on</button>`;
-    note = { greenroom: 'Test your camera and mic, then tap READY. Stay on this screen for the whole show.', introA: mine === 0 ? 'You\'re on: introduce yourself and your brand (90 seconds).' : 'Your intro is next.', introB: mine === 1 ? 'You\'re on: introduce yourself and your brand (90 seconds).' : 'You\'re done with your intro.', round1: mine === act ? 'Your round: show your 4 looks. Tap Next look as you go.' : 'Your opponent\'s round. Stay ready.', round2: mine === act ? 'Your round: show your 4 looks. Tap Next look as you go.' : 'You\'re done. Stay on for the final word.', faceoff: mine === act ? 'Final word: 30 seconds. Make it count.' : 'Final word: you\'re up next or done.' }[st] || '';
+    note = { greenroom: 'Test your camera and mic, then tap READY. Stay on this screen for the whole show.', introA: mine === 0 ? 'You\'re on: introduce yourself and your brand (90 seconds).' : 'Your intro is next.', introB: mine === 1 ? 'You\'re on: introduce yourself and your brand (90 seconds).' : 'You\'re done with your intro.', round1: mine === act ? 'Your round: show your pieces your way. You have 20 minutes.' : 'Your opponent\'s round. Stay ready.', round2: mine === act ? 'Your round: show your pieces your way. You have 20 minutes.' : 'You\'re done. Stay on for the final word.', faceoff: mine === act ? 'Final word: 30 seconds. Make it count.' : 'Final word: you\'re up next or done.' }[st] || '';
   } else {
     ctl = st === 'greenroom' ? '' : LK.sound ? '<span class="tag">Sound on</span>' : `<button class="btn sm" data-act="shsound" data-id="${id}">Tap for sound</button>`;
     note = st === 'greenroom' ? 'Get comfortable. The show starts soon.' : st === 'faceoff' ? 'Voting opens right after this. One vote per person.' : 'Chat is open below.';
   }
   const sc = document.getElementById('sctl'); if (sc.dataset.k !== ctl) { sc.dataset.k = ctl; sc.innerHTML = ctl; }
   document.getElementById('snote').textContent = note;
+  // full screen
+  const fs = !(S.fsOff || {})[id];
+  document.getElementById('show').classList.toggle('fs', fs); fsBody(fs);
+  if (!fs) ctl += `<button class="btn ghost sm" data-act="shfson" data-id="${id}">Full screen</button>`;
+  const sc2 = document.getElementById('sctl'); if (sc2.dataset.k !== ctl) { sc2.dataset.k = ctl; sc2.innerHTML = ctl; }
+  const fc = document.getElementById('fsctl'), fctl = fs ? ctl : ''; if (fc.dataset.k !== fctl) { fc.dataset.k = fctl; fc.innerHTML = fctl; }
+  document.getElementById('fslabel').textContent = label;
+  const fck = document.getElementById('fsclock'); fck.textContent = st === 'countdown' ? '' : fmt(left); fck.style.color = ck.style.color;
+  let eye = 0; if (LK.room) { eye = LK.room.numParticipants || (LK.room.remoteParticipants.size + 1); LK.room.remoteParticipants.forEach(p => { if (String(p.identity).startsWith('d:')) eye--; }); if (mine >= 0) eye--; }
+  document.getElementById('fseyen').textContent = Math.max(0, eye).toLocaleString();
+  const up = st === 'introA' ? H(1) : st === 'round1' ? H(1 - fi) : st === 'round2' ? 'Final word' : st === 'faceoff' ? 'Voting' : '';
+  const upEl = document.getElementById('fsup'), upH = up ? `<span class="small">Up next</span> <b>${up}</b>` : '';
+  if (upEl.dataset.k !== upH) { upEl.dataset.k = upH; upEl.innerHTML = upH; upEl.style.display = up ? '' : 'none'; }
+  const ff = document.getElementById('fssay');
+  if (ff && !ff.onsubmit) ff.onsubmit = async e => { e.preventDefault(); const inp = document.getElementById('fssay-t'), v = inp.value.trim(); if (!v) return; inp.value = ''; inp.blur(); const { error } = await sb.from('chat_messages').insert({ battle_id: id, display_name: S.profile?.display_name || 'fan', body: v }); if (error) toast(error.message); };
+  if (!document.getElementById('fschat').dataset.on) { document.getElementById('fschat').dataset.on = '1'; fsChat(); }
   // stream connection: designers from the green room, viewers from the countdown
   if (mine >= 0 && (b.live_at || (st === 'greenroom' && (mine === 0 ? b.ready_a : b.ready_b)))) showConnect(b, true);
   else if (mine < 0 && st !== 'greenroom') showConnect(b, false);
@@ -1035,6 +1062,7 @@ function renderShow(b) {
 }
 async function showAct(a, id, el) {
   const b = S.battles.find(x => x.id === id); if (!b) return;
+  if (a === 'shfsoff' || a === 'shfson') { S.fsOff = S.fsOff || {}; S.fsOff[id] = a === 'shfsoff'; renderShow(b); if (a === 'shfson') document.getElementById('show')?.scrollIntoView(); return; }
   if (a === 'shsound') { LK.sound = true; try { await LK.room?.startAudio(); } catch {} showAudio(b); renderShow(b); return; }
   if (a === 'shcam') { await showConnect(b, true); renderShow(b); return; }
   if (a === 'shready') {
@@ -1415,7 +1443,7 @@ async function route() {
     history.replaceState(null, '', location.pathname + location.search + '#/me');
     setTimeout(() => sheet(`<p class="lbl red">${expired ? 'That sign-in link expired' : 'Sign-in didn\'t work'}</p><p class="body" style="margin:0">No problem. Enter your email again and use the <b>6-digit code</b> from the new email instead of the link. Codes work in any browser or the home-screen app.</p><button class="btn full" data-act="close">Got it</button>`), 300);
   }
-  closeReel(); clearTimers(); lastStage = null; lastResultKey = null; lkLeave();
+  closeReel(); clearTimers(); lastStage = null; lastResultKey = null; lkLeave(); fsBody(false);
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
   const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', vote: 'designers', flyer: 'me', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));

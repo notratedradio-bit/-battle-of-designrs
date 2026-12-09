@@ -363,3 +363,38 @@ picture.introvid{display:block;aspect-ratio:auto;background:none}
 .whatbtn{color:var(--lime);animation:whatpulse 1.6s ease-in-out infinite}
 @keyframes whatpulse{0%,100%{text-shadow:0 0 4px rgba(200,240,49,.5);opacity:.85}50%{text-shadow:0 0 10px rgba(200,240,49,1),0 0 22px rgba(200,240,49,.8);opacity:1}}
 @media (prefers-reduced-motion:reduce){.whatbtn{animation:none}}
+/* full-screen live screen */
+.fshud{display:none}
+body.fsopen{overflow:hidden}
+body.fsopen nav,body.fsopen .top{visibility:hidden}
+#show.fs{position:fixed;inset:0;z-index:50;background:#000}
+#show.fs .sframe{height:100%;border:0;border-radius:0;box-shadow:none;background:#000;display:flex;flex-direction:column}
+#show.fs .sstage{aspect-ratio:auto;flex:1;border-radius:0}
+#show.fs .sstage.full-0 video,#show.fs .sstage.full-1 video{object-fit:cover}
+#show.fs .sstage.split{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+#show.fs .sbar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#show.fs > .between,#show.fs > #sctl,#show.fs > #snote{display:none}
+#show.fs .fshud{display:flex;flex-direction:column;justify-content:space-between;position:absolute;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) 12px 12px;z-index:3;background:linear-gradient(rgba(0,0,0,.55),transparent 22%,transparent 55%,rgba(0,0,0,.7))}
+.fstop{display:flex;align-items:center;gap:10px}
+.fslive{width:54px;height:54px;flex:none;border-radius:50%;background:var(--lime);display:grid;place-items:center;box-shadow:0 0 18px rgba(200,240,49,.6)}
+.fslive span{font-family:Anton,Impact,sans-serif;font-size:16px;letter-spacing:1px;color:#E0201B;text-shadow:0 0 6px #FF3B2E,0 0 14px rgba(255,59,46,.9);animation:fsglow 1.4s ease-in-out infinite}
+@keyframes fsglow{50%{text-shadow:0 0 3px #FF3B2E,0 0 6px rgba(255,59,46,.5)}}
+.fsinfo{display:flex;flex-direction:column;min-width:0;flex:1}
+.fsinfo b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000}
+.fsclock{font-family:Anton,Impact,sans-serif;font-size:24px;line-height:1.1;text-shadow:0 1px 4px #000}
+.fseye{display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.6);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:800}
+.fsx{pointer-events:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
+.fsup{align-self:center;margin-top:10px;background:rgba(0,0,0,.72);border:1px solid var(--red);border-radius:999px;padding:6px 14px;font-size:14px;box-shadow:0 0 14px rgba(255,59,46,.45)}
+.fsup b{color:var(--lime)}
+.fsbot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.fschat{display:flex;flex-direction:column;gap:5px;max-height:34vh;overflow:hidden;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 30%);mask-image:linear-gradient(transparent,#000 30%)}
+.fsmsg{align-self:flex-start;max-width:85%;background:rgba(0,0,0,.5);border-radius:12px;padding:5px 10px;font-size:14px;animation:fsin .3s ease-out}
+.fsmsg b{color:var(--lime);margin-right:4px}
+@keyframes fsin{from{transform:translateY(14px);opacity:0}}
+.fsctl{display:flex;flex-wrap:wrap;gap:8px;pointer-events:auto}
+.fsctl:empty{display:none}
+.fssay{display:flex;gap:8px;pointer-events:auto}
+.fssay input{flex:1;min-width:0;background:rgba(0,0,0,.6);border:1px solid var(--line);border-radius:999px;color:#fff;padding:10px 14px;font-size:16px}
+#show.fs .vbox .nm{display:none}
+#show.fs .vbox .off{display:flex;flex-direction:column;justify-content:center;align-items:center}
+body.fsopen .toast{z-index:60;bottom:140px}
