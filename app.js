@@ -126,7 +126,7 @@ function viewHome() {
   <details class="phasebox"><summary>${PHASES[phaseNow()][0]} · ${PHASES[phaseNow()][1]} <span>See all ›</span></summary>${phaseRows()}</details></div>`;
   const liveCard = `<a class="card hot livebox" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><canvas class="zapcv" aria-hidden="true"></canvas><span class="dot livedot"></span><span style="flex:1;min-width:0"><b style="font-size:16px">Live</b><br><span class="small livesub">In the app</span></span><video class="liveloop wide" src="img/live-loop2.mp4" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video><span class="btn sm watchglow" style="flex:none;white-space:nowrap">Watch now ›</span></a>`;
   const sec = (lbl, title, body, rows, btn) => `<div class="card info"><p class="lbl lime">${lbl}</p><h2 class="info-h">${title}</h2>${body ? `<p class="body" style="margin:0">${body}</p>` : ''}<div class="info-rows">${rows.map(([i, t, d]) => `<div class="mrow"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span></div>`).join('')}</div>${btn || ''}</div>`;
-  const what = sec('What is Battle of Designrs?', 'LIVE 1V1 DESIGNER BATTLES', 'Two fashion designers go live in the app, show their pieces, and the people watching vote for the winner. No judges. The crowd decides. <b style="color:var(--lime)">Not everyone makes the cut.</b>', [
+  const what = '<div id="whatis"></div>' + sec('What is Battle of Designrs?', 'LIVE 1V1 DESIGNER BATTLES', 'Two fashion designers go live in the app, show their pieces, and the people watching vote for the winner. No judges. The crowd decides. <b style="color:var(--lime)">Not everyone makes the cut.</b>', [
     ['1', 'The challenge', 'Two designers in the same style agree to battle.'],
     ['2', 'Go live', 'A coin flip picks who goes first. Each designer gets 20 minutes live to show their pieces.'],
     ['3', 'The vote', 'Voting opens for 1 hour. Everyone signed in gets one vote.'],
@@ -153,7 +153,7 @@ function viewHome() {
     ['⚙', 'You run it', 'Hosts are the admins of their own battles.']],
     '<p class="small" style="margin:0">Hosting opens after the test.</p><a class="btn ghost full" href="#/host">Learn about hosting</a>');
   const helpLink = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  const opener = `<div class="adstage"><div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=1" poster="img/ad-poster.jpg?v=1" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div></div>`;
+  const opener = `<div class="adstage"><div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=1" poster="img/ad-poster.jpg?v=1" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div></div><button class="btn full whatbtn" data-act="whatis">What is Battle of Designrs? ↓</button>`;
   return `${opener}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${helpLink}`;
 }
 
@@ -1579,6 +1579,7 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it anywhere to share.'); } catch { toast(APP_URL); }
     return;
   }
+  if (a === 'whatis') { document.getElementById('whatis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (a === 'adsound') { const v = document.getElementById('advid'); if (v) { v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); } el.textContent = v.muted ? '🔇 Tap for sound' : '🔊 Sound on'; } return; }
   if (a === 'rstyle') { S.rstyle = el.dataset.s; if (location.hash.startsWith('#/rankings')) trackPage('rankings'); if (el.dataset.go && location.hash !== '#/rankings') { location.hash = '#/rankings'; return; } return route(); }
   if (a === 'signout') { await sb.auth.signOut(); return; }

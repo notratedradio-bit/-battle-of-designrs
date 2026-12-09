@@ -356,3 +356,7 @@ picture.introvid{display:block;aspect-ratio:auto;background:none}
 .betanote{max-width:440px;width:100%;display:flex;flex-direction:column;gap:6px;text-align:left;background:rgba(11,11,11,.85);border:1.5px solid var(--lime);border-radius:16px;padding:14px 16px;box-shadow:0 0 18px rgba(200,240,49,.3);color:#ddd;font-size:14px;line-height:1.45}
 .betanote>b{font:400 26px/1 Anton,Impact,sans-serif;color:#fff;letter-spacing:.5px}
 .betanote span b{color:var(--lime)}
+
+.whatbtn{background:#E0201B;color:#fff;border:1.5px solid #ff4a45;box-shadow:0 0 16px rgba(224,32,27,.55);font-weight:900;letter-spacing:.3px;margin-top:6px}
+.whatbtn:hover{background:#f02a24}
+#whatis{scroll-margin-top:84px}
