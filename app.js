@@ -1720,7 +1720,7 @@ setInterval(checkUpdate, 5 * 60e3);
 setTimeout(checkUpdate, 4000);
 
 const IG = 'https://www.instagram.com/battleofdesignrs';
-const APP_URL = 'https://notratedradio-bit.github.io/-battle-of-designrs/';
+const APP_URL = 'https://battleofdesignrs.com/';
 function startPopTimer(delay = 15000) {
   let last = 0; try { last = +localStorage.getItem('bod-pop') || 0; } catch {}
   if (Date.now() - last < 24 * 3600e3) return;
