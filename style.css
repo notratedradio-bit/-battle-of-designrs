@@ -352,3 +352,7 @@ picture.introvid{display:block;aspect-ratio:auto;background:none}
 @keyframes adbox{0%,100%{box-shadow:0 0 12px rgba(200,240,49,.7),0 0 34px 6px rgba(200,240,49,.35)}50%{box-shadow:0 0 18px rgba(200,240,49,1),0 0 56px 14px rgba(200,240,49,.55)}}
 @keyframes adglow{0%,100%{opacity:.6}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.adstage::before{animation:none}}
+
+.betanote{max-width:440px;width:100%;display:flex;flex-direction:column;gap:6px;text-align:left;background:rgba(11,11,11,.85);border:1.5px solid var(--lime);border-radius:16px;padding:14px 16px;box-shadow:0 0 18px rgba(200,240,49,.3);color:#ddd;font-size:14px;line-height:1.45}
+.betanote>b{font:400 26px/1 Anton,Impact,sans-serif;color:#fff;letter-spacing:.5px}
+.betanote span b{color:var(--lime)}

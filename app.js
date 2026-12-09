@@ -660,7 +660,7 @@ function viewHost(step) {
   ${frameCard()}
   ${boostCard()}
   <a class="btn full" href="#/host/apply">Apply to host</a><a class="btn ghost full" href="#/profile/host">Preview a host profile</a>`;
-  return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
 function viewChallenge(step) {
@@ -736,7 +736,7 @@ function viewChallenge(step) {
   <li>Declining a challenge never costs points.</li></ul></div>
   ${boostCard()}
   <a class="btn full" href="#/challenge/new">Start a challenge</a>`;
-  return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
 function viewProfilePreview(step) {
@@ -766,7 +766,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div></div>
   <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @designer_two</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
   ${icons}<p class="small" style="margin:0">Tap a look to see it up close, or share it to Instagram and other social media. The number shows how many people viewed it.</p>${grid(['Look 1', 'Look 2', 'Look 3', 'Look 4', 'Battle win', 'Look 5', 'Process', 'Look 6', 'Look 7'])}`;
-  return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${withNote(b)}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
 function viewExample(step) {
@@ -794,7 +794,7 @@ function viewExample(step) {
     ${row(2, 'D1', '@designer_one', '9–3', 'Oakland', 30)}${row(3, 'D5', '@designer_five', '8–3', 'Minneapolis', 27)}${row(4, 'D2', '@designer_two', '7–4', 'Fresno', 25)}${row(5, 'D6', '@designer_six', '5–5', 'San Diego', 20)}${row(6, 'D7', '@designer_seven', '3–6', 'Sacramento', 13)}
     <div class="card"><p class="lbl">How points work</p><div class="pts"><span>Win</span><b>+3</b><span>Loss (you showed up)</span><b>+1</b><span>Beat someone ranked higher</span><b>+2</b><span>No-show</span><b>−2</b></div><p class="small" style="margin:0">The #1 designer in each style holds the title when the season ends.</p></div>`;
   }
-  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
 // ---------- in-app streaming (LiveKit) ----------
@@ -1188,7 +1188,7 @@ function viewStore() {
     <div class="bk"><b>Real sales</b><span>Viewers who miss out get your discount code.</span></div>
     <div class="bk"><b>A report after every drop</b><span>How many saw it, saved for it, got it, and used your code.</span></div>
     <a class="btn ghost full" href="#/partner">Get in touch</a></div>`;
-  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>TEST</span><span>TEST</span><span>TEST</span></div></div>`;
+  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
 // Full-screen reel viewer for profile posts: picture, caption on the picture, view count, share. No comments or likes.
@@ -1744,6 +1744,7 @@ function startPopTimer(delay = 15000) {
   if (!showIntro) startPops();
   else { try { localStorage.setItem('bod-intro', String(Date.now())); } catch {}
     document.body.insertAdjacentHTML('beforeend', `<div class="splash" id="splash"><picture class="introvid"><img src="img/hero.jpg?v=3" alt="Battle of Designrs. Not everyone makes the cut." style="width:100%;height:auto;display:block;border-radius:16px"></picture>
+    <div class="betanote"><p class="lbl lime" style="margin:0">Beta · Preview mode</p><b>You're early.</b><span>The app is in preview mode, so some features are locked for now. Claim your spot as a <b>viewer</b> or apply as a <b>designer</b> today, and you'll be first in when battles go live.</span></div>
     <button class="btn" style="min-width:200px" data-act="enter">Enter the app</button></div>`); }
   const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
   await loadProfile(); await loadCore(); route();
