@@ -152,9 +152,10 @@ function viewHome() {
     ['🎁', 'You pick the prize', 'A spot in your shop, cash, gear. It\'s up to you.'],
     ['⚙', 'You run it', 'Hosts are the admins of their own battles.']],
     '<p class="small" style="margin:0">Hosting opens after the test.</p><a class="btn ghost full" href="#/host">Learn about hosting</a>');
+  const peek = `<div class="card info"><p class="lbl lime">Sneak peek</p><h2 class="info-h">SEE WHAT'S COMING</h2><p class="small" style="margin:0">Previews of the app. Names and numbers are samples.</p><div class="info-rows">${[['#/profile', '👤', 'Designer &amp; host pages', 'See what designer and host profiles look like'], ['#/example/battle', '⚔', 'A live battle', 'See a battle from start to winner'], ['#/host', '🏆', 'Hosting', 'How brands and stores run their own battles'], ['#/store', '◎', 'Viewer Store', 'Earn tokens, get clothes from brands']].map(([h, i, t, d]) => `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px">›</span></a>`).join('')}</div></div>`;
   const helpLink = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const opener = `<div class="adstage"><div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=1" poster="img/ad-poster.jpg?v=1" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div></div><button class="btn full whatbtn" data-act="whatis">What is Battle of Designrs? ↓</button>`;
-  return `${opener}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${helpLink}`;
+  return `${opener}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
 }
 
 function sampleBattles() {

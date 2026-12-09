@@ -339,7 +339,7 @@ picture.introvid{display:block;aspect-ratio:auto;background:none}
 .adsnd{position:absolute;right:10px;bottom:10px;border:1px solid var(--lime);background:rgba(11,11,11,.8);color:#fff;font:800 12px Inter,sans-serif;border-radius:999px;padding:6px 12px;cursor:pointer}
 .info{gap:8px}.info-h{font-size:clamp(24px,7vw,32px);margin:0;line-height:1}
 .info .mrow{padding:10px 0}.info .mi{font-weight:900}
-.info .mrow>.mi{flex:none}.info .mrow>span:last-child{flex:1;min-width:0}
+.info .mrow>.mi{flex:none}.info .mrow>span:last-child{flex:1;min-width:0}.info a.mrow>span:nth-child(2){flex:1;min-width:0}.info a.mrow>span.tlime{flex:none}
 
 /* Lime icons with red outline (app-wide icon boxes) */
 .mi{background:#121212;color:var(--lime);border:1.5px solid #E0201B;box-shadow:0 0 8px rgba(224,32,27,.45),inset 0 0 6px rgba(224,32,27,.15);font-weight:900;text-shadow:0 0 10px rgba(200,240,49,.55)}
