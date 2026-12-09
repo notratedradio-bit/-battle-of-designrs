@@ -353,10 +353,11 @@ async function viewMe() {
   <div class="field"><label for="inv">Invite code (only if you're new)</label><input id="inv" autocapitalize="characters" maxlength="20" placeholder="ABC123"></div>` : ''}
   <label class="small" style="display:flex;gap:10px;align-items:flex-start;min-height:44px"><input type="checkbox" id="agree" required style="width:22px;height:22px;accent-color:var(--lime);flex:none;margin-top:1px"> <span>I'm 13 or older and I agree to the <a href="#/terms">Terms</a> and <a href="#/privacy">Privacy Policy</a>.</span></label>
   <button class="btn full">Email me a sign-in link</button>
-  <p class="small" id="sent"></p></form>
+  <div id="ts-box"></div><p class="small" id="sent"></p></form>
   <form id="codef" class="card" style="display:none"><p class="body">Using the app from your home screen? Type the 6-digit code from the email here instead of tapping the link.</p>
   <div class="field"><label for="code">Code from the email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>
-  <button class="btn full">Sign in with code</button><p class="err" id="code-err"></p></form>${moreList()}`;
+  <button class="btn full">Sign in with code</button><p class="err" id="code-err"></p></form>
+  <div class="card" style="gap:8px"><p class="small" style="margin:0;text-align:center">or</p><button class="btn full" data-act="gsignin" style="background:#fff;color:#111">${GOOGLE_G} Continue with Google</button><p class="small" style="margin:0;text-align:center">By continuing, you confirm you're 13 or older and agree to the <a href="#/terms">Terms</a> and <a href="#/privacy">Privacy Policy</a>.</p></div>${moreList()}`;
   const { data: apps } = await sb.from('applications').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
   const app = apps?.[0];
   const { data: fl } = await sb.from('follows').select('designer_id');
@@ -1268,7 +1269,7 @@ async function viewVote(code) {
       <div style="display:flex;gap:22px;justify-content:center"><div><b class="big tlime" style="font-size:34px">${x.votes}</b><br><span class="small">votes</span></div><div><b class="big" style="font-size:34px">#${i + 1}</b><br><span class="small">of ${list.length}</span></div></div>
       ${x.pending ? `<p class="small" style="margin:0">+${x.pending} new ${x.pending === 1 ? 'vote counts' : 'votes count'} after 24 hours</p>` : ''}
       ${!open ? '<span class="tag">Voting is closed</span>' : voted ? '<span class="tag vote" style="text-align:center">You voted for this designer ✓</span>' : votedOther ? `<span class="tag">You already voted for another designer</span>` : `<button class="btn full" data-act="castvote" data-code="${esc(x.code)}">Vote for ${esc(x.name)}</button>`}
-      <p class="small" style="margin:0">One vote per person. You'll verify your phone so every vote is real.</p>
+      <p class="small" style="margin:0">One vote per person. You'll connect Google so every vote is real.</p>
     </div>
     <div class="card" style="align-items:center;text-align:center;gap:10px"><p class="lbl lime" style="margin:0">Share this designer</p>${qrSvg(VOTE_URL(x.code), 170)}<p class="small" style="margin:0">Code: <b style="color:var(--ink)">${esc(x.code)}</b></p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%"><button class="btn sm" data-act="vshare" data-code="${esc(x.code)}" data-name="${esc(x.name)}">Share</button><button class="btn ghost sm" data-act="vcopy" data-code="${esc(x.code)}">Copy link</button></div></div>`;
@@ -1280,7 +1281,31 @@ async function viewVote(code) {
   ${list.length ? list.map((x, i) => `<a class="rk" href="#/vote/${encodeURIComponent(x.code)}"><span class="n">${i + 1}</span>${pic(x, 44)}<span><span class="handle">${esc(x.name)}</span><br><span class="small">${esc(x.handle || '')}${i < 6 ? ' · <b style="color:var(--lime)">Top 6</b>' : ''}</span></span><span class="p">${x.votes}<small>votes</small></span></a>`).join('')
     : `<div class="card dash"><p class="body" style="margin:0">No designers yet. Designers who apply show up here with their own vote code.</p><a class="btn full" href="#/me">Apply as a designer</a></div>`}`;
 }
-// Phone check: one phone number = one vote.
+// Free bot check (Cloudflare Turnstile). Paste the site key here once it's set up in Cloudflare + Supabase.
+const TURNSTILE_KEY = '';
+let turnstileToken = '';
+function mountTurnstile(id) {
+  if (!TURNSTILE_KEY) return; const el = document.getElementById(id); if (!el) return;
+  const go = () => window.turnstile && window.turnstile.render(el, { sitekey: TURNSTILE_KEY, theme: 'dark', callback: t => { turnstileToken = t; } });
+  if (window.turnstile) return go();
+  const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true; sc.onload = go; document.head.appendChild(sc);
+}
+// Google sign-in (free): used to make votes harder to fake.
+async function googleSignIn(code) {
+  try { if (code) localStorage.setItem('bod-vote', code); } catch {}
+  const redirectTo = location.origin + location.pathname;
+  let error;
+  if (S.user && sb.auth.linkIdentity) ({ error } = await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo } }));
+  if (!S.user || error) ({ error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }));
+  if (error) toast(/provider is not enabled|unsupported provider/i.test(error.message) ? 'Google sign-in is being turned on. Voting will be ready soon.' : error.message);
+}
+function googleSheet(code) {
+  sheet(`<h2 style="font-size:26px">ONE LAST STEP</h2><p class="body" style="margin:0">To keep every vote real, connect your Google account. It's free and takes a few seconds. One person = one vote.</p>
+  <button class="btn full" data-act="gvote" data-code="${esc(code)}" style="background:#fff;color:#111">${GOOGLE_G} Continue with Google</button>
+  <p class="small" style="margin:0">We only use it to check you're a real person. We never post anything. By continuing, you confirm you're 13 or older and agree to the <a href="#/terms">Terms</a> and <a href="#/privacy">Privacy Policy</a>.</p>`);
+}
+const GOOGLE_G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+// Phone check (optional, paid): one phone number = one vote.
 function phoneSheet(code) {
   sheet(`<h2 style="font-size:26px">VERIFY YOUR PHONE</h2><p class="body" style="margin:0">One phone = one vote. We'll text you a 6-digit code. We never show your number to anyone.</p>
   <form id="phf" style="display:flex;flex-direction:column;gap:10px"><div class="field"><label for="ph-n">Phone number</label><input id="ph-n" type="tel" inputmode="tel" autocomplete="tel" placeholder="(612) 555-0123" required></div>
@@ -1305,6 +1330,7 @@ async function castVote(code) {
   if (error) return toast(error.message);
   const msg = { ok: 'Vote counted! Share this designer to help them get picked.', already: 'You already voted. One vote per person.', own: 'You can\'t vote for yourself. Share your code instead!', closed: 'Voting is closed right now.', not_found: 'We couldn\'t find that designer.' }[data];
   if (data === 'need_phone') return phoneSheet(code);
+  if (data === 'need_google') return googleSheet(code);
   if (data === 'sign_in') { location.hash = '#/me'; return; }
   toast(msg || 'Done.'); route();
 }
@@ -1360,6 +1386,7 @@ async function drawFlyer() {
 }
 
 async function route() {
+  if (/access_token=|[?&]code=/.test(location.hash + location.search) && !S.oauthWait) { S.oauthWait = true; setTimeout(() => { S.oauthWait = false; if (/access_token=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/'); route(); }, 2500); return; }
   // Expired or already-used email link (often opened in a different browser or pre-opened by an email scanner)
   if (/error_code=|error=access_denied/.test(location.hash)) {
     const expired = /otp_expired|invalid|expired/i.test(decodeURIComponent(location.hash));
@@ -1400,6 +1427,7 @@ async function route() {
   main.innerHTML = (!p || p === 'golive' ? '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>' : '') + html; setWho();
   bindPage(p, arg);
   if (p === 'flyer') drawFlyer();
+  if (p === 'me') mountTurnstile('ts-box');
   if (!p) startZap();
   trackPage(p, arg);
   if (isAdmin() && Date.now() - (S.ipMark || 0) > 10 * 60e3) { S.ipMark = Date.now(); sb.rpc('mark_owner_ip').then(() => {}, () => {}); }
@@ -1420,7 +1448,7 @@ function bindPage(p) {
     e.preventDefault(); const em = document.getElementById('em').value.trim();
     try { localStorage.setItem('bod-optin', document.getElementById('optin').checked ? '1' : '0'); } catch {}
     const inv = (document.getElementById('inv')?.value || '').trim();
-    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, data: inv ? { invite: inv } : undefined } });
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, data: inv ? { invite: inv } : undefined, captchaToken: turnstileToken || undefined } });
     const full = error && /database error|signups_full/i.test(error.message);
     document.getElementById('sent').textContent = full ? `Sign-ups are full (all ${FAN_GOAL} spots taken). If you have an invite code, enter it above and try again.` : error ? error.message : 'Sent! Check your inbox and Spam/Junk. If it\'s in spam, tap "Not spam" first. Then tap the link or type the code below.';
     if (!error) spamPop(em);
@@ -1512,6 +1540,8 @@ document.addEventListener('click', async e => {
   if (a.startsWith('sh')) { showAct(a, id, el); return; }
   if (a === 'getapp') { showInstall(true); return; }
   if (a === 'castvote') { castVote(el.dataset.code); return; }
+  if (a === 'gvote') { googleSignIn(el.dataset.code); return; }
+  if (a === 'gsignin') { googleSignIn(''); return; }
   if (a === 'vcopy') { try { await navigator.clipboard.writeText(VOTE_URL(el.dataset.code)); toast('Link copied. Paste it anywhere to get votes.'); } catch { toast(VOTE_URL(el.dataset.code)); } return; }
   if (a === 'vshare') { const url = VOTE_URL(el.dataset.code); try { if (navigator.share) { await navigator.share({ title: 'Vote for ' + el.dataset.name, text: 'Vote for ' + el.dataset.name + ' on Battle of Designrs. Code: ' + el.dataset.code, url }); return; } } catch (er) { if (er?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it anywhere to get votes.'); } catch { toast(url); } return; }
   if (a === 'flypick') { S.flyer.pick = +el.dataset.i; document.querySelectorAll('[data-act="flypick"]').forEach(b => b.setAttribute('aria-pressed', b === el)); drawFlyer(); return; }
