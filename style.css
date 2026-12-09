@@ -360,3 +360,6 @@ picture.introvid{display:block;aspect-ratio:auto;background:none}
 .whatbtn{background:#E0201B;color:#fff;border:1.5px solid #ff4a45;box-shadow:0 0 16px rgba(224,32,27,.55);font-weight:900;letter-spacing:.3px;margin-top:6px}
 .whatbtn:hover{background:#f02a24}
 #whatis{scroll-margin-top:84px}
+.whatbtn{color:var(--lime);animation:whatpulse 1.6s ease-in-out infinite}
+@keyframes whatpulse{0%,100%{text-shadow:0 0 4px rgba(200,240,49,.5);opacity:.85}50%{text-shadow:0 0 10px rgba(200,240,49,1),0 0 22px rgba(200,240,49,.8);opacity:1}}
+@media (prefers-reduced-motion:reduce){.whatbtn{animation:none}}
