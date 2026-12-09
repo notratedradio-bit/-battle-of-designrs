@@ -159,20 +159,21 @@ function viewHome() {
 }
 
 function sampleBattles() {
-  const av = (t, top) => `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;font-size:15px">${t}</span>`;
+  const PIC = { '@true': 'img/av-true.jpg', '@denimdre': 'img/av-denimdre.jpg', '@inksilk': 'img/av-inksilk.jpg', '@brutal.drape': 'img/av-brutal.jpg' };
+  const av = (h, top) => PIC[h] ? `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;padding:0;overflow:hidden"><img src="${PIC[h]}?v=1" alt="${h}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></span>` : `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;font-size:15px">${h.slice(1, 3).toUpperCase()}</span>`;
   const up = (style, a, b, when, main) => `<div class="card${main ? ' lime' : ''}" style="gap:8px"><div class="between"><span class="tag${main ? ' main' : ''}">${main ? 'Main event · ' : ''}${style}</span><span class="small">${when}</span></div>
-    <div class="vs"><div>${av(a.slice(1, 3).toUpperCase())}<b style="font-size:14px;overflow-wrap:anywhere">${a}</b></div><span class="x">VS</span><div style="text-align:right"><span style="display:flex;justify-content:flex-end">${av(b.slice(1, 3).toUpperCase())}</span><b style="font-size:14px;overflow-wrap:anywhere">${b}</b></div></div>
+    <div class="vs"><div>${av(a)}<b style="font-size:14px;overflow-wrap:anywhere">${a}</b></div><span class="x">VS</span><div style="text-align:right"><span style="display:flex;justify-content:flex-end">${av(b)}</span><b style="font-size:14px;overflow-wrap:anywhere">${b}</b></div></div>
     <button class="btn ghost sm full" disabled>Remind me</button></div>`;
   const res = (style, a, av1, b, av2, when) => { const w = av1 >= av2; return `<div class="card" style="gap:8px"><div class="between"><span class="tag">${style}</span><span class="small">${when}</span></div>
-    <div class="vs"><div>${av(a.slice(1, 3).toUpperCase(), w)}<b style="font-size:14px">${a}</b><br><span class="big${w ? ' tlime' : ''}" style="font-size:24px">${av1}</span> <span class="small">votes${w ? ' · WIN' : ''}</span></div><span class="x">VS</span>
-    <div style="text-align:right">${`<span style="display:flex;justify-content:flex-end">${av(b.slice(1, 3).toUpperCase(), !w)}</span>`}<b style="font-size:14px">${b}</b><br><span class="big${!w ? ' tlime' : ''}" style="font-size:24px">${av2}</span> <span class="small">votes${!w ? ' · WIN' : ''}</span></div></div>
+    <div class="vs"><div>${av(a, w)}<b style="font-size:14px">${a}</b><br><span class="big${w ? ' tlime' : ''}" style="font-size:24px">${av1}</span> <span class="small">votes${w ? ' · WIN' : ''}</span></div><span class="x">VS</span>
+    <div style="text-align:right">${`<span style="display:flex;justify-content:flex-end">${av(b, !w)}</span>`}<b style="font-size:14px">${b}</b><br><span class="big${!w ? ' tlime' : ''}" style="font-size:24px">${av2}</span> <span class="small">votes${!w ? ' · WIN' : ''}</span></div></div>
     <div class="bar"><i class="w" style="width:${Math.round(av1 / (av1 + av2) * 100)}%"></i></div></div>`; };
   const rep = (title, len, shade) => `<div class="card" style="gap:8px;padding:12px"><div class="stage" style="background:${shade}"><div class="wait" style="background:none"><span><svg width="44" height="44" viewBox="0 0 24 24" fill="#C8F031" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><br><span class="small">${len}</span></span></div></div>
     <b>${title}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sm" disabled>Rewatch</button><button class="btn ghost sm" disabled>✂ Clip it</button></div></div>`;
   return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample battles</p><p class="small" style="margin:0">A quick look at how battles will show up here. Names are samples.</p><a class="btn ghost sm full" href="#/example/battle">See a live battle example</a></div>
   <div class="testzone">
   <p class="lbl">Upcoming</p>
-  ${up('Streetwear', '@kingsley.cuts', '@denimdre', 'Sat 7:00 PM', true)}
+  ${up('Streetwear', '@true', '@denimdre', 'Sat 7:00 PM', true)}
   <p class="lbl">Just finished</p>
   ${res('Avant-garde', '@inksilk', 74, '@brutal.drape', 81, 'Last night')}
   <p class="lbl">Missed it? Watch the recap</p>
@@ -295,7 +296,7 @@ function drawChat(id) {
 }
 
 const SAMPLE_RANKS = {
-  'Streetwear': [['@kingsley.cuts', 'Los Angeles', 11, 1, '6 win streak'], ['@denimdre', 'Oakland', 9, 3], ['@northside.threads', 'Minneapolis', 8, 3], ['@lowkey.lux', 'Fresno', 7, 4], ['@zay.made.it', 'San Diego', 5, 5], ['@crwn.studio', 'Sacramento', 3, 6]],
+  'Streetwear': [['@true', 'Los Angeles', 11, 1, '6 win streak'], ['@denimdre', 'Oakland', 9, 3], ['@northside.threads', 'Minneapolis', 8, 3], ['@lowkey.lux', 'Fresno', 7, 4], ['@zay.made.it', 'San Diego', 5, 5], ['@crwn.studio', 'Sacramento', 3, 6]],
   'Avant-garde': [['@maison.vela', 'Los Angeles', 10, 2, '4 win streak'], ['@odd.form', 'San Francisco', 8, 3], ['@inksilk', 'Long Beach', 7, 3], ['@brutal.drape', 'Minneapolis', 6, 5], ['@sculpt.wear', 'Oakland', 4, 5], ['@neon.hem', 'San Jose', 2, 7]],
   'Vintage / Thrift': [['@rerun.supply', 'Oakland', 12, 2, '5 win streak'], ['@thriftgod.tay', 'Los Angeles', 9, 4], ['@second.wind', 'St. Paul', 8, 4], ['@patchwork.pete', 'Fresno', 6, 5], ['@flip.vintage', 'San Diego', 5, 6], ['@goodwill.hunter', 'Sacramento', 2, 7]]
 };
