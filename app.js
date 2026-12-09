@@ -766,7 +766,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;gap:8px"><button class="btn sm" style="flex:1" onclick="const on=this.dataset.on!=='1';this.dataset.on=on?'1':'';this.textContent=on?'Updates on ✓':'Get updates';this.classList.toggle('ghost',on)">Get updates</button>${nab('Challenge', 'ghost')}${nab('Share', 'ghost')}</div><p class="small" style="margin:-4px 0 0">You'll get a notification in the app when this designer has a new battle, look, or win.</p>
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div></div>
   <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @undertheinfluence</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
-  ${icons}<p class="small" style="margin:0">Tap a look to see it up close, or share it to Instagram and other social media. The number shows how many people viewed it.</p>${grid(['The black THINKING tee', 'Live: round 1', 'The setup'], ['img/true1.jpg?v=1', 'img/true2.jpg?v=1', 'img/true3.jpg?v=1'])}`;
+  ${icons}<p class="small" style="margin:0">Tap a look to see it up close, or share it to Instagram and other social media. The number shows how many people viewed it.</p>${grid(['The black THINKING tee', 'Live: round 1', 'The setup'], ['img/true1.jpg?v=1', 'img/true2.jpg?v=2', 'img/true3.jpg?v=1'])}`;
   return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
