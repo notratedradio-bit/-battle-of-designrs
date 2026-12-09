@@ -114,11 +114,6 @@ function viewHome() {
   }
   const c = S.counts || { fans: 0, designers: 0 }, left = Math.max(0, 2 - c.designers);
   const getApp = isStandalone() ? '' : `<button class="card lime" data-act="getapp" style="text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer;flex-direction:row;align-items:center;gap:14px"><img src="icon-192.png?v=3" alt="" style="width:52px;height:52px;border-radius:12px"><span style="flex:1"><b style="font-size:16px">Get the app</b><br><span class="small">Add it to your home screen. Free, takes 10 seconds.</span></span><span class="tlime" style="font-size:22px">›</span></button>`;
-  const test = `<div class="card alertcard"><div class="alertbar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>Alert · Designers wanted</span><span class="blink"></span></div><h2 style="font-size:30px">WE'RE LOOKING FOR 2 DESIGNERS</h2>
-  <p class="body">Streetwear only. Send 4 pieces you've made, and we'll pick 2 designers for the first live 1v1 battle.</p>
-  <div class="between"><span class="bold">${left ? `${left} of 2 spots open` : 'Both spots are filled'}</span><span class="small">${c.designers} picked</span></div>
-  <div class="bar"><i class="w" style="width:${Math.min(100, c.designers / 2 * 100)}%"></i></div>
-  ${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re one of the designers</span>' : `<a class="btn full" href="#/me">${left ? 'Apply as a designer' : 'Join the designer waitlist'}</a>`}<a class="btn ghost full" href="#/vote">Vote for a designer</a></div>`;
   const left2 = Math.max(0, FAN_GOAL - fansShown()), fullNow = fansShown() >= FAN_GOAL;
   const spots = `<div class="card spots"><p class="lbl" style="color:#fff">${fullNow ? 'Sold out' : 'Limited spots'}</p>
   <h2 class="spots-h">ONLY <span>${FAN_GOAL.toLocaleString()}</span> VIEWERS GET IN</h2>
@@ -127,14 +122,37 @@ function viewHome() {
   <div class="bar" style="background:rgba(0,0,0,.35)"><i style="width:${Math.max(2, Math.min(100, fansShown() / FAN_GOAL * 100))}%;background:#fff"></i></div>
   ${S.user ? '<span class="tag" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff">You\'re in ✓ Your spot is saved</span>' : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}
   <details class="phasebox"><summary>${PHASES[phaseNow()][0]} · ${PHASES[phaseNow()][1]} <span>See all ›</span></summary>${phaseRows()}</details></div>`;
-  const about = `<a class="card" href="#/about" style="text-decoration:none"><p class="lbl lime">What is Battle of Designrs?</p><p class="body">A platform for live designer battles. Designers face off 1v1, brands and stores host their own events and tournaments, and viewers vote. The test is our first example.</p><span class="btn ghost full">About the platform &amp; the rules</span></a>`;
   const liveCard = `<a class="card hot livebox" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><canvas class="zapcv" aria-hidden="true"></canvas><span class="dot livedot"></span><span style="flex:1;min-width:0"><b style="font-size:16px">Live</b><br><span class="small livesub">In the app</span></span><video class="liveloop wide" src="img/live-loop2.mp4" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video><span class="btn sm watchglow" style="flex:none;white-space:nowrap">Watch now ›</span></a>`;
-  const storeCard = `<a class="card" href="#/store" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="font-size:24px;color:var(--lime)">◎</span><span style="flex:1"><b style="font-size:16px">Viewer Store</b> <span class="na" style="font-size:10px;padding:2px 8px">Coming soon</span><br><span class="small">Earn free tokens and get clothes from brands</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  const soonCard = `<div class="card" style="gap:4px"><p class="lbl lime">Coming soon</p>
-  ${[['#/store', '◎', 'Viewer Store', 'Earn free tokens, get clothes from brands'], ['#/host', '🏆', 'Host your own battles', 'For brands, boutiques and stores'], ['#/profile', '👤', 'Designer &amp; host pages', 'See what profiles will look like'], ['#/example/battle', '▶', 'Battle example', 'What a live battle looks like']].map(([h, i, t, d]) => `<a class="mrow" href="${h}"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime">›</span></a>`).join('')}</div>`;
-  const helpCard = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
-  return `<div class="hero2"><img src="img/hero.jpg?v=3" alt="Battle of Designrs. Not everyone makes the cut."><i class="limepulse"></i><i class="fog f1"></i><i class="fog f2"></i><a class="heroabout" href="#/about">WHAT IS BATTLE<br>OF DESIGNRS? ›</a></div>${spots}${liveCard}${hero}
-  ${test}${soonCard}${helpCard}`;
+  const sec = (lbl, title, body, rows, btn) => `<div class="card info"><p class="lbl lime">${lbl}</p><h2 class="info-h">${title}</h2>${body ? `<p class="body" style="margin:0">${body}</p>` : ''}<div class="info-rows">${rows.map(([i, t, d]) => `<div class="mrow"><span class="mi">${i}</span><span><b>${t}</b><br><span class="small">${d}</span></span></div>`).join('')}</div>${btn || ''}</div>`;
+  const what = sec('What is Battle of Designrs?', 'LIVE 1V1 DESIGNER BATTLES', 'Two fashion designers go live in the app, show their pieces, and the people watching vote for the winner. No judges. The crowd decides. <b style="color:var(--lime)">Not everyone makes the cut.</b>', [
+    ['1', 'The challenge', 'Two designers in the same style agree to battle.'],
+    ['2', 'Go live', 'A coin flip picks who goes first. Each designer gets 20 minutes live to show their pieces.'],
+    ['3', 'The vote', 'Voting opens for 1 hour. Everyone signed in gets one vote.'],
+    ['4', 'The winner', 'The winner earns points and moves up the rankings.']],
+    '<a class="btn ghost full" href="#/example/battle">See what a battle looks like</a>');
+  const designers = sec('For designers', 'PROVE YOU\'RE THE BEST', 'Show your work live, win over the crowd, and climb to the top of your style.', [
+    ['✎', 'Apply to get in', 'Send 4 pieces you\'ve made, your style, your city and your socials. We approve every designer.'],
+    ['👤', 'Your own page', 'Post your looks on a designer page, like Instagram for your brand.'],
+    ['⚔', 'Battle in your style', 'Streetwear, Avant-garde, Luxury and Vintage / Thrift. You only face designers in your style.'],
+    ['🏆', 'Climb the rankings', 'Every battle earns points. The #1 designer in each style holds the title.']],
+    `${S.myDesigner ? '<span class="tag vote" style="text-align:center">You\'re a designer ✓</span>' : `<p class="small" style="margin:0">Test day is Streetwear only. We're picking ${left ? left : 'our'} designer${left === 1 ? '' : 's'} for the first live battle.</p><a class="btn full" href="#/me">Apply as a designer</a>`}`);
+  const viewers = sec('For viewers', 'YOU PICK THE WINNER', 'Watching is free. Sign up to get in on the action.', [
+    ['▶', 'Watch live', 'See designers show their pieces live, up close.'],
+    ['💬', 'Chat', 'Talk with everyone watching while the battle happens.'],
+    ['✓', 'Vote', 'One vote per battle. Your vote decides who wins.'],
+    ['🔔', 'Get updates', 'Tap Get updates on a designer and we\'ll tell you when they battle.'],
+    ['◎', 'Viewer Store (coming soon)', 'Earn free tokens by using the app and trade them for clothes from brands.']],
+    S.user ? '' : '<a class="btn full" href="#/me">Sign up free</a>');
+  const hosts = sec('For hosts', 'HOST YOUR OWN BATTLES', 'Brands, boutiques and clothing stores can run their own designer battles with the app\'s tools.', [
+    ['📍', 'In person or online', 'Throw a live event at your store, or run battles online.'],
+    ['🏆', 'Brackets', 'Run tournaments with 4, 8 or 16 designers.'],
+    ['📱', 'The crowd votes', 'People at your event scan a QR code and vote in the app.'],
+    ['🎁', 'You pick the prize', 'A spot in your shop, cash, gear. It\'s up to you.'],
+    ['⚙', 'You run it', 'Hosts are the admins of their own battles.']],
+    '<p class="small" style="margin:0">Hosting opens after the test.</p><a class="btn ghost full" href="#/host">Learn about hosting</a>');
+  const helpLink = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
+  const opener = `<div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=1" poster="img/ad-poster.jpg?v=1" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div>`;
+  return `${opener}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${helpLink}`;
 }
 
 function sampleBattles() {
@@ -1559,6 +1577,7 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it anywhere to share.'); } catch { toast(APP_URL); }
     return;
   }
+  if (a === 'adsound') { const v = document.getElementById('advid'); if (v) { v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); } el.textContent = v.muted ? '🔇 Tap for sound' : '🔊 Sound on'; } return; }
   if (a === 'rstyle') { S.rstyle = el.dataset.s; if (location.hash.startsWith('#/rankings')) trackPage('rankings'); if (el.dataset.go && location.hash !== '#/rankings') { location.hash = '#/rankings'; return; } return route(); }
   if (a === 'signout') { await sb.auth.signOut(); return; }
   if (a === 'updates') { await setUpdates(el.dataset.on !== '1'); return route(); }

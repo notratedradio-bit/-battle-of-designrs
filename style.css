@@ -332,3 +332,11 @@ picture.introvid{display:block;aspect-ratio:auto;background:none}
 @keyframes redpulse{0%,100%{box-shadow:0 0 6px rgba(255,59,46,.6),0 0 0 0 rgba(255,59,46,.5);transform:scale(1)}50%{box-shadow:0 0 22px rgba(255,59,46,1),0 0 0 6px rgba(255,59,46,.25);transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.hero2,.hero2 .limepulse,.hero2 .heroabout{animation:none}}
 .pill .soon{font-size:10px;font-weight:800;color:var(--muted);border:1px solid #444;border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+
+/* Home opener video + info sections */
+.adwrap{position:relative;border-radius:16px;overflow:hidden;background:#000;border:1px solid rgba(200,240,49,.35);box-shadow:0 0 24px rgba(200,240,49,.18)}
+.advid{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+.adsnd{position:absolute;right:10px;bottom:10px;border:1px solid var(--lime);background:rgba(11,11,11,.8);color:#fff;font:800 12px Inter,sans-serif;border-radius:999px;padding:6px 12px;cursor:pointer}
+.info{gap:8px}.info-h{font-size:clamp(24px,7vw,32px);margin:0;line-height:1}
+.info .mrow{padding:10px 0}.info .mi{font-weight:900}
+.info .mrow>.mi{flex:none}.info .mrow>span:last-child{flex:1;min-width:0}
