@@ -160,7 +160,7 @@ function viewHome() {
 
 function sampleBattles() {
   const PIC = { '@true': 'img/av-true.jpg', '@denimdre': 'img/av-denimdre.jpg', '@inksilk': 'img/av-inksilk.jpg', '@brutal.drape': 'img/av-brutal.jpg' };
-  const av = (h, top) => PIC[h] ? `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;padding:0;overflow:hidden"><img src="${PIC[h]}?v=1" alt="${h}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></span>` : `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;font-size:15px">${h.slice(1, 3).toUpperCase()}</span>`;
+  const av = (h, top) => PIC[h] ? `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;flex:none;padding:0;overflow:hidden"><img src="${PIC[h]}?v=2" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.replaceWith(document.createTextNode('${h.slice(1, 3).toUpperCase()}'))"></span>` : `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;font-size:15px">${h.slice(1, 3).toUpperCase()}</span>`;
   const up = (style, a, b, when, main) => `<div class="card${main ? ' lime' : ''}" style="gap:8px"><div class="between"><span class="tag${main ? ' main' : ''}">${main ? 'Main event · ' : ''}${style}</span><span class="small">${when}</span></div>
     <div class="vs"><div>${av(a)}<b style="font-size:14px;overflow-wrap:anywhere">${a}</b></div><span class="x">VS</span><div style="text-align:right"><span style="display:flex;justify-content:flex-end">${av(b)}</span><b style="font-size:14px;overflow-wrap:anywhere">${b}</b></div></div>
     <button class="btn ghost sm full" disabled>Remind me</button></div>`;
