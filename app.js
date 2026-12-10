@@ -158,6 +158,11 @@ function viewHome() {
   return `${opener}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
 }
 
+function sampleRecap() {
+  const rep = (title, len, shade) => `<div class="card" style="gap:8px;padding:12px"><div class="stage" style="background:${shade.startsWith('img/') ? `#000 url(${shade}) center/cover` : shade}"><div class="wait" style="background:rgba(0,0,0,.25)"><span style="display:grid;place-items:center;gap:4px"><span style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(11,11,11,.7);border:2px solid var(--lime);box-shadow:0 0 18px rgba(200,240,49,.55)"><svg width="30" height="30" viewBox="0 0 24 24" fill="#C8F031" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="small" style="background:rgba(0,0,0,.7);color:#fff;font-weight:700;border-radius:999px;padding:2px 8px">REPLAY · ${len}</span></span></div></div>
+    <b>${title}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sm" disabled>Rewatch</button><button class="btn ghost sm" disabled>✂ Clip it</button></div></div>`;
+  return `<div class="testzone">${rep('@true vs @denimdre vs @inksilk vs @brutal.drape', '29:15', 'img/recap-4way.jpg?v=2')}<div class="testmark" aria-hidden="true"><span>SAMPLE</span><span>SAMPLE</span></div></div>`;
+}
 function sampleBattles() {
   const PIC = { '@true': 'img/av-true.jpg', '@denimdre': 'img/av-denimdre.jpg', '@inksilk': 'img/av-inksilk.jpg', '@brutal.drape': 'img/av-brutal.jpg' };
   const av = (h, top) => PIC[h] ? `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;flex:none;padding:0;overflow:hidden"><img src="${PIC[h]}?v=2" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.replaceWith(document.createTextNode('${h.slice(1, 3).toUpperCase()}'))"></span>` : `<span class="av${top ? ' top' : ''}" style="width:40px;height:40px;font-size:15px">${h.slice(1, 3).toUpperCase()}</span>`;
@@ -168,15 +173,12 @@ function sampleBattles() {
     <div class="vs"><div>${av(a, w)}<b style="font-size:14px">${a}</b><br><span class="big${w ? ' tlime' : ''}" style="font-size:24px">${av1}</span> <span class="small">votes${w ? ' · WIN' : ''}</span></div><span class="x">VS</span>
     <div style="text-align:right">${`<span style="display:flex;justify-content:flex-end">${av(b, !w)}</span>`}<b style="font-size:14px">${b}</b><br><span class="big${!w ? ' tlime' : ''}" style="font-size:24px">${av2}</span> <span class="small">votes${!w ? ' · WIN' : ''}</span></div></div>
     <div class="bar"><i class="w" style="width:${Math.round(av1 / (av1 + av2) * 100)}%"></i></div></div>`; };
-  const rep = (title, len, shade) => `<div class="card" style="gap:8px;padding:12px"><div class="stage" style="background:${shade.startsWith('img/') ? `#000 url(${shade}) center/cover` : shade}"><div class="wait" style="background:rgba(0,0,0,.25)"><span style="display:grid;place-items:center;gap:4px"><span style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(11,11,11,.7);border:2px solid var(--lime);box-shadow:0 0 18px rgba(200,240,49,.55)"><svg width="30" height="30" viewBox="0 0 24 24" fill="#C8F031" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="small" style="background:rgba(0,0,0,.7);color:#fff;font-weight:700;border-radius:999px;padding:2px 8px">REPLAY · ${len}</span></span></div></div>
-    <b>${title}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sm" disabled>Rewatch</button><button class="btn ghost sm" disabled>✂ Clip it</button></div></div>`;
   return `<div class="card dash" style="gap:6px"><p class="lbl lime">Sample battles</p><p class="small" style="margin:0">A quick look at how battles will show up here. Names are samples.</p><a class="btn ghost sm full" href="#/example/battle">See a live battle example</a></div>
   <div class="testzone">
   <p class="lbl">Upcoming</p>
   ${up('Streetwear', '@true', '@denimdre', 'Sat 7:00 PM', true)}
   <p class="lbl">Just finished</p>
   ${res('Avant-garde', '@inksilk', 74, '@brutal.drape', 81, 'Last night')}
-  ${rep('@true vs @denimdre vs @inksilk vs @brutal.drape', '29:15', 'img/recap-4way.jpg?v=2')}
   <p class="lbl">Missed it? Watch the recap</p>
   <p class="small" style="margin:0">Rewatch any battle, and clip your favorite moment to share.</p>
   <div class="testmark" aria-hidden="true"><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span></div></div>`;
@@ -184,7 +186,8 @@ function sampleBattles() {
 
 function viewBattles() {
   const up = S.battles.filter(b => stageOf(b) !== 'done'), done = S.battles.filter(b => stageOf(b) === 'done').reverse();
-  return `<h1>BATTLES</h1><p class="small">Each designer gets up to 20 minutes live. Voting stays open for 1 hour after, so people who missed it can still vote.</p>
+  const sample = !up.length && !done.length;
+  return `<h1>BATTLES</h1>${sample ? sampleRecap() : ''}<p class="small">Each designer gets up to 20 minutes live. Voting stays open for 1 hour after, so people who missed it can still vote.</p>
   ${!up.length && !done.length ? sampleBattles() : `${up.map(schedRow).join('') || '<p class="small">Nothing scheduled.</p>'}
   ${done.length ? `<p class="lbl">Finished</p>${done.map(schedRow).join('')}` : ''}`}`;
 }
