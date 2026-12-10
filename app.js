@@ -176,9 +176,9 @@ function sampleBattles() {
   ${up('Streetwear', '@true', '@denimdre', 'Sat 7:00 PM', true)}
   <p class="lbl">Just finished</p>
   ${res('Avant-garde', '@inksilk', 74, '@brutal.drape', 81, 'Last night')}
+  ${rep('@true vs @denimdre vs @inksilk vs @brutal.drape', '29:15', 'img/recap-4way.jpg?v=2')}
   <p class="lbl">Missed it? Watch the recap</p>
   <p class="small" style="margin:0">Rewatch any battle, and clip your favorite moment to share.</p>
-  ${rep('@true vs @denimdre vs @inksilk vs @brutal.drape', '29:15', 'img/recap-4way.jpg?v=2')}
   <div class="testmark" aria-hidden="true"><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span><span>SAMPLE</span></div></div>`;
 }
 
