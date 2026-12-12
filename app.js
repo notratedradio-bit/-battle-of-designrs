@@ -1233,7 +1233,7 @@ async function drawActivity() {
 // ---------- router ----------
 // Viewer Store preview (TEST). Viewers earn free tokens by using the app and spend them on brand drops.
 const STORE_ITEMS = [
-  { id: 'ep-hoodie-black', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Black', cost: 6000, stock: 25, img: 'img/ep-hoodie-black.jpg?v=2' },
+  { id: 'ep-hoodie-black', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Black', cost: 6000, stock: 25, img: 'img/ep-hoodie-black.jpg?v=3' },
   { id: 'ep-hoodie-gray', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Dark gray', cost: 6000, stock: 25, img: 'img/ep-hoodie-gray.jpg?v=1' },
   { id: 'ep-hoodie-sage', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Sage blue', cost: 6000, stock: 25, img: 'img/ep-hoodie-sage.jpg' }
 ];
