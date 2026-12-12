@@ -655,6 +655,7 @@ function viewHost(step) {
     <button class="btn ghost sm">Mark no-show</button><button class="btn ghost sm" style="color:var(--red);border-color:var(--red)">End battle</button></div></div>
     <p class="small" style="text-align:center">Winners move to the next round on their own after voting closes.</p>`;
   } else b = `<div class="seg"><a href="#/designers">Designers</a><a class="sw" href="#/designers" aria-label="Switch to Designers">⇄ Switch</a><a class="on" href="#/host">Hosts</a></div><h1>HOST YOUR OWN BATTLES</h1>
+  ${viewProfilePreview('embedhost')}<!--NOTE-->
   <p class="body">Run designer battles and tournaments under your name. You pick the prize, the style and the designers, and you run it from your own admin panel.</p>
   <p class="small" style="border:1px dashed #444;border-radius:10px;padding:8px 12px">Hosting plans start after the testing phase. Take a look at how it will work.</p>
   ${plan('Free', '$0', '<div class="freesplit"><div><b>Designers</b><span>2 free online 1v1 battles a month</span></div><div><b>Hosts</b><span>2 free in-person 1v1 battles a month</span></div></div><span>Up to 100 online viewers each. Need more viewers? Add a boost.</span>')}${plan('Starter', 'Unavailable', '1 tournament a month, 4 designers')}
@@ -677,7 +678,7 @@ function viewHost(step) {
   ${frameCard()}
   ${boostCard()}
   <a class="btn full" href="#/host/apply">Apply to host</a><a class="btn ghost full" href="#/profile/host">Preview a host profile</a>`;
-  return `<div class="testzone">${withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
+  return `<div class="testzone">${b.includes('<!--NOTE-->') ? b.replace('<!--NOTE-->', PREVIEW_NOTE_HTML()) : withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
 function viewChallenge(step) {
@@ -757,7 +758,7 @@ function viewChallenge(step) {
 }
 
 function viewProfilePreview(step) {
-  const host = step === 'host', embed = step === 'embed';
+  const host = step === 'host' || step === 'embedhost', embed = step === 'embed' || step === 'embedhost';
   const tb = (on, h, t) => `<a class="pill" aria-pressed="${on}" href="${h}" style="display:inline-flex;align-items:center;text-decoration:none;color:${on ? '#0B0B0B' : 'var(--ink)'}">${t}</a>`;
   const tabs = embed ? '' : `<div class="wrap">${tb(!host, '#/profile', 'Designer profile')}${tb(host, '#/profile/host', 'Host profile')}</div>`;
   const stat = (n, l) => `<div style="text-align:center"><b style="font-size:18px">${n}</b><br><span class="small">${l}</span></div>`;
@@ -783,6 +784,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div></div>
   <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @undertheinfluence</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
   ${icons}<p class="small" style="margin:0">Tap a look to see it up close, or share it to Instagram and other social media. The number shows how many people viewed it.</p>${grid(['The black THINKING tee', 'Live: round 1', 'The setup'], ['img/true1.jpg?v=1', 'img/true2.jpg?v=2', 'img/true3.jpg?v=1'])}`;
+  if (embed && host) return `<p class="lbl lime" style="margin:0">Sample host page</p>${b}`;
   if (embed) return `<div class="testzone"><p class="lbl lime" style="margin:0">Sample designer page</p>${b}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
   return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
