@@ -2,20 +2,24 @@
 // TOD.start(basePath) opens the game full-screen over the page; TOD.stop() closes it.
 (function () {
   'use strict';
-  const WH = 540, TILE = 1080, TILES = 3, LEVEL_W = TILE * TILES, GROUND = 392;
+  const WH = 540, TILE = 1080, TILES = 6, ALLEY_T = 3, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T;
+  const GRAV = 1900, JUMP_V = 760;
   const WALK = 210, SNEAK = 95, FINISH_X = LEVEL_W - 200;
-  const SPOTS_TILE = [[40, 150], [205, 440], [640, 875], [930, 1040]];
+  const SPOTS_ALLEY = [[40, 150], [205, 440], [640, 875], [930, 1040]], SPOTS_DOCK = [[10, 160], [920, 1070]];
   const SPOTS = [];
-  for (let t = 0; t < TILES; t++) for (const [a, b] of SPOTS_TILE) {
+  for (let t = 0; t < TILES; t++) for (const [a, b] of (t < ALLEY_T ? SPOTS_ALLEY : SPOTS_DOCK)) {
     const flip = t % 2 === 1;
     SPOTS.push([t * TILE + (flip ? TILE - b : a), t * TILE + (flip ? TILE - a : b)]);
   }
-  const GUARDS = [{ a: 620, b: 1260, x: 1000, dir: -1 }, { a: 1500, b: 2150, x: 1880, dir: 1 }, { a: 2340, b: 2960, x: 2620, dir: -1 }];
-  const CHECKPOINTS = [140, 1420, 2250];
-  const ROLLS = [860, 1300, 1985, 2480, 2900];
-  const BOLTS = [1610, 2700];
+  const GUARDS = [
+    { a: 620, b: 1260, x: 1000, dir: -1 }, { a: 1500, b: 2150, x: 1880, dir: 1 }, { a: 2340, b: 2960, x: 2620, dir: -1 }, { a: 2500, b: 3000, x: 2900, dir: 1 },
+    { a: 3450, b: 3950, x: 3700, dir: -1 }, { a: 4100, b: 4750, x: 4300, dir: 1 }, { a: 4100, b: 4750, x: 4600, dir: -1 },
+    { a: 5150, b: 5700, x: 5400, dir: 1 }, { a: 5800, b: 6250, x: 6000, dir: -1 }, { a: 5800, b: 6250, x: 6200, dir: 1 }];
+  const CHECKPOINTS = [140, 1420, 2250, 3300, 4950, 5760];
+  const ROLLS = [860, 1300, 1985, 2480, 2900, 3620, 4250, 4880, 5450, 6150];
+  const BOLTS = [1610, 2700, 4420, 5620];
   const BEAM = 270, HP_MAX = 100;
-  const IMGS = ['alley.jpg', 'roll.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -40,7 +44,9 @@
 .tod-b svg{width:22px;height:22px}
 .tod-b.sm{width:56px;height:56px;font-size:11px}.tod-b.sm svg{width:20px;height:20px}
 .tod-b.big{width:84px;height:84px;font-size:13px;background:#2a0f0fcc;border-color:#e0201b99}.tod-b.big svg{width:28px;height:28px}
-.tod-b.dir{font-size:26px;font-family:Inter,sans-serif;font-weight:800}
+.tod-b.dir{width:54px;height:54px;font-size:22px;font-family:Inter,sans-serif;font-weight:800}
+.tod-pad>.tod-dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:2px}
+.tod-dpad [data-k=u]{grid-area:1/2}.tod-dpad [data-k=l]{grid-area:2/1}.tod-dpad [data-k=r]{grid-area:2/3}.tod-dpad [data-k=d]{grid-area:3/2}
 .tod-b.down{filter:brightness(1.5)}
 .tod-b.on{background:#c8f031;color:#0b0b0b;border-color:#c8f031}
 .tod-b.ready{border-color:#c8f031;animation:todpulse 1.2s infinite}
@@ -75,11 +81,11 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
   // ---------- state ----------
-  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 3, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 4, whiff: 0, combo: 0, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
-      hp: HP_MAX, meter: 0, power: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
+      hp: HP_MAX, meter: 0, power: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: GUARDS.map(newGuard), rolls: ROLLS.map(x => ({ x, got: false })), bolts: BOLTS.map(x => ({ x, got: false })),
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0,
@@ -89,7 +95,7 @@
   function respawn() {
     const cpx = CHECKPOINTS[st.cp];
     st.guards = st.guards.map((g, i) => ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
-    Object.assign(st, { x: cpx, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
+    Object.assign(st, { x: cpx, y: 0, vy: 0, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
     held.l = held.r = false;
   }
 
@@ -100,10 +106,10 @@
     if (!document.getElementById('tod-css')) { const s = document.createElement('style'); s.id = 'tod-css'; s.textContent = css; document.head.appendChild(s); }
     root = document.createElement('div'); root.className = 'tod'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Threads of Deception game');
     root.innerHTML = `<canvas></canvas>
-<div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">✕</button><div class="tod-title">LEVEL 1 · THE ALLEY</div></div>
+<div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">✕</button><div class="tod-title" id="tod-title">LEVEL 1 · THE ALLEY</div></div>
 <div class="tod-tip" id="tod-tip"></div>
-<div class="tod-pad"><div><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button></div>
-<div><div class="tod-col"><button class="tod-b sm" data-k="sneak" aria-label="Sneak">${IC.sneak}SNEAK</button><button class="tod-b sm off" data-k="hide" aria-label="Hide or dodge">${IC.hide}<span>HIDE</span></button></div>
+<div class="tod-pad"><div class="tod-dpad"><button class="tod-b dir" data-k="u" aria-label="Jump">▲</button><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button><button class="tod-b dir" data-k="d" aria-label="Duck">▼</button></div>
+<div><div class="tod-col"><button class="tod-b sm" data-k="sneak" aria-label="Sneak">${IC.sneak}SNEAK</button><button class="tod-b sm off" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
@@ -161,6 +167,8 @@
     if (k === 'exit') { if (!on) stop(); return; }
     if (!st) return;
     if (k === 'l' || k === 'r') { held[k] = on; return; }
+    if (k === 'd') { duck(on); return; }
+    if (k === 'u') { if (on) jump(); return; }
     if (!on || st.done || st.dead) return;
     if (k === 'sneak') { if (!st.hidden) st.sneak = !st.sneak; if (st.sneak) tip('hide', 'Get behind a dumpster or boxes, then tap <b>HIDE</b>'); }
     if (k === 'hide') hideOrDodge();
@@ -173,10 +181,12 @@
     if (['arrowleft', 'a'].includes(k)) held.l = true;
     else if (['arrowright', 'd'].includes(k)) held.r = true;
     else if (e.repeat) { e.preventDefault(); return; }
-    else if (['shift', 's', 'arrowdown'].includes(k)) press('sneak', true);
-    else if ([' ', 'e', 'h'].includes(k)) press('hide', true);
+    else if (k === 'arrowdown') duck(true);
+    else if (['arrowup', 'w', ' '].includes(k)) jump();
+    else if (['shift', 's'].includes(k)) press('sneak', true);
+    else if (['e', 'h'].includes(k)) press('hide', true);
     else if (['f', 'j', 'enter'].includes(k)) press('atk', true);
-    else if (['q', 'arrowup'].includes(k)) press('super', true);
+    else if (k === 'q') press('super', true);
     else if (k === 'escape') stop();
     else return;
     e.preventDefault();
@@ -185,6 +195,7 @@
     const k = e.key.toLowerCase();
     if (['arrowleft', 'a'].includes(k)) held.l = false;
     if (['arrowright', 'd'].includes(k)) held.r = false;
+    if (k === 'arrowdown') duck(false);
   }
 
   // ---------- helpers ----------
@@ -201,31 +212,41 @@
     g.state = 'alert'; g.wind = 0; g.cd = 0.6;
     if (!quiet) { pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 34); st.spotted++; st.shake = 0.3; }
     st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 520) { o.state = 'alert'; o.cd = 1; } });
-    tip('fight', 'He saw you! <b>ATTACK</b> to fight, <b>DODGE</b> his swings');
+    tip('fight', 'He saw you! <b>ATTACK</b> to fight, hold <b>▼</b> to duck');
   }
   function knockOut(g, dir, push) {
-    g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 14; st.kos++;
+    g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 11; st.kos++;
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
-  function hitGuard(g, dmg, dir) {
-    g.hp -= dmg; g.hurt = 0.35; g.wind = 0; g.vx = dir * 260;
+  function hitGuard(g, dmg, dir, unblockable) {
+    if (!unblockable && g.state === 'alert' && g.wind <= 0 && g.dir === -dir && Math.random() < 0.3) {
+      pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = Math.min(g.cd, 0.2); g.vx = dir * 80; return;
+    }
+    g.hp -= dmg; g.hurt = 0.25; g.wind = 0; g.vx = dir * 260;
     pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); st.shake = 0.18;
     addPower(9);
     if (g.hp <= 0) knockOut(g, dir, 380); else alertGuard(g, true);
+    tip('moves', 'Hold <b>▼</b> to duck punches. Get away from the flashlight smash!');
   }
 
   // ---------- actions ----------
   function hideOrDodge() {
-    if (st.act) return;
-    if (fighting()) {
-      if (st.dodgeCd > 0) return;
-      st.act = 'duck'; st.actT = 0; st.inv = 0.45; st.dodgeCd = 0.75; st.hidden = false; return;
-    }
+    if (st.act || fighting() || st.y > 0) return;
     if (st.hidden) { st.hidden = false; return; }
     if (spotAt(st.x)) { st.hidden = true; st.sneak = false; held.l = held.r = false; }
   }
+  function jump() {
+    if (!st || st.done || st.dead || st.y > 0 || st.ducking || (st.act && st.act !== 'punch')) return;
+    st.vy = JUMP_V; st.y = 0.01; st.hidden = false; st.sneak = false; st.act = null;
+  }
+  function duck(on) {
+    if (!st || st.done) return;
+    if (on && !st.ducking && st.y <= 0 && !st.dead) { st.ducking = true; st.duckT = 0; st.hidden = false; st.act = null; }
+    if (!on) st.ducking = false;
+  }
   function attack() {
-    if (st.act) return;
+    if (st.act || st.ducking) return;
+    if (st.y > 0) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
     const td = takedownTarget();
     st.hidden = false;
     if (td) { // silent takedown from behind
@@ -292,23 +313,29 @@
     st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
     if (st.act) {
       st.actT += dt;
-      const len = { punch: 0.26, kick: 0.34, swing: 0.36, grab: 0.45, tie: 0.6, duck: 0.45, hurt: 0.35 }[st.act];
-      if ((st.act === 'punch' || st.act === 'kick' || st.act === 'swing') && !st.hit && st.actT > 0.08) {
+      const len = { punch: 0.26, kick: 0.34, swing: 0.36, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
+      if ((st.act === 'punch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
-        const reach = { punch: 90, kick: 110, swing: 115 }[st.act], dmg = { punch: 1, kick: 1.5, swing: 2 }[st.act];
-        st.guards.forEach(g => { if (active(g) && !g.hurt && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face); });
+        const reach = { punch: 90, kick: 110, swing: 115, airkick: 125 }[st.act], dmg = { punch: 1, kick: 1.5, swing: 2, airkick: 2 }[st.act];
+        st.guards.forEach(g => { if (active(g) && !g.hurt && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick'); });
       }
-      if (st.actT >= len) st.act = null;
+      if (st.actT >= len || (st.act === 'airkick' && st.y <= 0 && st.actT > 0.15)) st.act = null;
     }
     st.x += st.vx * dt; st.vx *= Math.pow(0.02, dt);
+    if (st.y > 0 || st.vy > 0) { st.y += st.vy * dt; st.vy -= GRAV * dt; if (st.y <= 0) { st.y = 0; st.vy = 0; } }
+    if (st.ducking) st.duckT += dt;
     const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
-    const canMove = !st.act || (st.act === 'punch' && st.actT > 0.18);
+    const canMove = !st.ducking && (!st.act || (st.act === 'punch' && st.actT > 0.18) || st.act === 'airkick');
     if (dir && canMove) {
       st.hidden = false;
       st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; st.step += dt * (st.sneak ? 5 : 9);
       st.mode = st.sneak ? 'sneak' : 'walk';
       if (st.x > CHECKPOINTS[0] + 60) tip('sneak', 'Tap <b>SNEAK</b> to move quietly');
     } else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
+    if (st.y > 0) st.mode = 'air';
+    if (st.ducking) st.mode = 'duck';
+    const part = st.x >= DOCK_X ? 1 : 0;
+    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = part ? 'LEVEL 1 · THE LOADING DOCK' : 'LEVEL 1 · THE ALLEY'; if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
     st.x = Math.max(60, Math.min(LEVEL_W - 60, st.x));
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
@@ -326,8 +353,7 @@
 
     // buttons
     const near = !!spotAt(st.x), fight = fighting(), td = takedownTarget(), tie = tieTarget();
-    btn.hide.querySelector('span').textContent = fight ? 'DODGE' : 'HIDE';
-    btn.hide.classList.toggle('off', !fight && !near && !st.hidden);
+    btn.hide.classList.toggle('off', fight || (!near && !st.hidden));
     btn.hide.classList.toggle('ready', !fight && near && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
     btn.sneak.classList.toggle('on', st.sneak);
@@ -346,7 +372,7 @@
     if (g.state === 'tied') return;
     if (g.state === 'ko') {
       g.wake -= dt;
-      if (g.wake <= 0) { g.state = 'alert'; g.hp = 2; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
+      if (g.wake <= 0) { g.state = 'alert'; g.hp = 3; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
       return;
     }
     const dx = st.x - g.x, dist = Math.abs(dx);
@@ -359,16 +385,24 @@
         g.wind -= dt;
         if (g.wind <= 0) {
           g.atkT = 0.3;
-          if (dist < 95 && !st.inv && !st.dead && st.superT < 0) {
-            st.hp -= g.atk === 'swing' ? 22 : 15; st.vx = g.dir * 320; st.act = 'hurt'; st.actT = 0; st.hidden = false; st.inv = 0.5; st.shake = 0.25;
+          const reach = g.atk === 'swing' ? 115 : 95, dodged = g.atk === 'punch' ? (st.ducking || st.y > 50) : st.y > 70;
+          if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
+          else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
+            st.hp -= g.atk === 'swing' ? 26 : 16; st.ducking = false; st.vx = g.dir * 320; st.act = 'hurt'; st.actT = 0; st.hidden = false; st.inv = 0.5; st.shake = 0.25;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
-          g.cd = 1.1 + Math.random() * 0.5;
+          g.combo++;
+          g.cd = g.combo % 2 ? 0.28 : 0.75 + Math.random() * 0.45; // two quick hits, then a short break
         }
         return;
       }
-      if (dist > 70) g.x += g.dir * 150 * dt;
-      else if (g.cd <= 0) { g.wind = 0.45; g.atk = Math.random() < 0.4 ? 'swing' : 'punch'; }
+      if (dist > 70) g.x += g.dir * 185 * dt;
+      else if (dist < 40) g.x -= g.dir * 90 * dt;
+      if (dist < 110 && g.cd <= 0) {
+        g.atk = g.whiff >= 2 || (st.ducking && Math.random() < 0.5) || Math.random() < 0.3 ? 'swing' : 'punch';
+        if (g.atk === 'swing') g.whiff = 0;
+        g.wind = g.atk === 'swing' ? 0.55 : 0.32;
+      }
       if (dist > 700) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
     }
@@ -434,23 +468,25 @@
     if (g.hurt) im = img.gf_hurt;
     else if (g.state === 'alert') im = g.wind > 0 ? (g.atk === 'swing' ? img.gf_swing : img.gf_stance) : g.atkT > 0 ? (g.atk === 'swing' ? img.gf_swing : img.gf_punch) : img.gf_stance;
     else if (g.state === 'sus' || g.pause > 0) im = img.g_sus;
-    else y = -Math.abs(Math.sin(time * 6 + g.home)) * 3;
+    else if (Math.floor(time * 3.2 + g.home) % 2) im = img.g_sus;
     spr(im, g.x, flip, { y });
     if (g.state === 'alert') {
       if (g.wind > 0) label('!', g.x, GROUND - 212, '#e0201b', 26);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 205, 52, 6);
-      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 3, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 4, 6);
     }
   }
   function drawEthan(time) {
     const flip = st.face < 0;
     if (st.dead) return spr(img.f_down, st.x, flip, { y: 4 });
     const a = st.inv > 0 && st.act !== 'duck' && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
-    const A = { punch: img.f_punch, kick: img.f_kick, swing: img.f_swing, grab: img.f_grab, tie: img.f_grab, duck: img.f_duck, hurt: img.f_hurt }[st.act];
-    if (A) return spr(A, st.x, flip, { a });
+    const A = { punch: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
+    if (A) return spr(A, st.x, flip, { a, y: -st.y });
+    if (st.mode === 'duck') return spr(img.f_duck, st.x, flip, { a });
+    if (st.mode === 'air') return spr(img.e_sneak, st.x, flip, { a, y: -st.y });
     if (st.mode === 'hide') return spr(img.e_hide_dark, st.x, flip, { a: 0.92 });
-    if (st.mode === 'walk') return spr(img.e_walk, st.x, flip, { a, y: -Math.abs(Math.sin(st.step)) * 5 });
-    if (st.mode === 'sneak') return spr(img.e_sneak, st.x, flip, { a, y: -Math.abs(Math.sin(st.step)) * 2 });
+    if (st.mode === 'walk') return spr(Math.floor(st.step / 1.35) % 2 ? img.e_walk : img.e_stand, st.x, flip, { a });
+    if (st.mode === 'sneak') return spr(img.e_sneak, st.x, flip, { a });
     if (st.mode === 'fight') return spr(img.f_stance, st.x, flip, { a, y: Math.sin(time * 5) * 1.5 });
     spr(img.e_stand, st.x, flip, { a, y: Math.sin(time * 2) * 0.8 });
   }
@@ -487,7 +523,8 @@
     for (let t = 0; t < TILES; t++) {
       const x0 = t * TILE; if (x0 > st.cam + vw || x0 + TILE < st.cam) continue;
       cx.save();
-      if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(img.alley, 0, 0, TILE, WH); } else cx.drawImage(img.alley, x0, 0, TILE, WH);
+      const bg = t < ALLEY_T ? img.alley : img.dock;
+      if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(bg, 0, 0, TILE, WH); } else cx.drawImage(bg, x0, 0, TILE, WH);
       cx.restore();
     }
     st.rolls.forEach(r => { if (!r.got) { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); } });
@@ -499,6 +536,7 @@
     if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.');
     st.guards.filter(g => !active(g)).forEach(g => drawGuard(g, time));
     st.guards.filter(active).forEach(g => drawGuard(g, time));
+    if (st.y > 0) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(st.x, GROUND + 2, Math.max(14, 34 - st.y / 8), 6, 0, 0, Math.PI * 2); cx.fill(); }
     drawEthan(time);
     if (st.hidden) label('HIDDEN', st.x, GROUND - 120, '#c8f031', 16);
     if (st.superT >= 0) { // Mia flies in from off-screen
@@ -531,7 +569,7 @@
     st.done = true; held.l = held.r = false;
     const m = Math.floor(st.time / 60), sec = String(Math.floor(st.time % 60)).padStart(2, '0'), ghost = st.spotted === 0;
     const box = document.createElement('div'); box.className = 'tod-end';
-    box.innerHTML = `<div class="tod-card"><h2>ALLEY CLEAR</h2><p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
+    box.innerHTML = `<div class="tod-card"><h2>LEVEL 1 CLEAR</h2><p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
 <div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${st.tries}</b><span>${st.tries === 1 ? 'Try' : 'Tries'}</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
 <p style="font-size:13px">Preview build. Tokens, saving and the story opening come next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
     box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'exit') stop(); else reset(); });
