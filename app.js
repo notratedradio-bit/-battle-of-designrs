@@ -73,6 +73,7 @@ async function loadProfile() {
   if (!S.user) { S.profile = null; return; }
   const { data } = await sb.from('profiles').select('*').eq('id', S.user.id).maybeSingle();
   S.profile = data;
+  try { const fn = await sb.rpc('my_founding_number'); S.founding = fn.data || null; } catch { S.founding = null; }
   let pending = null; try { pending = localStorage.getItem('bod-optin'); } catch {}
   if (data && pending !== null) {
     try { localStorage.removeItem('bod-optin'); } catch {}
@@ -120,9 +121,10 @@ function viewHome() {
   const spots = `<div class="card spots"><p class="lbl" style="color:#fff">${fullNow ? 'Sold out' : 'Limited spots'}</p>
   <h2 class="spots-h">ONLY <span>${FAN_GOAL.toLocaleString()}</span> VIEWERS GET IN</h2>
   <p class="body" style="margin:0;color:#fff">Test day is <b>members only</b>. Sign up free to watch, chat and vote.</p>
+  <p class="small" style="margin:0;color:#fff"><b>♛ Founding Viewer badge</b> + <b style="color:#C8F031">◎ ${FOUNDING_BONUS} bonus tokens</b> for the first ${FAN_GOAL.toLocaleString()}.</p>
   <div class="between" style="margin-top:4px"><span class="big" style="font-size:40px;color:#fff">${fansShown().toLocaleString()}<span style="font-size:18px;opacity:.8"> / ${FAN_GOAL.toLocaleString()}</span></span><b style="font-size:15px;color:#fff">${fullNow ? 'All spots filled!' : `${left2.toLocaleString()} spots left`}</b></div>
   <div class="bar" style="background:rgba(0,0,0,.35)"><i style="width:${Math.max(2, Math.min(100, fansShown() / FAN_GOAL * 100))}%;background:#fff"></i></div>
-  ${S.user ? '<span class="tag" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff">You\'re in ✓ Your spot is saved</span>' : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}
+  ${S.user ? `<a class="tag" href="#/me" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff;text-decoration:none">${S.founding && S.founding <= FAN_GOAL ? `♛ You're Founding Viewer #${String(S.founding).padStart(3, '0')}` : 'You\'re in ✓ Your spot is saved'}</a>` : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}
   <details class="phasebox"><summary>${PHASES[phaseNow()][0]} · ${PHASES[phaseNow()][1]} <span>See all ›</span></summary>${phaseRows()}</details></div>`;
   const liveCard = `<a class="card hot livebox" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><canvas class="zapcv" aria-hidden="true"></canvas><span class="dot livedot"></span><span style="flex:1;min-width:0"><b style="font-size:16px">Live</b><br><span class="small livesub">In the app</span></span><video class="liveloop wide" src="img/live-loop2.mp4" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video><span class="btn sm watchglow" style="flex:none;white-space:nowrap">Watch now ›</span></a>`;
   const sec = (lbl, title, body, rows, btn) => `<div class="card info"><p class="lbl lime">${lbl}</p><h2 class="info-h">${title}</h2>${body ? `<p class="body" style="margin:0">${body}</p>` : ''}<div class="info-rows">${rows.map(([i, t, d]) => `<div class="mrow"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span></div>`).join('')}</div>${btn || ''}</div>`;
@@ -382,8 +384,15 @@ function spamPop(em) {
 }
 const moreList = () => `<div class="card" style="gap:4px"><p class="lbl">More</p>
   ${[['#/help', 'How to use the app', 'Quick guide and support'], ['#/about', 'About Battle of Designrs', 'The platform and the rules'], ['#/partner', 'Sponsors &amp; investors', 'Get in touch'], ['#/terms', 'Terms', ''], ['#/privacy', 'Privacy', '']].map(([h, t, d]) => `<a class="mrow" href="${h}"><span><b>${t}</b>${d ? `<br><span class="small">${d}</span>` : ''}</span><span class="tlime">›</span></a>`).join('')}</div>`;
+const FOUNDING_BONUS = 500;
+const foundingPitch = () => `<div class="fpitch"><span class="fcrest sm" aria-hidden="true">♛</span><span><b>Be a Founding Viewer.</b> The first ${FAN_GOAL.toLocaleString()} to sign up get the Founding badge forever, plus <b class="tlime">◎ ${FOUNDING_BONUS} bonus tokens</b> when the Viewer Store opens.</span></div>`;
+function foundingCard() {
+  const n = S.founding; if (!n || n > FAN_GOAL) return '';
+  return `<div class="card fbadge"><span class="fcrest" aria-hidden="true">♛</span><span style="flex:1;min-width:0"><p class="lbl lime" style="margin:0">Founding Viewer</p><span class="big" style="font-size:34px;line-height:1">#${String(n).padStart(3, '0')}<span style="font-size:16px;color:var(--muted)"> of ${FAN_GOAL.toLocaleString()}</span></span><br><span class="small">Your badge is yours forever. <b class="tlime">◎ ${FOUNDING_BONUS} bonus tokens</b> land in your account when the Viewer Store opens.</span></span></div>`;
+}
 async function viewMe() {
   if (!S.user) return `<h1>SIGN UP OR SIGN IN</h1><p class="body"><b>Viewers:</b> sign up to watch, vote and chat on battle day.<br><b>Designers:</b> sign up first, then the application form shows up right here.</p><p class="small">We'll email you a sign-in link. No password.</p>
+  ${S.signup?.full_now ? '' : foundingPitch()}
   ${SPAM_TIP}
   <form id="signin" class="card"><div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="email" placeholder="you@email.com"></div><label class="small" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="optin" style="width:22px;height:22px;accent-color:var(--lime);flex:none"> Email me battle updates (test day, designers, results). Unsubscribe anytime.</label>
   ${S.signup?.full_now ? `<div class="card" style="border-color:var(--red);gap:6px;margin:0"><p class="lbl red">Sign-ups are full</p><p class="small" style="margin:0;color:var(--soft)">All ${FAN_GOAL} spots for test day are taken. <b>Already signed up?</b> Just enter your email to sign in. <b>Got an invite code?</b> Enter it below.</p></div>
@@ -406,6 +415,7 @@ async function viewMe() {
   <h1>${esc((S.profile?.display_name || 'You').toUpperCase())}</h1><p class="small">${esc(S.user.email)}</p>
   <form id="namef" class="say"><input id="dn" maxlength="24" value="${esc(S.profile?.display_name || '')}" aria-label="Display name"><button class="btn sm">Save name</button></form>
   <p class="small">This is the name people see in chat.</p>
+  ${foundingCard()}
   <div class="card"><div class="between"><div><p class="bold">Battle updates by email</p><p class="small">Test day, the designers, results.</p></div><button class="btn sm ${S.profile?.wants_updates ? 'ghost' : ''}" data-act="updates" data-on="${S.profile?.wants_updates ? 1 : 0}">${S.profile?.wants_updates ? 'On ✓' : 'Turn on'}</button></div></div>
   <div class="card"><p class="lbl">Your updates</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Tap Get updates on a designer page to keep up with their battles.</p>'}</div>
   ${designerBlock}

@@ -415,6 +415,13 @@ body.fsopen .toast{z-index:60;bottom:140px}
 .rbname img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
 .rbname span{overflow-wrap:anywhere;line-height:1.25}.rbname b{color:var(--lime)}
 
+/* Founding Viewer badge */
+.fcrest{width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:28px;color:#0B0B0B;background:radial-gradient(circle at 35% 30%,#E8FF7A,#C8F031 55%,#8DAE12);box-shadow:0 0 0 3px #0B0B0B,0 0 0 5px var(--lime),0 0 22px rgba(200,240,49,.55)}
+.fcrest.sm{width:34px;height:34px;font-size:17px;box-shadow:0 0 0 2px #0B0B0B,0 0 0 3px var(--lime)}
+.fbadge{flex-direction:row;align-items:center;gap:16px;border:1.5px solid var(--lime);background:linear-gradient(135deg,rgba(200,240,49,.14),rgba(22,22,22,.85) 60%);box-shadow:0 0 20px rgba(200,240,49,.2)}
+.fpitch{display:flex;align-items:center;gap:12px;background:rgba(11,11,11,.88);border:1.5px solid var(--lime);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;color:var(--soft)}
+.fpitch b{color:var(--ink)}
+
 /* ---------- Desktop: fill the whole screen (phones are not affected) ---------- */
 @media (min-width:1024px){
   .app{max-width:none}
