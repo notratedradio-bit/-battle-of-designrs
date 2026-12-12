@@ -387,6 +387,16 @@
       if (prevX <= a - 30 || prevX >= b + 30) { st.x = prevX <= a - 30 ? a - 30 : b + 30; tip('fork', 'Forklift in the way. Use <b>\u25bc</b> to walk around it'); }
       else st.z = Math.max(prevZ, FORK_Z);
     });
+    // cover is solid: jump over it, or walk around it (▲ to go behind, ▼ in front in the dock)
+    PROPS.forEach(p => {
+      const half = img[p[2]].width / 4 - 10, h = img[p[2]].height / 2;
+      if (Math.abs(st.z - p[1]) >= 12 || st.y > h - 15) return;
+      if (Math.abs(st.x - p[0]) >= half + 18) return;
+      if (Math.abs(prevX - p[0]) >= half + 18 || Math.abs(prevZ - p[1]) < 12) {
+        st.x = p[0] + (prevX < p[0] ? -1 : 1) * (half + 18);
+        if (dir) tip('prop', 'Blocked! <b>JUMP</b> over it, or press <b>\u25b2</b> to go around');
+      } else st.z = prevZ; // stepping up/down into it
+    });
     if (st.x >= DOCK_X && frontOfProp() && !canHide()) tip('cover', 'Walk <b>behind</b> the cover with <b>\u25b2</b>, then tap <b>HIDE</b>');
     if (st.x >= DOCK_X - 170) tip('lanes', '<b>\u25b2 \u25bc</b> walk up and down. Step out of a guard\'s line to dodge!');
     if (!st.hidden) st.guards.forEach(g => {
