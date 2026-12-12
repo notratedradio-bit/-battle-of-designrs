@@ -321,8 +321,20 @@
       }
       if (st.actT >= len || (st.act === 'airkick' && st.y <= 0 && st.actT > 0.15)) st.act = null;
     }
+    const prevX = st.x;
     st.x += st.vx * dt; st.vx *= Math.pow(0.02, dt);
-    if (st.y > 0 || st.vy > 0) { st.y += st.vy * dt; st.vy -= GRAV * dt; if (st.y <= 0) { st.y = 0; st.vy = 0; } }
+    if (st.y > 0 || st.vy > 0) {
+      st.y += st.vy * dt; st.vy -= GRAV * dt;
+      if (st.y <= 0) { // landing makes noise: nearby guards hear it and turn around
+        st.y = 0; st.vy = 0;
+        st.guards.forEach(g => { if ((g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 280) {
+          st.meter = Math.min(1, st.meter + 0.45); g.dir = st.x > g.x ? 1 : -1; g.pause = 0.6;
+          if (g.state === 'patrol') { g.state = 'sus'; pop(g.x, GROUND - 200, '?', '#ffd21f', 34); }
+          if (st.meter >= 1) alertGuard(g);
+          tip('loud', 'Landing is loud! Guards hear you jump');
+        } });
+      }
+    }
     if (st.ducking) st.duckT += dt;
     const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
     const canMove = !st.ducking && (!st.act || (st.act === 'punch' && st.actT > 0.18) || st.act === 'airkick');
@@ -336,6 +348,12 @@
     if (st.ducking) st.mode = 'duck';
     const part = st.x >= DOCK_X ? 1 : 0;
     if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = part ? 'LEVEL 1 · THE LOADING DOCK' : 'LEVEL 1 · THE ALLEY'; if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
+    if (!st.hidden) st.guards.forEach(g => {
+      if (!active(g) || Math.abs(st.x - g.x) >= 46) return;
+      const side = prevX - g.x >= 0 ? 1 : -1;
+      st.x = g.x + side * 46;
+      if (dir && !st.tips.solid) tip('solid', 'You can\'t get past him. <b>Take him down</b>, or <b>HIDE</b> and let him walk by');
+    });
     st.x = Math.max(60, Math.min(LEVEL_W - 60, st.x));
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
@@ -396,14 +414,14 @@
         }
         return;
       }
-      if (dist > 70) g.x += g.dir * 185 * dt;
+      if (dist > 70) g.x += g.dir * (dist > 200 ? 240 : 185) * dt;
       else if (dist < 40) g.x -= g.dir * 90 * dt;
       if (dist < 110 && g.cd <= 0) {
         g.atk = g.whiff >= 2 || (st.ducking && Math.random() < 0.5) || Math.random() < 0.3 ? 'swing' : 'punch';
         if (g.atk === 'swing') g.whiff = 0;
         g.wind = g.atk === 'swing' ? 0.55 : 0.32;
       }
-      if (dist > 700) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
+      if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
     }
     // patrol / suspicious
@@ -417,7 +435,7 @@
     const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM;
     let rate = 0;
     if (!st.hidden && st.superT < 0) {
-      if (inBeam) rate = st.mode === 'walk' ? 1.7 : st.mode === 'sneak' ? 0.6 : 1.0;
+      if (inBeam) rate = st.mode === 'walk' ? 1.7 : st.mode === 'air' ? 2.6 : st.mode === 'sneak' ? 0.6 : 1.0;
       else if (dist < 110) rate = st.mode === 'walk' ? 0.55 : 0;
       if (inBeam && dist < 70) rate = 3;
     }
