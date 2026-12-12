@@ -210,7 +210,11 @@
   function alertGuard(g, quiet) {
     if (g.state === 'alert') return;
     g.state = 'alert'; g.wind = 0; g.cd = 0.6;
-    if (!quiet) { pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 34); st.spotted++; st.shake = 0.3; }
+    if (!quiet) {
+      if (!st.warned) { st.warned = true; g.say = 'Hey! You\'re not supposed to be here.\nThis is private property of Veneer House!'; g.sayT = 3.2; g.cd = 1.3; }
+      else pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 34);
+      st.spotted++; st.shake = 0.3;
+    }
     st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 900) { o.state = 'alert'; o.cd = 1; } });
     tip('fight', 'He saw you! <b>ATTACK</b> to fight, hold <b>▼</b> to duck');
   }
@@ -391,6 +395,7 @@
 
   function updGuard(g, dt, saw) {
     g.x += g.vx * dt; g.vx *= Math.pow(0.01, dt);
+    if (g.sayT > 0) g.sayT -= dt;
     g.hurt = Math.max(0, g.hurt - dt); g.armor = Math.max(0, (g.armor || 0) - dt); g.heat = Math.max(0, (g.heat || 0) - dt * 0.8);
     if (g.state === 'tied') return;
     if (g.state === 'ko') {
@@ -495,6 +500,7 @@
   }
   function drawGuard(g, time) {
     const flip = g.dir < 0;
+    if (g.sayT > 0 && active(g)) bubble(g.x, GROUND - 215, g.say);
     if (g.state === 'tied') return spr(img.gf_tied, g.x, flip, { y: 4 });
     if (g.state === 'ko') { spr(img.gf_ko, g.x, flip, { y: 6 }); if (g.wake < 3) label('waking up…', g.x, GROUND - 70, '#ffd21f', 14); return; }
     let im = img.g_walk, y = 0;
