@@ -166,7 +166,7 @@ function viewHome() {
   const peek = `<div class="card info"><p class="lbl lime">Sneak peek</p><h2 class="info-h">SEE WHAT'S COMING</h2><p class="small" style="margin:0">Previews of the app. Names and numbers are samples.</p><div class="info-rows">${[['#/profile', '👤', 'Designer &amp; host pages', 'See what designer and host profiles look like'], ['#/example/battle', '⚔', 'A live battle', 'See a battle from start to winner'], ['#/host', '🏆', 'Hosting', 'How brands and stores run their own battles'], ['#/store', '◎', 'Viewer Store', 'Earning is live. See your tokens and what you can get']].map(([h, i, t, d]) => `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px">›</span></a>`).join('')}</div></div>`;
   const helpLink = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const coins = Array.from({ length: 9 }, (_, i) => `<i style="left:${6 + i * 11}%;--d:${3.2 + (i % 4) * .7}s;--w:${(i * .45).toFixed(2)}s;--s:${.7 + (i % 3) * .25}">◎</i>`).join('');
-  const prize = `<a class="tkprize" href="#/store">${STORE_ITEMS.filter(x => !x.sample).map(x => `<span class="tkthumb" style="background-image:url(${x.img})"></span>`).join('')}<span class="tkprize-t"><b>Save up for this</b><br><span class="small">Nocturnal Winter hoodie · ◎ 2,500</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
+  const prize = `<a class="tkprize" href="#/store">${STORE_ITEMS.filter(x => !x.sample).map(x => `<span class="tkthumb" style="background-image:url(${x.img})"></span>`).join('')}<span class="tkprize-t"><b>Save up for this</b><br><span class="small">Nocturnal Winter hoodie · ◎ 6,000</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const tokBox = S.user && S.wallet ? `<div class="tokhero"><div class="tkcoins" aria-hidden="true">${coins}</div>
     <p class="lbl" style="color:#0B0B0B;margin:0">Your tokens</p><div class="tkbig">◎ <span class="tkcount" data-to="${S.wallet.balance || 0}">${(S.wallet.balance || 0).toLocaleString()}</span></div>
     <p class="tksub">${S.checkin?.earns ? `🔥 ${S.checkin.streak || 1}-day streak · come back tomorrow for +10` : 'Keep earning in the app'}</p>
@@ -1233,9 +1233,9 @@ async function drawActivity() {
 // ---------- router ----------
 // Viewer Store preview (TEST). Viewers earn free tokens by using the app and spend them on brand drops.
 const STORE_ITEMS = [
-  { id: 'ep-hoodie-black', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Black', cost: 2500, stock: 25, img: 'img/ep-hoodie-black.jpg' },
-  { id: 'ep-hoodie-sage', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Sage blue', cost: 2500, stock: 25, img: 'img/ep-hoodie-sage.jpg' },
-  { id: 'sample-tee', brand: 'Sample Brand', name: 'Graphic tee · Limited drop', cost: 1000, stock: 50, img: 'img/true1.jpg?v=1', sample: true }
+  { id: 'ep-hoodie-black', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Black', cost: 6000, stock: 25, img: 'img/ep-hoodie-black.jpg?v=2' },
+  { id: 'ep-hoodie-gray', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Dark gray', cost: 6000, stock: 25, img: 'img/ep-hoodie-gray.jpg?v=1' },
+  { id: 'ep-hoodie-sage', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Sage blue', cost: 6000, stock: 25, img: 'img/ep-hoodie-sage.jpg' }
 ];
 async function loadWallet() { if (!S.user) { S.wallet = null; return; } const { data } = await sb.rpc('my_wallet'); S.wallet = data || null; setWho(); }
 async function viewStore() {
@@ -1268,7 +1268,7 @@ async function viewStore() {
   <div class="card" style="gap:4px;border-color:var(--lime)"><b>Earning is live now.</b><span class="small">Getting items opens after the test. Start saving so you're ready.</span></div>
   ${wallet}${earn}
   <p class="lbl">Expensive Paradise</p><div class="sgrid">${ep.map(item).join('')}</div>
-  <div class="between"><p class="lbl">Sponsor drop</p><span class="small">Sample · real brands coming soon</span></div><div class="sgrid">${drop.map(item).join('')}</div>
+  ${drop.length ? `<div class="between"><p class="lbl">Sponsor drop</p></div><div class="sgrid">${drop.map(item).join('')}</div>` : '<p class="small" style="margin:0;text-align:center">Sponsor drops from other brands are coming soon.</p>'}
   <div class="card"><p class="lbl">Store rules</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
     <span>• Tokens are free. You can't buy them or cash them out.</span>
     <span>• One account per person. New accounts can spend after 7 days.</span>
