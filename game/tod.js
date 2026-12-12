@@ -20,7 +20,7 @@
   const BOLTS = [1610, 2700, 4420, 5620];
   const BEAM = 270, HP_MAX = 100;
   const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
-    'e_stand.webp', 'e_walk.webp', 'e_sneak.webp', 'e_hide.webp',
+    'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
     'm_talk.webp', 'mf_wave.webp', 'mf_punch.webp'];
@@ -328,7 +328,7 @@
     const canMove = !st.ducking && (!st.act || (st.act === 'punch' && st.actT > 0.18) || st.act === 'airkick');
     if (dir && canMove) {
       st.hidden = false;
-      st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; st.step += dt * (st.sneak ? 5 : 9);
+      st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; if (!st.sneak) st.walkDist = (st.walkDist || 0) + WALK * dt; st.step += dt * (st.sneak ? 5 : 9);
       st.mode = st.sneak ? 'sneak' : 'walk';
       if (st.x > CHECKPOINTS[0] + 60) tip('sneak', 'Tap <b>SNEAK</b> to move quietly');
     } else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
@@ -485,7 +485,11 @@
     if (st.mode === 'duck') return spr(img.f_duck, st.x, flip, { a });
     if (st.mode === 'air') return spr(img.e_sneak, st.x, flip, { a, y: -st.y });
     if (st.mode === 'hide') return spr(img.e_hide_dark, st.x, flip, { a: 0.92 });
-    if (st.mode === 'walk') return spr(Math.floor(st.step / 1.35) % 2 ? img.e_walk : img.e_stand, st.x, flip, { a });
+    if (st.mode === 'walk') { // 12-frame walk cycle, one full stride per ~264 world units so the feet don't slide
+      const im = img.e_walkcycle, n = 12, fw = im.width / n, f = Math.floor((st.walkDist || 0) / 22) % n;
+      cx.save(); cx.globalAlpha = a; cx.translate(st.x, GROUND); if (flip) cx.scale(-1, 1);
+      cx.drawImage(im, f * fw, 0, fw, im.height, -fw / 4, -im.height / 2, fw / 2, im.height / 2); cx.restore(); return;
+    }
     if (st.mode === 'sneak') return spr(img.e_sneak, st.x, flip, { a });
     if (st.mode === 'fight') return spr(img.f_stance, st.x, flip, { a, y: Math.sin(time * 5) * 1.5 });
     spr(img.e_stand, st.x, flip, { a, y: Math.sin(time * 2) * 0.8 });
