@@ -74,6 +74,7 @@ async function loadProfile() {
   const { data } = await sb.from('profiles').select('*').eq('id', S.user.id).maybeSingle();
   S.profile = data;
   try { const fn = await sb.rpc('my_founding_number'); S.founding = fn.data || null; } catch { S.founding = null; }
+  await claimRef();
   let pending = null; try { pending = localStorage.getItem('bod-optin'); } catch {}
   if (data && pending !== null) {
     try { localStorage.removeItem('bod-optin'); } catch {}
@@ -125,6 +126,7 @@ function viewHome() {
   <div class="between" style="margin-top:4px"><span class="big" style="font-size:40px;color:#fff">${fansShown().toLocaleString()}<span style="font-size:18px;opacity:.8"> / ${FAN_GOAL.toLocaleString()}</span></span><b style="font-size:15px;color:#fff">${fullNow ? 'All spots filled!' : `${left2.toLocaleString()} spots left`}</b></div>
   <div class="bar" style="background:rgba(0,0,0,.35)"><i style="width:${Math.max(2, Math.min(100, fansShown() / FAN_GOAL * 100))}%;background:#fff"></i></div>
   ${S.user ? `<a class="tag" href="#/me" style="text-align:center;background:#fff;color:#0B0B0B;border-color:#fff;text-decoration:none">${S.founding && S.founding <= FAN_GOAL ? `♛ You're Founding Viewer #${String(S.founding).padStart(3, '0')}` : 'You\'re in ✓ Your spot is saved'}</a>` : fullNow ? '<a class="btn full" style="background:#fff" href="#/me">Have an invite code? Sign up</a>' : '<a class="btn full" style="background:#fff" href="#/me">Claim your spot · Free</a>'}
+  ${S.user ? `<a href="#/me" style="color:#fff;font-size:13px;font-weight:800;text-align:center">Invite friends · earn ◎ ${FRIEND_REWARD} each ›</a>` : ''}
   <details class="phasebox"><summary>${PHASES[phaseNow()][0]} · ${PHASES[phaseNow()][1]} <span>See all ›</span></summary>${phaseRows()}</details></div>`;
   const liveCard = `<a class="card hot livebox" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><canvas class="zapcv" aria-hidden="true"></canvas><span class="dot livedot"></span><span style="flex:1;min-width:0"><b style="font-size:16px">Live</b><br><span class="small livesub">In the app</span></span><video class="liveloop wide" src="img/live-loop2.mp4" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video><span class="btn sm watchglow" style="flex:none;white-space:nowrap">Watch now ›</span></a>`;
   const sec = (lbl, title, body, rows, btn) => `<div class="card info"><p class="lbl lime">${lbl}</p><h2 class="info-h">${title}</h2>${body ? `<p class="body" style="margin:0">${body}</p>` : ''}<div class="info-rows">${rows.map(([i, t, d]) => `<div class="mrow"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span></div>`).join('')}</div>${btn || ''}</div>`;
@@ -385,6 +387,26 @@ function spamPop(em) {
 const moreList = () => `<div class="card" style="gap:4px"><p class="lbl">More</p>
   ${[['#/help', 'How to use the app', 'Quick guide and support'], ['#/about', 'About Battle of Designrs', 'The platform and the rules'], ['#/partner', 'Sponsors &amp; investors', 'Get in touch'], ['#/terms', 'Terms', ''], ['#/privacy', 'Privacy', '']].map(([h, t, d]) => `<a class="mrow" href="${h}"><span><b>${t}</b>${d ? `<br><span class="small">${d}</span>` : ''}</span><span class="tlime">›</span></a>`).join('')}</div>`;
 const FOUNDING_BONUS = 500;
+const FRIEND_REWARD = 50, FRIEND_BONUS = 25, FRIEND_CAP = 20;
+async function claimRef() {
+  if (!S.user) return; let code = null; try { code = localStorage.getItem('bod-ref'); } catch {} if (!code) return;
+  const { data, error } = await sb.rpc('claim_referral', { p_code: code });
+  if (error || data === 'unconfirmed') return; // try again after they confirm
+  try { localStorage.removeItem('bod-ref'); } catch {}
+  if (data === 'ok') setTimeout(() => toast(`You joined with an invite. ◎ ${FRIEND_BONUS} bonus tokens are waiting for you.`), 800);
+}
+async function inviteCard() {
+  const [{ data: code }, { data: st }] = await Promise.all([sb.rpc('my_ref_code'), sb.rpc('my_referral_stats')]);
+  if (!code) return '';
+  const s2 = st?.[0] || { friends: 0, earned: 0, tokens: 0 }, link = `battleofdesignrs.com/#/r/${code}`;
+  const pend = s2.tokens + (S.founding && S.founding <= FAN_GOAL ? FOUNDING_BONUS : 0);
+  return `<div class="card invite"><p class="lbl lime" style="margin:0">Invite friends, earn tokens</p>
+  <p class="body" style="margin:0">Share your link. You get <b class="tlime">◎ ${FRIEND_REWARD}</b> for every friend who signs up and confirms their email (up to ${FRIEND_CAP} friends). They get <b class="tlime">◎ ${FRIEND_BONUS}</b> too.</p>
+  <div class="invlink"><span>${esc(link)}</span></div>
+  <div style="display:flex;gap:8px"><button class="btn sm" style="flex:1" data-act="copyref" data-link="https://${esc(link)}">Copy link</button><button class="btn sm ghost" style="flex:1" data-act="shareref" data-link="https://${esc(link)}">Share</button></div>
+  <div class="invstats"><span><b>${s2.friends}</b><br><span class="small">friend${s2.friends === 1 ? '' : 's'} joined</span></span><span><b class="tlime">◎ ${s2.earned}</b><br><span class="small">earned from invites</span></span><span><b>◎ ${pend}</b><br><span class="small">waiting for you</span></span></div>
+  <p class="small" style="margin:0">Tokens land in your account when the Viewer Store opens.</p></div>`;
+}
 const foundingPitch = () => `<div class="fpitch"><span class="fcrest sm" aria-hidden="true">♛</span><span><b>Be a Founding Viewer.</b> The first ${FAN_GOAL.toLocaleString()} to sign up get the Founding badge forever, plus <b class="tlime">◎ ${FOUNDING_BONUS} bonus tokens</b> when the Viewer Store opens.</span></div>`;
 function foundingCard() {
   const n = S.founding; if (!n || n > FAN_GOAL) return '';
@@ -416,6 +438,7 @@ async function viewMe() {
   <form id="namef" class="say"><input id="dn" maxlength="24" value="${esc(S.profile?.display_name || '')}" aria-label="Display name"><button class="btn sm">Save name</button></form>
   <p class="small">This is the name people see in chat.</p>
   ${foundingCard()}
+  ${await inviteCard()}
   <div class="card"><div class="between"><div><p class="bold">Battle updates by email</p><p class="small">Test day, the designers, results.</p></div><button class="btn sm ${S.profile?.wants_updates ? 'ghost' : ''}" data-act="updates" data-on="${S.profile?.wants_updates ? 1 : 0}">${S.profile?.wants_updates ? 'On ✓' : 'Turn on'}</button></div></div>
   <div class="card"><p class="lbl">Your updates</p>${(fl || []).length ? fl.map(f => S.byId[f.designer_id]).filter(Boolean).map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${ini(d)}</span><span class="handle">${esc(d.name)}</span><span></span></a>`).join('') : '<p class="small">Tap Get updates on a designer page to keep up with their battles.</p>'}</div>
   ${designerBlock}
@@ -1472,6 +1495,7 @@ async function route() {
     setTimeout(() => sheet(`<p class="lbl red">${expired ? 'That sign-in link expired' : 'Sign-in didn\'t work'}</p><p class="body" style="margin:0">No problem. Enter your email again and use the <b>6-digit code</b> from the new email instead of the link. Codes work in any browser or the home-screen app.</p><button class="btn full" data-act="close">Got it</button>`), 300);
   }
   closeReel(); clearTimers(); lastStage = null; lastResultKey = null; lkLeave(); fsBody(false);
+  { const m = location.hash.match(/^#\/r\/([A-Za-z0-9]{4,12})/); if (m) { try { localStorage.setItem('bod-ref', m[1].toUpperCase()); } catch {} history.replaceState(null, '', location.pathname + '#/'); if (S.user) await claimRef(); else setTimeout(() => sheet(`<p class="lbl lime">You got invited</p><h2>CLAIM YOUR SPOT</h2><p class="body" style="margin:0">A friend sent you to Battle of Designrs. Sign up free and get <b class="tlime">◎ ${FRIEND_BONUS} bonus tokens</b> for the Viewer Store.</p><a class="btn full" href="#/me" data-act="close">Sign up free</a>`), 400); } }
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
   const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', vote: 'designers', flyer: 'me', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
@@ -1638,6 +1662,8 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it anywhere to share.'); } catch { toast(APP_URL); }
     return;
   }
+  if (a === 'copyref') { try { await navigator.clipboard.writeText(el.dataset.link); toast('Link copied. Send it to your friends.'); } catch { prompt('Copy your link:', el.dataset.link); } return; }
+  if (a === 'shareref') { const d = { title: 'Battle of Designrs', text: `Join me on Battle of Designrs. Live designer battles, the crowd picks the winner. Sign up free with my link and get ◎ ${FRIEND_BONUS} bonus tokens.`, url: el.dataset.link }; if (navigator.share) { try { await navigator.share(d); } catch {} } else { try { await navigator.clipboard.writeText(d.text + ' ' + d.url); toast('Copied. Paste it anywhere to share.'); } catch {} } return; }
   if (a === 'whatis') { document.getElementById('whatis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (a === 'adsound') { const v = document.getElementById('advid'); if (v) { v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); } el.textContent = v.muted ? '🔇 Tap for sound' : '🔊 Sound on'; } return; }
   if (a === 'rstyle') { S.rstyle = el.dataset.s; if (location.hash.startsWith('#/rankings')) trackPage('rankings'); if (el.dataset.go && location.hash !== '#/rankings') { location.hash = '#/rankings'; return; } return route(); }

@@ -422,6 +422,12 @@ body.fsopen .toast{z-index:60;bottom:140px}
 .fpitch{display:flex;align-items:center;gap:12px;background:rgba(11,11,11,.88);border:1.5px solid var(--lime);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;color:var(--soft)}
 .fpitch b{color:var(--ink)}
 
+/* Invite link */
+.invite{border:1.5px solid var(--lime);gap:10px}
+.invlink{background:#0B0B0B;border:1px dashed var(--lime);border-radius:10px;padding:10px 12px;font:700 14px Inter,sans-serif;color:var(--ink);overflow-wrap:anywhere;text-align:center}
+.invstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;background:rgba(11,11,11,.6);border-radius:12px;padding:10px 4px}
+.invstats b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px}
+
 /* ---------- Desktop: fill the whole screen (phones are not affected) ---------- */
 @media (min-width:1024px){
   .app{max-width:none}
