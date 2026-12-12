@@ -51,17 +51,19 @@
 .tod-pad{position:absolute;left:0;right:0;bottom:0;padding:0 14px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;z-index:2;pointer-events:none}
 .tod-pad>div{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
 .tod-col{display:flex;flex-direction:column;gap:10px;align-items:center}
-.tod-b{width:64px;height:64px;border-radius:50%;border:2px solid #fff4;background:#151515cc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 12px Anton,Impact,sans-serif;letter-spacing:.05em;gap:1px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;line-height:1.1;text-align:center}
+.tod-b{width:64px;height:64px;border-radius:50%;border:2px solid #fff4;background:#15151599;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 12px Anton,Impact,sans-serif;letter-spacing:.05em;gap:1px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;line-height:1.1;text-align:center}
 .tod-b svg{width:22px;height:22px}
 .tod-b.sm{width:52px;height:52px;font-size:10px}.tod-pad .tod-col{gap:6px}.tod-b.sm svg{width:20px;height:20px}
-.tod-b.big{width:84px;height:84px;font-size:13px;background:#2a0f0fcc;border-color:#e0201b99}.tod-b.big svg{width:28px;height:28px}
+.tod-b.big{width:84px;height:84px;font-size:13px;background:#2a0f0f99;border-color:#e0201b99}.tod-b.big svg{width:28px;height:28px}
 .tod-b.dir{width:54px;height:54px;font-size:22px;font-family:Inter,sans-serif;font-weight:800}
+.tod-stick{width:128px;height:128px;border-radius:50%;background:radial-gradient(#ffffff10,#ffffff22);border:2px solid #ffffff40;position:relative;touch-action:none;flex:none}
+.tod-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#9fb7d6);box-shadow:0 3px 10px #000a;pointer-events:none}
 .tod-pad>.tod-dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:2px}
 .tod-dpad [data-k=u]{grid-area:1/2}.tod-dpad [data-k=l]{grid-area:2/1}.tod-dpad [data-k=r]{grid-area:2/3}.tod-dpad [data-k=d]{grid-area:3/2}
 .tod-b.down{filter:brightness(1.5)}
 .tod-b.on{background:#c8f031;color:#0b0b0b;border-color:#c8f031}
 .tod-b.ready{border-color:#c8f031;animation:todpulse 1.2s infinite}
-.tod-b.off{opacity:.4}.tod-b.dir.gone{visibility:hidden}.tod-b.gone{visibility:hidden}
+.tod-b.off{opacity:.4}.tod-b.dir.gone{display:none}.tod-pad>.tod-dpad.flat{grid-template-rows:auto}.tod-dpad.flat [data-k=l],.tod-dpad.flat [data-k=r]{grid-row:1}.tod-b.gone{display:none}
 .tod-b.super{width:84px;height:56px;border-radius:16px;background:linear-gradient(#f4f4f4,#9aa3ad);color:#0b0b0b;border-color:#fff;font-size:14px;animation:todpulse 0.9s infinite;display:none}
 .tod-b.super.show{display:flex}
 @keyframes todpulse{0%{box-shadow:0 0 0 0 #c8f03199}100%{box-shadow:0 0 0 14px #c8f03100}}
@@ -92,7 +94,7 @@
 .tod-x{width:34px;height:34px;font-size:15px}.tod-title{font-size:15px}
 .tod-tip{top:42px;font-size:12px;padding:6px 12px}
 .tod-pad{padding:0 calc(14px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
-.tod-pad>.tod-dpad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px)}
+.tod-stick{width:116px;height:116px}.tod-knob{width:50px;height:50px;margin:-25px 0 0 -25px}
 .tod-b.dir{width:48px;height:48px;font-size:19px}.tod-b.sm{width:48px;height:48px}.tod-b.big{width:72px;height:72px}.tod-b.super{width:72px;height:48px;font-size:12px}
 }
 .tod-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 15px Inter,sans-serif;color:#b5b5b5;z-index:7;background:#050505}
@@ -134,22 +136,22 @@
     root.innerHTML = `<canvas></canvas>
 <div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">✕</button><div class="tod-title" id="tod-title">LEVEL 1 · THE ALLEY</div></div>
 <div class="tod-tip" id="tod-tip"></div>
-<div class="tod-pad"><div class="tod-dpad"><button class="tod-b dir" data-k="u" aria-label="Walk up">▲</button><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button><button class="tod-b dir" data-k="d" aria-label="Walk down">▼</button></div>
-<div><div class="tod-col"><button class="tod-b sm" data-k="jump" aria-label="Jump">${IC.jump}JUMP</button><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
+<div class="tod-pad"><div class="tod-stick" aria-label="Joystick: move"><div class="tod-knob"></div></div>
+<div><div class="tod-col"><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button><button class="tod-b sm" data-k="jump" aria-label="Jump">${IC.jump}JUMP</button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>TURN YOUR PHONE SIDEWAYS</b><p>Threads of Deception is played in landscape, with both thumbs on the controls.</p></div>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
-    ['hide', 'atk', 'super', 'u', 'd'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
+    ['hide', 'atk', 'super'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
     bind();
     try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); }
     catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
     img.e_hide_dark = shade(img.e_hide);
     root.querySelector('.tod-load').remove();
     reset(); resize();
-    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Hold \u25c0 \u25b6 to move. <b>HIDE</b> shows up behind cover'); });
+    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Use the <b>joystick</b> to move. <b>HIDE</b> shows up next to cover'); });
   }
   function shade(im) {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -185,6 +187,20 @@
   function bind() {
     window.addEventListener('resize', resize); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     root.addEventListener('contextmenu', e => e.preventDefault());
+    const stick = root.querySelector('.tod-stick'), knob = stick.querySelector('.tod-knob');
+    let sid = null;
+    const steer = e => {
+      const r = stick.getBoundingClientRect(), R = r.width * 0.36;
+      let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      if (!held) return;
+      held.l = dx < -R * 0.3; held.r = dx > R * 0.3; held.u = dy < -R * 0.4; held.d = dy > R * 0.4;
+    };
+    const release = () => { sid = null; knob.style.transform = ''; if (held) held.l = held.r = held.u = held.d = false; };
+    stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
+    stick.addEventListener('pointermove', e => { if (e.pointerId === sid) steer(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, e => { if (e.pointerId === sid) release(); }));
     root.querySelectorAll('.tod-b, .tod-x').forEach(b => {
       const k = b.dataset.k;
       const down = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} press(k, true); b.classList.add('down'); };
@@ -252,7 +268,7 @@
       st.spotted++; st.shake = 0.3;
     }
     st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 900) { o.state = 'alert'; o.cd = 1; } });
-    tip('fight', 'He saw you! <b>ATTACK</b>. Step <b>▲▼</b> out of his line or <b>JUMP</b> to dodge');
+    tip('fight', 'He saw you! <b>ATTACK</b>. Step up or down out of his line, or <b>JUMP</b>, to dodge');
   }
   function knockOut(g, dir, push) {
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
@@ -410,7 +426,7 @@
     st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
       if (st.x <= a - 30 || st.x >= b + 30) return;
-      if (prevX <= a - 30 || prevX >= b + 30) { st.x = prevX <= a - 30 ? a - 30 : b + 30; tip('fork', 'Forklift in the way. Use <b>\u25bc</b> to walk around it'); }
+      if (prevX <= a - 30 || prevX >= b + 30) { st.x = prevX <= a - 30 ? a - 30 : b + 30; tip('fork', 'Forklift in the way. Push the joystick <b>down</b> to walk around it'); }
       else st.z = Math.max(prevZ, FORK_Z);
     });
     // cover is solid: jump over it, or walk around it (▲ to go behind, ▼ in front in the dock)
@@ -420,11 +436,11 @@
       if (Math.abs(st.x - p[0]) >= half + 18) return;
       if (Math.abs(prevX - p[0]) >= half + 18 || Math.abs(prevZ - p[1]) < 12) {
         st.x = p[0] + (prevX < p[0] ? -1 : 1) * (half + 18);
-        if (dir) tip('prop', st.x < RAMP ? 'Blocked! <b>JUMP</b> on top of it or over it' : 'Blocked! <b>JUMP</b> on it, or <b>\u25b2\u25bc</b> to go around');
+        if (dir) tip('prop', st.x < RAMP ? 'Blocked! <b>JUMP</b> on top of it or over it' : 'Blocked! <b>JUMP</b> on it, or go around it');
       } else st.z = prevZ; // stepping up/down into it
     });
     if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Tap <b>HIDE</b> to duck behind the cover');
-    if (st.x >= DOCK_X - 170) tip('lanes', '<b>\u25b2 \u25bc</b> walk up and down. Step out of a guard\'s line to dodge!');
+    if (st.x >= DOCK_X - 170) tip('lanes', 'Push the joystick <b>up and down</b> to move around the floor');
     if (!st.hidden) st.guards.forEach(g => {
       if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
       const side = prevX - g.x >= 0 ? 1 : -1;
@@ -451,7 +467,7 @@
     const near = !!spotAt(st.x), fight = fighting(), td = takedownTarget(), tie = tieTarget();
     const hideNow = canHide();
     btn.hide.classList.toggle('gone', !hideNow && !st.hidden);
-    const lanes = st.x >= RAMP; btn.u.classList.toggle('gone', !lanes); btn.d.classList.toggle('gone', !lanes);
+   
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
     btn.atk.querySelector('span').textContent = td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
@@ -621,7 +637,7 @@
   }
   function bar(x, y, w, v, color) { cx.fillStyle = '#ffffff22'; cx.fillRect(x, y, w, 10); cx.fillStyle = color; cx.fillRect(x, y, w * Math.max(0, Math.min(1, v)), 10); }
   function hud(v) {
-    const top = v.hudTop, x0 = 16 + (H < 520 ? 24 : 0);
+    const top = v.hudTop, x0 = H > W ? 16 : 64;
     cx.save(); cx.font = '400 13px Anton, Impact, sans-serif'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
     cx.fillText('HEALTH', x0, top + 6); bar(x0 + 58, top + 1, 104, st.hp / HP_MAX, st.hp > 35 ? '#c8f031' : '#e0201b');
     cx.fillStyle = '#fff'; cx.fillText('SUPER', x0, top + 24); bar(x0 + 58, top + 19, 104, st.power / 100, st.power >= 100 ? '#ffffff' : '#9aa3ad');
