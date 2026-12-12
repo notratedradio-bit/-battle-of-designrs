@@ -137,7 +137,7 @@
 <div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">✕</button><div class="tod-title" id="tod-title">LEVEL 1 · THE ALLEY</div></div>
 <div class="tod-tip" id="tod-tip"></div>
 <div class="tod-pad"><div class="tod-stick" aria-label="Joystick: move"><div class="tod-knob"></div></div>
-<div><div class="tod-col"><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button><button class="tod-b sm" data-k="jump" aria-label="Jump">${IC.jump}JUMP</button></div>
+<div><div class="tod-col"><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>TURN YOUR PHONE SIDEWAYS</b><p>Threads of Deception is played in landscape, with both thumbs on the controls.</p></div>
 <div class="tod-load">Loading…</div>`;
@@ -151,7 +151,7 @@
     img.e_hide_dark = shade(img.e_hide);
     root.querySelector('.tod-load').remove();
     reset(); resize();
-    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Use the <b>joystick</b> to move. <b>HIDE</b> shows up next to cover'); });
+    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); });
   }
   function shade(im) {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -189,15 +189,23 @@
     root.addEventListener('contextmenu', e => e.preventDefault());
     const stick = root.querySelector('.tod-stick'), knob = stick.querySelector('.tod-knob');
     let sid = null;
+    let calmT = 0, upFired = false; // calmT: last time the stick was near the middle vertically
     const steer = e => {
-      const r = stick.getBoundingClientRect(), R = r.width * 0.36;
+      const r = stick.getBoundingClientRect(), R = r.width * 0.36, now = performance.now();
       let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
       const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
       knob.style.transform = `translate(${dx}px,${dy}px)`;
-      if (!held) return;
-      held.l = dx < -R * 0.3; held.r = dx > R * 0.3; held.u = dy < -R * 0.4; held.d = dy > R * 0.4;
+      if (!held || !st) return;
+      held.l = dx < -R * 0.3; held.r = dx > R * 0.3;
+      const lanes = st.x >= RAMP, ny = dy / R;
+      if (Math.abs(ny) < 0.35) { calmT = now; upFired = false; }
+      const flick = now - calmT < 170; // got from the middle to the edge fast
+      if (ny < -0.6 && !upFired && (!lanes || (flick && ny < -0.8))) { upFired = true; jump(); }
+      if (ny > 0.6 && !st.ducking && (!lanes || (flick && ny > 0.8))) duck(true);
+      if (st.ducking && ny < 0.45) duck(false);
+      held.u = lanes && !upFired && ny < -0.4; held.d = lanes && !st.ducking && ny > 0.4;
     };
-    const release = () => { sid = null; knob.style.transform = ''; if (held) held.l = held.r = held.u = held.d = false; };
+    const release = () => { sid = null; knob.style.transform = ''; upFired = false; duck(false); if (held) held.l = held.r = held.u = held.d = false; };
     stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
     stick.addEventListener('pointermove', e => { if (e.pointerId === sid) steer(e); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, e => { if (e.pointerId === sid) release(); }));
@@ -213,7 +221,6 @@
     if (!st) return;
     if (k === 'l' || k === 'r' || k === 'u' || k === 'd') { held[k] = on; return; }
     if (k === 'hide') { if (on) hideOrDodge(); return; }
-    if (k === 'jump') { if (on) jump(); return; }
     if (!on || st.done || st.dead) return;
     if (k === 'atk') attack();
     if (k === 'super') superPunch();
@@ -223,10 +230,11 @@
     const k = e.key.toLowerCase();
     if (['arrowleft', 'a'].includes(k)) held.l = true;
     else if (['arrowright', 'd'].includes(k)) held.r = true;
-    else if (['arrowup', 'w'].includes(k)) held.u = true;
-    else if (k === 'arrowdown') held.d = true;
+    else if (['arrowup', 'w'].includes(k)) { if (st.x >= RAMP) held.u = true; else if (!e.repeat) jump(); }
+    else if (k === 'arrowdown') { if (st.x >= RAMP) held.d = true; else duck(true); }
     else if (e.repeat) { e.preventDefault(); return; }
     else if (k === ' ') jump();
+    else if (k === 'c') duck(true);
     else if (['e', 'h'].includes(k)) press('hide', true);
     else if (['f', 'j', 'enter'].includes(k)) press('atk', true);
     else if (k === 'q') press('super', true);
@@ -239,7 +247,8 @@
     if (['arrowleft', 'a'].includes(k)) held.l = false;
     if (['arrowright', 'd'].includes(k)) held.r = false;
     if (['arrowup', 'w'].includes(k)) held.u = false;
-    if (k === 'arrowdown') held.d = false;
+    if (k === 'arrowdown') { held.d = false; duck(false); }
+    if (k === 'c') duck(false);
   }
 
   // ---------- helpers ----------
@@ -268,7 +277,7 @@
       st.spotted++; st.shake = 0.3;
     }
     st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 900) { o.state = 'alert'; o.cd = 1; } });
-    tip('fight', 'He saw you! <b>ATTACK</b>. Step up or down out of his line, or <b>JUMP</b>, to dodge');
+    tip('fight', 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches and hit back');
   }
   function knockOut(g, dir, push) {
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
@@ -306,8 +315,14 @@
     if (!st || st.done || st.dead || !st.grounded || (st.act && st.act !== 'punch')) return;
     st.vy = JUMP_V; st.y += 0.01; st.grounded = false; st.hidden = false; st.act = null;
   }
+  function duck(on) {
+    if (!st || st.done) return;
+    if (on && !st.ducking && st.grounded && !st.dead && !st.hidden) { st.ducking = true; st.act = null; }
+    if (!on) st.ducking = false;
+  }
   function attack() {
-    if (st.act || st.ducking) return;
+    if (st.act) return;
+    if (st.ducking) { st.act = 'lowpunch'; st.actT = 0; st.hit = false; return; } // punch from a crouch
     if (!st.grounded) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
     const td = takedownTarget();
     st.hidden = false;
@@ -384,11 +399,11 @@
     st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
     if (st.act) {
       st.actT += dt;
-      const len = { punch: 0.26, kick: 0.34, swing: 0.36, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
-      if ((st.act === 'punch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
+      const len = { lowpunch: 0.24, punch: 0.26, kick: 0.34, swing: 0.36, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
+      if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
-        const reach = { punch: 90, kick: 110, swing: 115, airkick: 125 }[st.act], dmg = { punch: 1, kick: 1.5, swing: 2, airkick: 2 }[st.act];
-        st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 28) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick'); });
+        const reach = { punch: 90, lowpunch: 85, kick: 110, swing: 115, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, swing: 2, airkick: 2 }[st.act];
+        st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 28) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); });
       }
       if (st.actT >= len || (st.act === 'airkick' && st.grounded && st.actT > 0.15)) st.act = null;
     }
@@ -436,11 +451,11 @@
       if (Math.abs(st.x - p[0]) >= half + 18) return;
       if (Math.abs(prevX - p[0]) >= half + 18 || Math.abs(prevZ - p[1]) < 12) {
         st.x = p[0] + (prevX < p[0] ? -1 : 1) * (half + 18);
-        if (dir) tip('prop', st.x < RAMP ? 'Blocked! <b>JUMP</b> on top of it or over it' : 'Blocked! <b>JUMP</b> on it, or go around it');
+        if (dir) tip('prop', st.x < RAMP ? 'Blocked! Push the joystick <b>up</b> to jump on it' : 'Blocked! Flick <b>up</b> to jump on it, or go around it');
       } else st.z = prevZ; // stepping up/down into it
     });
     if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Tap <b>HIDE</b> to duck behind the cover');
-    if (st.x >= DOCK_X - 170) tip('lanes', 'Push the joystick <b>up and down</b> to move around the floor');
+    if (st.x >= DOCK_X - 170) tip('lanes', 'Gentle push up/down walks the floor. <b>Flick</b> up to jump, flick down to duck');
     if (!st.hidden) st.guards.forEach(g => {
       if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
       const side = prevX - g.x >= 0 ? 1 : -1;
@@ -501,7 +516,7 @@
         g.wind -= dt;
         if (g.wind <= 0) {
           g.atkT = 0.3;
-          const reach = g.atk === 'swing' ? 115 : 95, dodged = !lane(g, 30) || (!st.grounded && (g.atk === 'punch' ? st.y > 50 : st.y > 70));
+          const reach = g.atk === 'swing' ? 115 : 95, dodged = !lane(g, 30) || (g.atk === 'punch' && st.ducking) || (!st.grounded && (g.atk === 'punch' ? st.y > 50 : st.y > 70));
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
@@ -614,6 +629,7 @@
     const flip = st.face < 0;
     if (st.dead) return spr(img.f_down, st.x, flip, { y: 4 });
     const a = st.inv > 0 && st.act !== 'duck' && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
+    if (st.act === 'lowpunch') { cx.save(); cx.translate(st.x, GROUND); cx.scale(1, 0.72); cx.translate(-st.x, -GROUND); spr(img.f_punch, st.x, flip, { a }); cx.restore(); return; }
     const A = { punch: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
     if (A) return spr(A, st.x, flip, { a });
     if (st.mode === 'duck') return spr(img.f_duck, st.x, flip, { a });
