@@ -9,7 +9,7 @@
   const zMax = x => x < RAMP ? ALLEY_Z : x < DOCK_X ? ALLEY_Z + (x - RAMP) / 170 * 112 : 120;
   const zMin = x => x < RAMP ? ALLEY_Z : x < DOCK_X ? ALLEY_Z * (1 - (x - RAMP) / 170) : 0;
   // forklifts are solid near the back of the dock floor
-  const FORK = []; for (let t = ALLEY_T; t < TILES; t++) FORK.push([t * TILE, t * TILE + 155], [t * TILE + 925, t * TILE + TILE]);
+  const FORK = []; for (let t = ALLEY_T; t < TILES; t++) { if (t > ALLEY_T) FORK.push([t * TILE, t * TILE + 155]); FORK.push([t * TILE + 925, t * TILE + TILE]); }
   const FORK_Z = 34;
   // cover to hide behind: [x, depth, picture]. Get behind one (further up the floor) and tap HIDE.
   const PROPS = [[470, 18, 'p_boxes'], [1180, 18, 'p_barrels'], [1440, 18, 'p_crates'], [2050, 18, 'p_rack'], [2650, 18, 'p_cart'],
@@ -109,7 +109,7 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
   // ---------- state ----------
-  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 5, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -198,12 +198,13 @@
       if (!held || !st) return;
       held.l = dx < -R * 0.3; held.r = dx > R * 0.3;
       const lanes = st.x >= RAMP, ny = dy / R;
-      if (Math.abs(ny) < 0.35) { calmT = now; upFired = false; }
-      const flick = now - calmT < 170; // got from the middle to the edge fast
-      if (ny < -0.6 && !upFired && (!lanes || (flick && ny < -0.8))) { upFired = true; jump(); }
-      if (ny > 0.6 && !st.ducking && (!lanes || (flick && ny > 0.8))) duck(true);
-      if (st.ducking && ny < 0.45) duck(false);
-      held.u = lanes && !upFired && ny < -0.4; held.d = lanes && !st.ducking && ny > 0.4;
+      if (Math.abs(ny) < 0.35) upFired = false;
+      if (!lanes) { // alley: up jumps, down ducks
+        if (ny < -0.6 && !upFired) { upFired = true; jump(); }
+        if (ny > 0.6 && !st.ducking) duck(true);
+      }
+      if (st.ducking && (lanes || ny < 0.45)) duck(false);
+      held.u = lanes && ny < -0.4; held.d = lanes && ny > 0.4; // dock: up/down walk the floor
     };
     const release = () => { sid = null; knob.style.transform = ''; upFired = false; duck(false); if (held) held.l = held.r = held.u = held.d = false; };
     stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
@@ -276,21 +277,21 @@
       else pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 34);
       st.spotted++; st.shake = 0.3;
     }
-    st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 900) { o.state = 'alert'; o.cd = 1; } });
-    tip('fight', 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches and hit back');
+    st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 600) { o.state = 'alert'; o.cd = 1.2; } });
+    tip('fight', st.x < RAMP ? 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches' : 'He saw you! <b>ATTACK</b>. Step up or down to dodge his punches');
   }
   function knockOut(g, dir, push) {
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
-    if (!unblockable && g.state === 'alert' && g.dir === -dir && Math.random() < 0.5) {
+    if (!unblockable && g.state === 'alert' && g.dir === -dir && Math.random() < 0.33) {
       pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = 0; g.flurry = Math.max(g.flurry, 1); g.vx = dir * 60; return; // blocks, then punches right back
     }
     g.hp -= dmg; g.vx = dir * 140;
     g.heat = (g.heat || 0) + 1;
-    const tough = g.armor > 0 || (g.wind > 0 && Math.random() < 0.6);
-    if (g.heat >= 2 && !tough) { g.armor = 1.7; g.heat = 0; }
+    const tough = g.armor > 0 || (g.wind > 0 && Math.random() < 0.35);
+    if (g.heat >= 3 && !tough) { g.armor = 1.0; g.heat = 0; }
     if (tough) pop(g.x, GROUND - 170, 'TOUGH!', '#ff9f43', 22); // took the hit without flinching
     else { g.hurt = 0.22; g.wind = 0; g.cd = 0; g.flurry = 1; pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); } // flinches, then counters
     st.shake = 0.18;
@@ -403,7 +404,7 @@
       if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
         const reach = { punch: 90, lowpunch: 85, kick: 110, swing: 115, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, swing: 2, airkick: 2 }[st.act];
-        st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 28) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); });
+        st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 44) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); });
       }
       if (st.actT >= len || (st.act === 'airkick' && st.grounded && st.actT > 0.15)) st.act = null;
     }
@@ -451,11 +452,11 @@
       if (Math.abs(st.x - p[0]) >= half + 18) return;
       if (Math.abs(prevX - p[0]) >= half + 18 || Math.abs(prevZ - p[1]) < 12) {
         st.x = p[0] + (prevX < p[0] ? -1 : 1) * (half + 18);
-        if (dir) tip('prop', st.x < RAMP ? 'Blocked! Push the joystick <b>up</b> to jump on it' : 'Blocked! Flick <b>up</b> to jump on it, or go around it');
+        if (dir) tip('prop', st.x < RAMP ? 'Blocked! Push the joystick <b>up</b> to jump on it' : 'Blocked! Walk <b>around</b> it');
       } else st.z = prevZ; // stepping up/down into it
     });
     if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Tap <b>HIDE</b> to duck behind the cover');
-    if (st.x >= DOCK_X - 170) tip('lanes', 'Gentle push up/down walks the floor. <b>Flick</b> up to jump, flick down to duck');
+    if (st.x >= DOCK_X - 170) tip('lanes', 'Push the joystick <b>up and down</b> to move around the floor');
     if (!st.hidden) st.guards.forEach(g => {
       if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
       const side = prevX - g.x >= 0 ? 1 : -1;
@@ -508,7 +509,7 @@
     const dz = st.z - g.z;
     if (g.state === 'alert') {
       g.dir = dx >= 0 ? 1 : -1;
-      if (!g.hurt && g.wind <= 0) g.z += Math.sign(dz) * Math.min(Math.abs(dz), 105 * dt);
+      if (!g.hurt && g.wind <= 0) g.z += Math.sign(dz) * Math.min(Math.abs(dz), 170 * dt);
       g.atkT = Math.max(0, g.atkT - dt);
       if (g.hurt) return;
       g.cd = Math.max(0, g.cd - dt);
@@ -520,17 +521,17 @@
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
-            st.hp -= g.atk === 'swing' ? 30 : 15; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
-            st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.5 : 0.08; st.shake = big ? 0.25 : 0.12;
+            st.hp -= g.atk === 'swing' ? 22 : 12; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.85 : 0.12; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
           // punches come in random bursts of 1-4 with tiny gaps, then an unpredictable pause
-          if (g.atk === 'punch' && g.flurry > 0) { g.flurry--; g.cd = 0.12 + Math.random() * 0.1; }
-          else g.cd = 0.25 + Math.random() * 0.75;
+          if (g.atk === 'punch' && g.flurry > 0) { g.flurry--; g.cd = 0.18 + Math.random() * 0.12; }
+          else g.cd = 0.45 + Math.random() * 0.6;
         }
         return;
       }
-      if (dist > 70) g.x += g.dir * (dist > 200 ? 240 : 185) * dt;
+      if (dist > 70) g.x += g.dir * (dist > 200 ? 225 : 170) * dt;
       else if (dist < 40) g.x -= g.dir * 90 * dt;
       const justClose = dist < 110 && (g.lastDist || 999) >= 110;
       g.lastDist = dist;
@@ -539,10 +540,10 @@
         if (g.flurry > 0) g.atk = 'punch';
         else {
           g.atk = g.whiff >= 3 || (st.ducking && Math.random() < 0.45) || Math.random() < 0.22 ? 'swing' : 'punch';
-          if (g.atk === 'punch') g.flurry = (Math.random() * 4) | 0; // 0-3 extra punches follow
+          if (g.atk === 'punch') g.flurry = (Math.random() * 3) | 0; // 0-2 extra punches follow
         }
         if (g.atk === 'swing') g.whiff = 0;
-        g.wind = g.atk === 'swing' ? 0.55 : 0.08 + Math.random() * 0.2; // punches barely warn you
+        g.wind = g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
       }
       if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
@@ -617,9 +618,9 @@
     else if (Math.floor(time * 3.2 + g.home) % 2) im = img.g_sus;
     spr(im, g.x, flip, { y });
     if (g.state === 'alert') {
-      if (g.wind > 0 && (g.atk === 'swing' || g.wind > 0.2)) label('!', g.x, GROUND - 212, '#e0201b', 26);
+      if (g.wind > 0) label('!', g.x, GROUND - 212, '#e0201b', 26);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 205, 52, 6);
-      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 6, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 5, 6);
     }
   }
   function drawEthan(time) {
