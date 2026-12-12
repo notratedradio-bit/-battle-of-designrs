@@ -3,7 +3,12 @@
 (function () {
   'use strict';
   const WH = 540, TILE = 1080, TILES = 6, ALLEY_T = 3, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T;
-  const GRAV = 1900, JUMP_V = 760;
+  const GRAV = 1900, JUMP_V = 760, ZK = 0.0028, LANE = 26;
+  // how far down the floor you can walk: a thin strip in the alley, the whole floor in the loading dock
+  const zMax = x => x < DOCK_X - 170 ? 16 : x < DOCK_X ? 16 + (x - (DOCK_X - 170)) / 170 * 104 : 120;
+  // forklifts are solid near the back of the dock floor
+  const FORK = []; for (let t = ALLEY_T; t < TILES; t++) FORK.push([t * TILE, t * TILE + 155], [t * TILE + 925, t * TILE + TILE]);
+  const FORK_Z = 34;
   const WALK = 210, SNEAK = 95, FINISH_X = LEVEL_W - 200;
   const SPOTS_ALLEY = [[40, 150], [205, 440], [640, 875], [930, 1040]], SPOTS_DOCK = [[10, 160], [920, 1070]];
   const SPOTS = [];
@@ -12,12 +17,12 @@
     SPOTS.push([t * TILE + (flip ? TILE - b : a), t * TILE + (flip ? TILE - a : b)]);
   }
   const GUARDS = [
-    { a: 620, b: 1260, x: 1000, dir: -1 }, { a: 1500, b: 2150, x: 1880, dir: 1 }, { a: 2340, b: 2960, x: 2620, dir: -1 }, { a: 2500, b: 3000, x: 2900, dir: 1 },
-    { a: 3450, b: 3950, x: 3700, dir: -1 }, { a: 4100, b: 4750, x: 4300, dir: 1 }, { a: 4100, b: 4750, x: 4600, dir: -1 },
-    { a: 5150, b: 5700, x: 5400, dir: 1 }, { a: 5800, b: 6250, x: 6000, dir: -1 }, { a: 5800, b: 6250, x: 6200, dir: 1 }];
+    { a: 620, b: 1260, x: 1000, dir: -1, z: 8 }, { a: 1500, b: 2150, x: 1880, dir: 1, z: 8 }, { a: 2340, b: 2960, x: 2620, dir: -1, z: 6 }, { a: 2500, b: 3000, x: 2900, dir: 1, z: 12 },
+    { a: 3450, b: 3950, x: 3700, dir: -1, z: 50 }, { a: 4100, b: 4750, x: 4300, dir: 1, z: 70 }, { a: 4100, b: 4750, x: 4600, dir: -1, z: 105 },
+    { a: 5150, b: 5700, x: 5400, dir: 1, z: 85 }, { a: 5800, b: 6250, x: 6000, dir: -1, z: 45 }, { a: 5800, b: 6250, x: 6200, dir: 1, z: 100 }];
   const CHECKPOINTS = [140, 1420, 2250, 3300, 4950, 5760];
-  const ROLLS = [860, 1300, 1985, 2480, 2900, 3620, 4250, 4880, 5450, 6150];
-  const BOLTS = [1610, 2700, 4420, 5620];
+  const ROLLS = [[860, 8], [1300, 8], [1985, 8], [2480, 8], [2900, 8], [3620, 60], [4250, 95], [4880, 30], [5450, 110], [6150, 25]];
+  const BOLTS = [[1610, 8], [2700, 8], [4420, 112], [5620, 50]];
   const BEAM = 270, HP_MAX = 100;
   const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
@@ -42,7 +47,7 @@
 .tod-col{display:flex;flex-direction:column;gap:10px;align-items:center}
 .tod-b{width:64px;height:64px;border-radius:50%;border:2px solid #fff4;background:#151515cc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 12px Anton,Impact,sans-serif;letter-spacing:.05em;gap:1px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;line-height:1.1;text-align:center}
 .tod-b svg{width:22px;height:22px}
-.tod-b.sm{width:56px;height:56px;font-size:11px}.tod-b.sm svg{width:20px;height:20px}
+.tod-b.sm{width:52px;height:52px;font-size:10px}.tod-pad .tod-col{gap:6px}.tod-b.sm svg{width:20px;height:20px}
 .tod-b.big{width:84px;height:84px;font-size:13px;background:#2a0f0fcc;border-color:#e0201b99}.tod-b.big svg{width:28px;height:28px}
 .tod-b.dir{width:54px;height:54px;font-size:22px;font-family:Inter,sans-serif;font-weight:800}
 .tod-pad>.tod-dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:2px}
@@ -76,27 +81,28 @@
   const IC = {
     sneak: ic('<circle cx="14" cy="5" r="2"/><path d="M6 20l3-5 3 1 1-5-4-1-3 3M13 11l4 2 2 4M9 15l-3 0"/>'),
     hide: ic('<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/>'),
+    jump: ic('<path d="M12 19V6M6 11l6-6 6 6"/>'),
     fist: ic('<path d="M7 11V7a2 2 0 014 0v3M11 10V6a2 2 0 014 0v4M15 10V8a2 2 0 014 0v5a7 7 0 01-7 7h-1a6 6 0 01-6-6v-2a2 2 0 014 0"/>'),
   };
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
   // ---------- state ----------
-  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
       hp: HP_MAX, meter: 0, power: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
-      guards: GUARDS.map(newGuard), rolls: ROLLS.map(x => ({ x, got: false })), bolts: BOLTS.map(x => ({ x, got: false })),
+      guards: GUARDS.map(newGuard), rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0,
     };
-    held = { l: false, r: false };
+    held = { l: false, r: false, u: false, d: false };
   }
   function respawn() {
     const cpx = CHECKPOINTS[st.cp];
     st.guards = st.guards.map((g, i) => ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
-    Object.assign(st, { x: cpx, y: 0, vy: 0, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
-    held.l = held.r = false;
+    Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
+    held.l = held.r = held.u = held.d = false;
   }
 
   // ---------- setup ----------
@@ -108,8 +114,8 @@
     root.innerHTML = `<canvas></canvas>
 <div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">✕</button><div class="tod-title" id="tod-title">LEVEL 1 · THE ALLEY</div></div>
 <div class="tod-tip" id="tod-tip"></div>
-<div class="tod-pad"><div class="tod-dpad"><button class="tod-b dir" data-k="u" aria-label="Jump">▲</button><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button><button class="tod-b dir" data-k="d" aria-label="Duck">▼</button></div>
-<div><div class="tod-col"><button class="tod-b sm" data-k="sneak" aria-label="Sneak">${IC.sneak}SNEAK</button><button class="tod-b sm off" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
+<div class="tod-pad"><div class="tod-dpad"><button class="tod-b dir" data-k="u" aria-label="Walk up">▲</button><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button><button class="tod-b dir" data-k="d" aria-label="Walk down">▼</button></div>
+<div><div class="tod-col"><button class="tod-b sm" data-k="jump" aria-label="Jump">${IC.jump}JUMP</button><button class="tod-b sm" data-k="sneak" aria-label="Sneak">${IC.sneak}SNEAK</button><button class="tod-b sm" data-k="hide" aria-label="Duck or hide">${IC.hide}<span>DUCK</span></button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
@@ -122,7 +128,7 @@
     img.e_hide_dark = shade(img.e_hide);
     root.querySelector('.tod-load').remove();
     reset(); resize();
-    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Hold ◀ or ▶ to move'); });
+    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Hold \u25c0 \u25b6 to move. <b>JUMP</b> and <b>DUCK</b> are on the right'); });
   }
   function shade(im) {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -166,12 +172,14 @@
   function press(k, on) {
     if (k === 'exit') { if (!on) stop(); return; }
     if (!st) return;
-    if (k === 'l' || k === 'r') { held[k] = on; return; }
-    if (k === 'd') { duck(on); return; }
-    if (k === 'u') { if (on) jump(); return; }
+    if (k === 'l' || k === 'r' || k === 'u' || k === 'd') { held[k] = on; return; }
+    if (k === 'hide') { // DUCK button: hides when you're next to cover, ducks otherwise
+      if (on && (st.hidden || canHide())) hideOrDodge(); else duck(on && !st.hidden);
+      return;
+    }
+    if (k === 'jump') { if (on) jump(); return; }
     if (!on || st.done || st.dead) return;
     if (k === 'sneak') { if (!st.hidden) st.sneak = !st.sneak; if (st.sneak) tip('hide', 'Get behind a dumpster or boxes, then tap <b>HIDE</b>'); }
-    if (k === 'hide') hideOrDodge();
     if (k === 'atk') attack();
     if (k === 'super') superPunch();
   }
@@ -180,9 +188,11 @@
     const k = e.key.toLowerCase();
     if (['arrowleft', 'a'].includes(k)) held.l = true;
     else if (['arrowright', 'd'].includes(k)) held.r = true;
+    else if (['arrowup', 'w'].includes(k)) held.u = true;
+    else if (k === 'arrowdown') held.d = true;
     else if (e.repeat) { e.preventDefault(); return; }
-    else if (k === 'arrowdown') duck(true);
-    else if (['arrowup', 'w', ' '].includes(k)) jump();
+    else if (k === 'c') duck(true);
+    else if (k === ' ') jump();
     else if (['shift', 's'].includes(k)) press('sneak', true);
     else if (['e', 'h'].includes(k)) press('hide', true);
     else if (['f', 'j', 'enter'].includes(k)) press('atk', true);
@@ -195,17 +205,21 @@
     const k = e.key.toLowerCase();
     if (['arrowleft', 'a'].includes(k)) held.l = false;
     if (['arrowright', 'd'].includes(k)) held.r = false;
-    if (k === 'arrowdown') duck(false);
+    if (['arrowup', 'w'].includes(k)) held.u = false;
+    if (k === 'arrowdown') held.d = false;
+    if (k === 'c') duck(false);
   }
 
   // ---------- helpers ----------
   const spotAt = x => SPOTS.find(([a, b]) => x > a + 10 && x < b - 10);
+  const canHide = () => !fighting() && !st.act && st.y <= 0 && !!spotAt(st.x) && (st.x < DOCK_X || st.z < 72);
+  const lane = (o, w) => Math.abs((o.z || 0) - st.z) < (w || LANE);
   const active = g => g.state === 'patrol' || g.state === 'sus' || g.state === 'alert';
   const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
   const behind = g => (st.x - g.x) * g.dir < 0;
-  const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 66 && behind(g) && !g.hurt);
-  const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && Math.abs(g.x - st.x) < 125);
-  function pop(x, y, text, color, size) { st.fx.push({ x, y, text, color: color || '#ffd21f', size: size || 30, t: 0 }); }
+  const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 66 && lane(g, 30) && behind(g) && !g.hurt);
+  const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && Math.abs(g.x - st.x) < 125 && lane(g, 34));
+  function pop(x, y, text, color, size) { st.fx.push({ x, y: y + st.z, text, color: color || '#ffd21f', size: size || 30, t: 0 }); }
   function addPower(n) { const was = st.power; st.power = Math.min(100, st.power + n); if (was < 100 && st.power >= 100) tip('super', '<b>SUPER PUNCH</b> is ready! Save it for when you\'re cornered'); }
   function alertGuard(g, quiet) {
     if (g.state === 'alert') return;
@@ -242,7 +256,7 @@
   function hideOrDodge() {
     if (st.act || fighting() || st.y > 0) return;
     if (st.hidden) { st.hidden = false; return; }
-    if (spotAt(st.x)) { st.hidden = true; st.sneak = false; held.l = held.r = false; }
+    if (canHide()) { st.hidden = true; st.sneak = false; held.l = held.r = false; }
   }
   function jump() {
     if (!st || st.done || st.dead || st.y > 0 || st.ducking || (st.act && st.act !== 'punch')) return;
@@ -326,7 +340,7 @@
       if ((st.act === 'punch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
         const reach = { punch: 90, kick: 110, swing: 115, airkick: 125 }[st.act], dmg = { punch: 1, kick: 1.5, swing: 2, airkick: 2 }[st.act];
-        st.guards.forEach(g => { if (active(g) && !g.hurt && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick'); });
+        st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 28) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick'); });
       }
       if (st.actT >= len || (st.act === 'airkick' && st.y <= 0 && st.actT > 0.15)) st.act = null;
     }
@@ -347,18 +361,28 @@
     if (st.ducking) st.duckT += dt;
     const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
     const canMove = !st.ducking && (!st.act || (st.act === 'punch' && st.actT > 0.18) || st.act === 'airkick');
+    const zdir = (held.d ? 1 : 0) - (held.u ? 1 : 0), prevZ = st.z;
+    if (zdir && canMove) { st.hidden = false; st.z += zdir * (st.sneak ? 60 : 120) * dt; st.walkDist = (st.walkDist || 0) + (st.sneak ? 0 : 120 * dt); }
     if (dir && canMove) {
       st.hidden = false;
       st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; if (!st.sneak) st.walkDist = (st.walkDist || 0) + WALK * dt; st.step += dt * (st.sneak ? 5 : 9);
       st.mode = st.sneak ? 'sneak' : 'walk';
       if (st.x > CHECKPOINTS[0] + 60) tip('sneak', 'Tap <b>SNEAK</b> to move quietly');
-    } else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
+    } else if (zdir && canMove) st.mode = st.sneak ? 'sneak' : 'walk';
+    else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
     if (st.y > 0) st.mode = 'air';
     if (st.ducking) st.mode = 'duck';
     const part = st.x >= DOCK_X ? 1 : 0;
     if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = part ? 'LEVEL 1 · THE LOADING DOCK' : 'LEVEL 1 · THE ALLEY'; if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
+    st.z = Math.max(0, Math.min(zMax(st.x), st.z));
+    if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
+      if (st.x <= a - 30 || st.x >= b + 30) return;
+      if (prevX <= a - 30 || prevX >= b + 30) { st.x = prevX <= a - 30 ? a - 30 : b + 30; tip('fork', 'Forklift in the way. Use <b>\u25bc</b> to walk around it'); }
+      else st.z = Math.max(prevZ, FORK_Z);
+    });
+    if (st.x >= DOCK_X - 170) tip('lanes', '<b>\u25b2 \u25bc</b> walk up and down. Step out of a guard\'s line to dodge!');
     if (!st.hidden) st.guards.forEach(g => {
-      if (!active(g) || Math.abs(st.x - g.x) >= 46) return;
+      if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
       const side = prevX - g.x >= 0 ? 1 : -1;
       st.x = g.x + side * 46;
       if (dir && !st.tips.solid) tip('solid', 'You can\'t get past him. <b>Take him down</b>, or <b>HIDE</b> and let him walk by');
@@ -367,8 +391,8 @@
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
     // pickups and checkpoints
-    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40) { r.got = true; st.got++; addPower(5); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22); } });
-    st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
+    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22); } });
+    st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40 && lane(b, 32)) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
     CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); } });
 
     // guards
@@ -380,8 +404,9 @@
 
     // buttons
     const near = !!spotAt(st.x), fight = fighting(), td = takedownTarget(), tie = tieTarget();
-    btn.hide.classList.toggle('off', fight || (!near && !st.hidden));
-    btn.hide.classList.toggle('ready', !fight && near && !st.hidden);
+    const hideNow = canHide();
+    btn.hide.querySelector('span').textContent = st.hidden || hideNow ? 'HIDE' : 'DUCK';
+    btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
     btn.sneak.classList.toggle('on', st.sneak);
     btn.atk.querySelector('span').textContent = td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
@@ -404,8 +429,10 @@
       return;
     }
     const dx = st.x - g.x, dist = Math.abs(dx);
+    const dz = st.z - g.z;
     if (g.state === 'alert') {
       g.dir = dx >= 0 ? 1 : -1;
+      if (!g.hurt && g.wind <= 0) g.z += Math.sign(dz) * Math.min(Math.abs(dz), 105 * dt);
       g.atkT = Math.max(0, g.atkT - dt);
       if (g.hurt) return;
       g.cd = Math.max(0, g.cd - dt);
@@ -413,7 +440,7 @@
         g.wind -= dt;
         if (g.wind <= 0) {
           g.atkT = 0.3;
-          const reach = g.atk === 'swing' ? 115 : 95, dodged = g.atk === 'punch' ? (st.ducking || st.y > 50) : st.y > 70;
+          const reach = g.atk === 'swing' ? 115 : 95, dodged = !lane(g, 30) || (g.atk === 'punch' ? (st.ducking || st.y > 50) : st.y > 70);
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
@@ -432,7 +459,7 @@
       const justClose = dist < 110 && (g.lastDist || 999) >= 110;
       g.lastDist = dist;
       if (justClose && g.cd > 0 && Math.random() < 0.45) g.cd = 0; // sometimes jabs the moment you step in
-      if (dist < 110 && g.cd <= 0) {
+      if (dist < 110 && g.cd <= 0 && Math.abs(dz) < 30) {
         if (g.flurry > 0) g.atk = 'punch';
         else {
           g.atk = g.whiff >= 3 || (st.ducking && Math.random() < 0.45) || Math.random() < 0.22 ? 'swing' : 'punch';
@@ -452,11 +479,11 @@
       g.turnRoll -= dt;
       if (g.turnRoll <= 0) { g.turnRoll = 2; if (Math.random() < 0.3) g.pause = 0.9; }
     }
-    const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM;
+    const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM && Math.abs(dz) < 42;
     let rate = 0;
     if (!st.hidden && st.superT < 0) {
       if (inBeam) rate = st.mode === 'walk' ? 1.7 : st.mode === 'air' ? 2.6 : st.mode === 'sneak' ? 0.6 : 1.0;
-      else if (dist < 110) rate = st.mode === 'walk' ? 0.55 : 0;
+      else if (dist < 110 && Math.abs(dz) < 60) rate = st.mode === 'walk' ? 0.55 : 0;
       if (inBeam && dist < 70) rate = 3;
     }
     if (rate) {
@@ -486,8 +513,12 @@
     cx.fillStyle = '#111'; cx.textBaseline = 'top'; lines.forEach((l, i) => cx.fillText(l, bx + pad, by + pad + i * lh));
     cx.restore();
   }
+  function at(z, x, fn) { const k = 1 + z * ZK; cx.save(); cx.translate(x, GROUND + z); cx.scale(k, k); cx.translate(-x, -GROUND); fn(); cx.restore(); }
   function beam(g, time) {
     if (!(g.state === 'patrol' || g.state === 'sus')) return;
+    at(g.z, g.x, () => beamAt(g, time));
+  }
+  function beamAt(g, time) {
     const hx = g.x + g.dir * 34, hy = GROUND - 92, ex = g.x + g.dir * BEAM;
     const flick = g.state === 'sus' ? 0.75 + Math.sin(time * 30) * 0.1 : 1;
     const gr = cx.createLinearGradient(hx, 0, ex, 0);
@@ -570,19 +601,25 @@
       if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(bg, 0, 0, TILE, WH); } else cx.drawImage(bg, x0, 0, TILE, WH);
       cx.restore();
     }
-    st.rolls.forEach(r => { if (!r.got) { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); } });
-    st.bolts.forEach(b => { if (!b.got) drawBolt(b.x, time); });
+    { // dark passage between the alley and the loading dock so the change of scene doesn't cut hard
+      const sg = cx.createLinearGradient(DOCK_X - 110, 0, DOCK_X + 110, 0);
+      sg.addColorStop(0, 'rgba(5,5,8,0)'); sg.addColorStop(0.5, 'rgba(5,5,8,.92)'); sg.addColorStop(1, 'rgba(5,5,8,0)');
+      cx.fillStyle = sg; cx.fillRect(DOCK_X - 110, 0, 220, WH);
+    }
     st.guards.forEach(g => beam(g, time));
-    if (st.miaT < 1) spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 });
-    if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.');
-    spr(img.mf_wave, LEVEL_W - 110, true);
-    if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.');
-    st.guards.filter(g => !active(g)).forEach(g => drawGuard(g, time));
-    st.guards.filter(active).forEach(g => drawGuard(g, time));
-    if (st.y > 0) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(st.x, GROUND + 2, Math.max(14, 34 - st.y / 8), 6, 0, 0, Math.PI * 2); cx.fill(); }
-    drawEthan(time);
-    if (st.hidden) label('HIDDEN', st.x, GROUND - 120, '#c8f031', 16);
-    if (st.superT >= 0) { // Mia flies in from off-screen
+    const L = [];
+    st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
+    st.bolts.forEach(b => { if (!b.got) L.push([b.z, b.x, () => drawBolt(b.x, time)]); });
+    if (st.miaT < 1) L.push([8, 300, () => { spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 }); if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.'); }]);
+    L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
+    st.guards.forEach(g => L.push([g.z - (active(g) ? 0 : 0.5), g.x, () => drawGuard(g, time)]));
+    L.push([st.z + 0.1, st.x, () => {
+      if (st.y > 0) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(st.x, GROUND + 2, Math.max(14, 34 - st.y / 8), 6, 0, 0, Math.PI * 2); cx.fill(); }
+      drawEthan(time);
+      if (st.hidden) label('HIDDEN', st.x, GROUND - 120, '#c8f031', 16);
+    }]);
+    L.sort((p, q) => p[0] - q[0]).forEach(([z, x, fn]) => at(z, x, fn));
+    if (st.superT >= 0) at(st.z, st.x, () => { // Mia flies in from off-screen
       const p = Math.min(1, st.superT / 0.35), from = st.cam - 200, to = st.x - 40;
       spr(img.mf_punch, from + (to - from) * (1 - Math.pow(1 - p, 3)), false, { s: 1.15 });
       if (st.superT > 0.35) {
@@ -590,7 +627,7 @@
         cx.save(); cx.strokeStyle = `rgba(255,255,255,${Math.max(0, 1 - k / 0.75)})`; cx.lineWidth = 10;
         cx.beginPath(); cx.ellipse(st.x + 60, GROUND - 80, r, r * 0.45, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
       }
-    }
+    });
     st.fx.forEach(f => {
       const k = Math.min(1, f.t * 6), a = f.t > 0.6 ? 1 - (f.t - 0.6) / 0.3 : 1;
       cx.save(); cx.globalAlpha = Math.max(0, a); cx.translate(f.x, f.y); cx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); cx.rotate(-0.08);
@@ -600,7 +637,7 @@
     });
     cx.restore();
     const fade = cx.createLinearGradient(0, oy, 0, oy + WH * s);
-    fade.addColorStop(0, 'rgba(5,5,5,.75)'); fade.addColorStop(0.18, 'rgba(5,5,5,0)'); fade.addColorStop(0.85, 'rgba(5,5,5,0)'); fade.addColorStop(1, 'rgba(5,5,5,.9)');
+    fade.addColorStop(0, 'rgba(5,5,5,.75)'); fade.addColorStop(0.18, 'rgba(5,5,5,0)'); fade.addColorStop(0.93, 'rgba(5,5,5,0)'); fade.addColorStop(1, 'rgba(5,5,5,.9)');
     cx.fillStyle = fade; cx.fillRect(0, oy, W, WH * s);
     if (st.meter >= 1) { cx.fillStyle = `rgba(224,32,27,${0.10 + Math.sin(time * 8) * 0.05})`; cx.fillRect(0, oy, W, WH * s); }
     if (st.hp < 35 && !st.dead) { const v = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); v.addColorStop(0, 'rgba(224,32,27,0)'); v.addColorStop(1, 'rgba(224,32,27,.35)'); cx.fillStyle = v; cx.fillRect(0, 0, W, H); }
