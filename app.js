@@ -341,6 +341,7 @@ async function viewRankings() {
 function viewDesigners() {
   const groups = STYLES.map(s => [s, S.designers.filter(d => d.style === s)]).filter(([, l]) => l.length);
   return `<div class="seg"><a class="on" href="#/designers">Designers</a><a class="sw" href="#/host" aria-label="Switch to Hosts">⇄ Switch</a><a href="#/host">Hosts</a></div><h1>DESIGNERS</h1><p class="small">Approved designers only. Tap one to see their page.</p>
+  ${groups.length ? '' : viewProfilePreview('embed')}
   ${groups.length ? '' : '<div class="card dash"><p class="body" style="margin:0">No approved designers yet. The first 2 get picked for test day.</p><a class="btn full" href="#/me">Apply as a designer</a></div>'}
   ${groups.map(([s, l]) => `<p class="lbl">${esc(s)}</p>${l.map(d => `<a class="rk np" href="#/d/${encodeURIComponent(d.handle)}"><span class="av">${S.posts[d.id]?.[0] ? `<img src="${esc(S.posts[d.id][0].image_url)}" alt="">` : ini(d)}</span><span><span class="handle">${esc(d.name)}</span><br><span class="small">${esc(d.handle)} · ${esc(d.city)}</span></span><span></span></a>`).join('')}`).join('') || '<div class="card dash"><p class="body">No approved designers yet.</p></div>'}
   <div class="card" style="gap:4px"><p class="lbl lime">Coming after the test</p>
@@ -756,9 +757,9 @@ function viewChallenge(step) {
 }
 
 function viewProfilePreview(step) {
-  const host = step === 'host';
+  const host = step === 'host', embed = step === 'embed';
   const tb = (on, h, t) => `<a class="pill" aria-pressed="${on}" href="${h}" style="display:inline-flex;align-items:center;text-decoration:none;color:${on ? '#0B0B0B' : 'var(--ink)'}">${t}</a>`;
-  const tabs = `<div class="wrap">${tb(!host, '#/profile', 'Designer profile')}${tb(host, '#/profile/host', 'Host profile')}</div>`;
+  const tabs = embed ? '' : `<div class="wrap">${tb(!host, '#/profile', 'Designer profile')}${tb(host, '#/profile/host', 'Host profile')}</div>`;
   const stat = (n, l) => `<div style="text-align:center"><b style="font-size:18px">${n}</b><br><span class="small">${l}</span></div>`;
   const hl = (l) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:64px"><div style="width:58px;height:58px;border-radius:50%;border:2px solid #444;display:grid;place-items:center;background:var(--card);font-size:11px;font-weight:700;color:var(--lime);text-align:center;line-height:1.1">${l.split('|')[0]}</div><span class="small" style="font-size:11px">${l.split('|')[1]}</span></div>`;
   const shades = ['#1d1d1d', '#262626', '#1a1f12', '#2a1a17', '#202020', '#17191f', '#242424', '#1e1e16', '#1b1b1b'];
@@ -782,6 +783,7 @@ function viewProfilePreview(step) {
   <div style="display:flex;gap:10px;overflow-x:auto">${['#2|Ranking', 'W|Wins', 'NEW|New drop', 'BTS|Process', 'LIVE|Battles'].map(hl).join('')}</div></div>
   <div class="card" style="padding:12px"><div class="between"><span><b>Next battle: vs @undertheinfluence</b><br><span class="small">Streetwear · Sat, Jan 17 · 7:00 PM</span></span><button class="btn sm" disabled>Remind me</button></div></div>
   ${icons}<p class="small" style="margin:0">Tap a look to see it up close, or share it to Instagram and other social media. The number shows how many people viewed it.</p>${grid(['The black THINKING tee', 'Live: round 1', 'The setup'], ['img/true1.jpg?v=1', 'img/true2.jpg?v=2', 'img/true3.jpg?v=1'])}`;
+  if (embed) return `<div class="testzone"><p class="lbl lime" style="margin:0">Sample designer page</p>${b}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
   return `<div class="testzone"><a class="back" href="#/designers">← Designers</a><h1>PROFILES</h1>${withNote(b)}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
 }
 
