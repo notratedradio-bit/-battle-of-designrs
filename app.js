@@ -103,6 +103,10 @@ function schedRow(b) {
 
 const IC = {'✎': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>','👤': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>','⚔': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l9 9M20 4l-9 9"/><path d="M14 14l6 6M10 14l-6 6"/><path d="M4 4h4M4 4v4M20 4h-4M20 4v4"/></svg>','🏆': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8 20h8M9 17h6"/></svg>','▶': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>','💬': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>','✓': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>','🔔': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>','◎': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>','📍': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>','📱': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>','🎁': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18v-3H3zM12 6v14"/><path d="M12 6c-1-3-5-3-5 0M12 6c1-3 5-3 5 0"/></svg>','⚙': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>'};
 const icon = i => IC[i] || i;
+function countUp() {
+  document.querySelectorAll('.tkcount').forEach(el => { const to = +el.dataset.to || 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches || !to) return;
+    const t0 = performance.now(), dur = 1400; const step = t => { const k = Math.min(1, (t - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString(); if (k < 1) requestAnimationFrame(step); }; el.textContent = '0'; requestAnimationFrame(step); });
+}
 function viewHome() {
   const live = S.battles.find(b => ['flip', 'live1', 'live2', 'voting'].includes(stageOf(b)));
   const upcoming = S.battles.filter(b => stageOf(b) === 'upcoming');
@@ -132,7 +136,7 @@ function viewHome() {
   ${S.user ? `<a href="#/me" style="color:#fff;font-size:13px;font-weight:800;text-align:center">Invite friends · earn ◎ ${FRIEND_REWARD} each ›</a>` : ''}
   <details class="phasebox"><summary>${PHASES[phaseNow()][0]} · ${PHASES[phaseNow()][1]} <span>See all ›</span></summary>${phaseRows()}</details></div>`;
   const liveCard = `<a class="card hot livebox" href="#/golive" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><canvas class="zapcv" aria-hidden="true"></canvas><span class="dot livedot"></span><span style="flex:1;min-width:0"><b style="font-size:16px">Live</b><br><span class="small livesub">In the app</span></span><video class="liveloop wide" src="img/live-loop2.mp4" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video><span class="btn sm watchglow" style="flex:none;white-space:nowrap">Watch now ›</span></a>`;
-  const sec = (lbl, title, body, rows, btn) => `<div class="card info"><p class="lbl lime">${lbl}</p><h2 class="info-h">${title}</h2>${body ? `<p class="body" style="margin:0">${body}</p>` : ''}<div class="info-rows">${rows.map(([i, t, d]) => `<div class="mrow"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span></div>`).join('')}</div>${btn || ''}</div>`;
+  const sec = (lbl, title, body, rows, btn) => `<div class="card info"><p class="lbl lime">${lbl}</p><h2 class="info-h">${title}</h2>${body ? `<p class="body" style="margin:0">${body}</p>` : ''}<div class="info-rows">${rows.map(([i, t, d, h]) => h ? `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px;margin-left:auto">›</span></a>` : `<div class="mrow"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span></div>`).join('')}</div>${btn || ''}</div>`;
   const what = '<div id="whatis"></div>' + sec('What is Battle of Designrs?', 'LIVE 1V1 DESIGNER BATTLES', 'Two fashion designers go live in the app, show their pieces, and the people watching vote for the winner. No judges. The crowd decides. <b style="color:var(--lime)">Not everyone makes the cut.</b>', [
     ['1', 'The challenge', 'Two designers in the same style agree to battle.'],
     ['2', 'Go live', 'A coin flip picks who goes first. Each designer gets 20 minutes live to show their pieces.'],
@@ -150,7 +154,7 @@ function viewHome() {
     ['💬', 'Chat', 'Talk with everyone watching while the battle happens.'],
     ['✓', 'Vote', 'One vote per battle. Your vote decides who wins.'],
     ['🔔', 'Get updates', 'Tap Get updates on a designer and we\'ll tell you when they battle.'],
-    ['◎', 'Viewer Store', 'Earn free tokens now just by opening the app. Trade them for clothes from brands.']],
+    ['◎', 'Viewer Store', `Get ◎ ${FOUNDING_BONUS} free when you sign up, then earn more every day. Trade them for clothes from brands.`, '#/store']],
     S.user ? '' : '<a class="btn full" href="#/me">Sign up free</a>');
   const hosts = sec('For hosts', 'HOST YOUR OWN BATTLES', 'Brands, boutiques and clothing stores can run their own designer battles with the app\'s tools.', [
     ['📍', 'In person or online', 'Throw a live event at your store, or run battles online.'],
@@ -161,8 +165,22 @@ function viewHome() {
     '<p class="small" style="margin:0">Hosting opens after the test.</p><a class="btn ghost full" href="#/host">Learn about hosting</a>');
   const peek = `<div class="card info"><p class="lbl lime">Sneak peek</p><h2 class="info-h">SEE WHAT'S COMING</h2><p class="small" style="margin:0">Previews of the app. Names and numbers are samples.</p><div class="info-rows">${[['#/profile', '👤', 'Designer &amp; host pages', 'See what designer and host profiles look like'], ['#/example/battle', '⚔', 'A live battle', 'See a battle from start to winner'], ['#/host', '🏆', 'Hosting', 'How brands and stores run their own battles'], ['#/store', '◎', 'Viewer Store', 'Earning is live. See your tokens and what you can get']].map(([h, i, t, d]) => `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px">›</span></a>`).join('')}</div></div>`;
   const helpLink = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
+  const coins = Array.from({ length: 9 }, (_, i) => `<i style="left:${6 + i * 11}%;--d:${3.2 + (i % 4) * .7}s;--w:${(i * .45).toFixed(2)}s;--s:${.7 + (i % 3) * .25}">◎</i>`).join('');
+  const prize = `<a class="tkprize" href="#/store">${STORE_ITEMS.filter(x => !x.sample).map(x => `<span class="tkthumb" style="background-image:url(${x.img})"></span>`).join('')}<span class="tkprize-t"><b>Save up for this</b><br><span class="small">Nocturnal Winter hoodie · ◎ 2,500</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
+  const tokBox = S.user && S.wallet ? `<div class="tokhero"><div class="tkcoins" aria-hidden="true">${coins}</div>
+    <p class="lbl" style="color:#0B0B0B;margin:0">Your tokens</p><div class="tkbig">◎ <span class="tkcount" data-to="${S.wallet.balance || 0}">${(S.wallet.balance || 0).toLocaleString()}</span></div>
+    <p class="tksub">${S.checkin?.earns ? `🔥 ${S.checkin.streak || 1}-day streak · come back tomorrow for +10` : 'Keep earning in the app'}</p>
+    <div class="tkrows"><span>◎ +${FRIEND_REWARD} for every friend you bring</span><span>◎ +100 at a 7-day streak</span></div>
+    <a class="btn full tkbtn" href="#/me">Get more tokens · Invite friends</a>${prize}</div>`
+  : `<div class="tokhero"><div class="tkcoins" aria-hidden="true">${coins}</div>
+    <p class="lbl" style="color:#0B0B0B;margin:0">Free tokens</p>
+    <h2 class="tkhead">GET <span class="tkbig">◎ <span class="tkcount" data-to="${FOUNDING_BONUS}">${FOUNDING_BONUS}</span></span> FREE WHEN YOU SIGN UP</h2>
+    <p class="tksub">Then keep earning:</p>
+    <div class="tkrows"><span>◎ +10 every day you open the app</span><span>◎ +100 for a 7-day streak</span><span>◎ +${FRIEND_REWARD} for every friend you bring</span></div>
+    <p class="tksub" style="margin:0">Spend them on real clothes in the Viewer Store.</p>
+    <a class="btn full tkbtn" href="#/me">Sign up &amp; get ◎ ${FOUNDING_BONUS}</a>${prize}</div>`;
   const opener = `<div class="adstage"><div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=3" poster="img/ad-poster.jpg?v=2" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div></div><button class="btn full whatbtn" data-act="whatis">What is Battle of Designrs? ↓</button>`;
-  return `${opener}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
+  return `${opener}${tokBox}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
 }
 
 function sampleRecap() {
@@ -1543,6 +1561,7 @@ async function route() {
   if (p === 'flyer') drawFlyer();
   if (p === 'me') mountTurnstile('ts-box');
   if (!p) startZap();
+  if (!p) countUp();
   trackPage(p, arg);
   if (isAdmin() && Date.now() - (S.ipMark || 0) > 10 * 60e3) { S.ipMark = Date.now(); sb.rpc('mark_owner_ip').then(() => {}, () => {}); }
   if (p === 'admin') { drawActivity(); S.timers.push(setInterval(drawActivity, 15000)); }
