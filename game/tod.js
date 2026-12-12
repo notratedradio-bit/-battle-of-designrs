@@ -59,7 +59,7 @@
 .tod-b.down{filter:brightness(1.5)}
 .tod-b.on{background:#c8f031;color:#0b0b0b;border-color:#c8f031}
 .tod-b.ready{border-color:#c8f031;animation:todpulse 1.2s infinite}
-.tod-b.off{opacity:.4}
+.tod-b.off{opacity:.4}.tod-b.gone{visibility:hidden}
 .tod-b.super{width:84px;height:56px;border-radius:16px;background:linear-gradient(#f4f4f4,#9aa3ad);color:#0b0b0b;border-color:#fff;font-size:14px;animation:todpulse 0.9s infinite;display:none}
 .tod-b.super.show{display:flex}
 @keyframes todpulse{0%{box-shadow:0 0 0 0 #c8f03199}100%{box-shadow:0 0 0 14px #c8f03100}}
@@ -95,7 +95,7 @@
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
-      hp: HP_MAX, meter: 0, power: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
+      hp: HP_MAX, meter: 0, power: 0, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: GUARDS.map(newGuard), rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0,
@@ -119,20 +119,20 @@
 <div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">✕</button><div class="tod-title" id="tod-title">LEVEL 1 · THE ALLEY</div></div>
 <div class="tod-tip" id="tod-tip"></div>
 <div class="tod-pad"><div class="tod-dpad"><button class="tod-b dir" data-k="u" aria-label="Walk up">▲</button><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button><button class="tod-b dir" data-k="d" aria-label="Walk down">▼</button></div>
-<div><div class="tod-col"><button class="tod-b sm" data-k="jump" aria-label="Jump">${IC.jump}JUMP</button><button class="tod-b sm" data-k="sneak" aria-label="Sneak">${IC.sneak}SNEAK</button><button class="tod-b sm" data-k="hide" aria-label="Duck or hide">${IC.hide}<span>DUCK</span></button></div>
+<div><div class="tod-col"><button class="tod-b sm" data-k="jump" aria-label="Jump">${IC.jump}JUMP</button><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
-    ['hide', 'atk', 'super', 'sneak'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
+    ['hide', 'atk', 'super'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
     bind();
     try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); }
     catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
     img.e_hide_dark = shade(img.e_hide);
     root.querySelector('.tod-load').remove();
     reset(); resize();
-    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Hold \u25c0 \u25b6 to move. <b>JUMP</b> and <b>DUCK</b> are on the right'); });
+    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Hold \u25c0 \u25b6 to move. <b>HIDE</b> shows up behind cover'); });
   }
   function shade(im) {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -177,13 +177,9 @@
     if (k === 'exit') { if (!on) stop(); return; }
     if (!st) return;
     if (k === 'l' || k === 'r' || k === 'u' || k === 'd') { held[k] = on; return; }
-    if (k === 'hide') { // DUCK button: hides when you're next to cover, ducks otherwise
-      if (on && (st.hidden || canHide())) hideOrDodge(); else duck(on && !st.hidden);
-      return;
-    }
+    if (k === 'hide') { if (on) hideOrDodge(); return; }
     if (k === 'jump') { if (on) jump(); return; }
     if (!on || st.done || st.dead) return;
-    if (k === 'sneak') { if (!st.hidden) st.sneak = !st.sneak; if (st.sneak) tip('hide', 'Get behind a dumpster or boxes, then tap <b>HIDE</b>'); }
     if (k === 'atk') attack();
     if (k === 'super') superPunch();
   }
@@ -195,9 +191,7 @@
     else if (['arrowup', 'w'].includes(k)) held.u = true;
     else if (k === 'arrowdown') held.d = true;
     else if (e.repeat) { e.preventDefault(); return; }
-    else if (k === 'c') duck(true);
     else if (k === ' ') jump();
-    else if (['shift', 's'].includes(k)) press('sneak', true);
     else if (['e', 'h'].includes(k)) press('hide', true);
     else if (['f', 'j', 'enter'].includes(k)) press('atk', true);
     else if (k === 'q') press('super', true);
@@ -211,7 +205,6 @@
     if (['arrowright', 'd'].includes(k)) held.r = false;
     if (['arrowup', 'w'].includes(k)) held.u = false;
     if (k === 'arrowdown') held.d = false;
-    if (k === 'c') duck(false);
   }
 
   // ---------- helpers ----------
@@ -219,7 +212,7 @@
   const propHalf = p => img[p[2]].width / 4 - 8;
   const behindProp = () => PROPS.find(p => Math.abs(st.x - p[0]) < propHalf(p) && st.z < p[1] - 2 && p[1] - st.z < 50);
   const frontOfProp = () => PROPS.find(p => Math.abs(st.x - p[0]) < propHalf(p) && st.z >= p[1] - 2 && st.z - p[1] < 60);
-  const canHide = () => !fighting() && !st.act && st.y <= 0 && (!!behindProp() || (!!spotAt(st.x) && (st.x < DOCK_X || st.z < 72)));
+  const canHide = () => st.hides > 0 && !st.act && st.y <= 0 && !!behindProp();
   const lane = (o, w) => Math.abs((o.z || 0) - st.z) < (w || LANE);
   const active = g => g.state === 'patrol' || g.state === 'sus' || g.state === 'alert';
   const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
@@ -237,7 +230,7 @@
       st.spotted++; st.shake = 0.3;
     }
     st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 900) { o.state = 'alert'; o.cd = 1; } });
-    tip('fight', 'He saw you! <b>ATTACK</b> to fight, hold <b>▼</b> to duck');
+    tip('fight', 'He saw you! <b>ATTACK</b>. Step <b>▲▼</b> out of his line or <b>JUMP</b> to dodge');
   }
   function knockOut(g, dir, push) {
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
@@ -256,23 +249,22 @@
     st.shake = 0.18;
     addPower(5);
     if (g.hp <= 0) knockOut(g, dir, 380); else alertGuard(g, true);
-    tip('moves', 'Hold <b>▼</b> to duck punches. Get away from the flashlight smash!');
+    tip('moves', 'Too many guards? Run behind cover and <b>HIDE</b> to get your health back');
   }
 
   // ---------- actions ----------
   function hideOrDodge() {
-    if (st.act || fighting() || st.y > 0) return;
     if (st.hidden) { st.hidden = false; return; }
-    if (canHide()) { st.hidden = true; st.sneak = false; held.l = held.r = false; }
+    if (!canHide()) return;
+    st.hidden = true; st.hides--; st.rollsToHide = 0; held.l = held.r = held.u = held.d = false;
+    // the guards lose track of you
+    st.guards.forEach(g => { if (g.state === 'alert' && Math.abs(g.x - st.x) < 900) { g.state = 'sus'; g.wind = 0; g.flurry = 0; pop(g.x, GROUND - 200, 'Where\'d he go?', '#ffd21f', 22); } });
+    st.meter = Math.min(st.meter, 0.6);
+    tip('hidden', 'Hidden! Your health refills while you stay here. Collect <b>3 fabric rolls</b> to earn another hide');
   }
   function jump() {
     if (!st || st.done || st.dead || st.y > 0 || st.ducking || (st.act && st.act !== 'punch')) return;
-    st.vy = JUMP_V; st.y = 0.01; st.hidden = false; st.sneak = false; st.act = null;
-  }
-  function duck(on) {
-    if (!st || st.done) return;
-    if (on && !st.ducking && st.y <= 0 && !st.dead) { st.ducking = true; st.duckT = 0; st.hidden = false; st.act = null; }
-    if (!on) st.ducking = false;
+    st.vy = JUMP_V; st.y = 0.01; st.hidden = false; st.act = null;
   }
   function attack() {
     if (st.act || st.ducking) return;
@@ -365,16 +357,15 @@
         } });
       }
     }
-    if (st.ducking) st.duckT += dt;
+    if (st.hidden) st.hp = Math.min(HP_MAX, st.hp + 30 * dt);
     const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
     const canMove = !st.ducking && (!st.act || (st.act === 'punch' && st.actT > 0.18) || st.act === 'airkick');
     const zdir = (held.d ? 1 : 0) - (held.u ? 1 : 0), prevZ = st.z;
-    if (zdir && canMove) { st.hidden = false; st.z += zdir * (st.sneak ? 60 : 120) * dt; st.walkDist = (st.walkDist || 0) + (st.sneak ? 0 : 120 * dt); }
+    if (zdir && canMove) { st.hidden = false; st.z += zdir * (st.sneak ? 60 : 120) * dt; st.walkDist = (st.walkDist || 0) + 120 * dt; }
     if (dir && canMove) {
       st.hidden = false;
       st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; if (!st.sneak) st.walkDist = (st.walkDist || 0) + WALK * dt; st.step += dt * (st.sneak ? 5 : 9);
       st.mode = st.sneak ? 'sneak' : 'walk';
-      if (st.x > CHECKPOINTS[0] + 60) tip('sneak', 'Tap <b>SNEAK</b> to move quietly');
     } else if (zdir && canMove) st.mode = st.sneak ? 'sneak' : 'walk';
     else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
     if (st.y > 0) st.mode = 'air';
@@ -397,19 +388,20 @@
         if (dir) tip('prop', 'Blocked! <b>JUMP</b> over it, or press <b>\u25b2</b> to go around');
       } else st.z = prevZ; // stepping up/down into it
     });
-    if (st.x >= DOCK_X && frontOfProp() && !canHide()) tip('cover', 'Walk <b>behind</b> the cover with <b>\u25b2</b>, then tap <b>HIDE</b>');
+    if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Walk <b>behind</b> the cover with <b>\u25b2</b>, then tap <b>HIDE</b>');
     if (st.x >= DOCK_X - 170) tip('lanes', '<b>\u25b2 \u25bc</b> walk up and down. Step out of a guard\'s line to dodge!');
     if (!st.hidden) st.guards.forEach(g => {
       if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
       const side = prevX - g.x >= 0 ? 1 : -1;
       st.x = g.x + side * 46;
-      if (dir && !st.tips.solid) tip('solid', 'You can\'t get past him. <b>Take him down</b>, or <b>HIDE</b> and let him walk by');
+      if (dir && !st.tips.solid) tip('solid', 'You can\'t get past him. <b>Take him down</b> or fight him');
     });
     st.x = Math.max(60, Math.min(LEVEL_W - 60, st.x));
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
     // pickups and checkpoints
-    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22); } });
+    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22);
+      if (st.hides < 1 && ++st.rollsToHide >= 3) { st.hides = 1; st.rollsToHide = 0; pop(st.x, GROUND - 230, 'HIDE READY', '#c8f031', 26); } } });
     st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40 && lane(b, 32)) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
     CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); } });
 
@@ -418,15 +410,14 @@
     st.guards.forEach(g => updGuard(g, dt, () => { seeing = true; }));
     if (st.guards.some(g => g.state === 'alert')) st.meter = 1;
     else { if (!seeing) st.meter = Math.max(0, st.meter - dt * 0.35); if (st.meter >= 1) st.meter = 0.99; }
-    if (st.guards.some(g => active(g) && Math.abs(g.x - st.x) < 480)) tip('guard', 'Avoid the light. Sneak <b>behind</b> a guard, tap <b>ATTACK</b>');
+    if (st.guards.some(g => active(g) && Math.abs(g.x - st.x) < 480)) tip('guard', 'Avoid the light. Get <b>behind</b> a guard and tap <b>ATTACK</b>');
 
     // buttons
     const near = !!spotAt(st.x), fight = fighting(), td = takedownTarget(), tie = tieTarget();
     const hideNow = canHide();
-    btn.hide.querySelector('span').textContent = st.hidden || hideNow ? 'HIDE' : 'DUCK';
+    btn.hide.classList.toggle('gone', !hideNow && !st.hidden);
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
-    btn.sneak.classList.toggle('on', st.sneak);
     btn.atk.querySelector('span').textContent = td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
     btn.atk.classList.toggle('ready', !!(td || tie));
     btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
@@ -501,7 +492,7 @@
     let rate = 0;
     if (!st.hidden && st.superT < 0) {
       if (inBeam) rate = st.mode === 'walk' ? 1.7 : st.mode === 'air' ? 2.6 : st.mode === 'sneak' ? 0.6 : 1.0;
-      else if (dist < 110 && Math.abs(dz) < 60) rate = st.mode === 'walk' ? 0.55 : 0;
+      else if (dist < 80 && Math.abs(dz) < 40) rate = st.mode === 'walk' ? 0.3 : 0;
       if (inBeam && dist < 70) rate = 3;
     }
     if (rate) {
@@ -596,7 +587,8 @@
     cx.fillText('HEALTH', x0, top + 6); bar(x0 + 58, top + 1, 104, st.hp / HP_MAX, st.hp > 35 ? '#c8f031' : '#e0201b');
     cx.fillStyle = '#fff'; cx.fillText('SUPER', x0, top + 24); bar(x0 + 58, top + 19, 104, st.power / 100, st.power >= 100 ? '#ffffff' : '#9aa3ad');
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
-    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`BAT x${st.weapon}`, x0 + 80, top + 48); }
+    cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
+    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`BAT x${st.weapon}`, x0 + 136, top + 48); }
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
     bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
