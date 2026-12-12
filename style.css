@@ -423,10 +423,10 @@ body.fsopen .toast{z-index:60;bottom:140px}
     background:linear-gradient(180deg,#E0201B,#B3140F)}
   body[data-page="home"] main>.adspot small{font:700 13px/1.3 Inter,sans-serif;letter-spacing:0;opacity:.95}
   body[data-page="home"] main>.adspot:hover{filter:brightness(1.08)}
-  body[data-page="home"] main>.adstage{grid-column:1/8;grid-row:1/4;margin:8px 4px}
+  body[data-page="home"] main>.adstage{grid-column:1/8;grid-row:1;margin:8px 4px}
   body[data-page="home"] main>.spots{grid-column:8/-1;grid-row:1}
   body[data-page="home"] main>.livebox{grid-column:8/-1;grid-row:2}
-  body[data-page="home"] main>.whatbtn{grid-column:8/-1;grid-row:3}
+  body[data-page="home"] main>.whatbtn{grid-column:1/8;grid-row:2;margin:0 4px!important}
   body[data-page="home"] main>#whatis{margin-bottom:-20px}
   body[data-page="home"] main>.info{grid-column:span 6;align-self:stretch}
   /* Sneak peek + help link: full width, peek rows side by side */
@@ -439,7 +439,8 @@ body.fsopen .toast{z-index:60;bottom:140px}
 /* Smaller laptops: give the right column more room */
 @media (min-width:1024px) and (max-width:1279px){
   body[data-page="home"] main>.adstage{grid-column:1/7}
-  body[data-page="home"] main>.spots,body[data-page="home"] main>.livebox,body[data-page="home"] main>.whatbtn{grid-column:7/-1}
+  body[data-page="home"] main>.spots,body[data-page="home"] main>.livebox{grid-column:7/-1}
+  body[data-page="home"] main>.whatbtn{grid-column:1/7}
   body[data-page="home"] .livebox .liveloop{display:none}
   body[data-page="home"] .spots-h{font-size:30px}
   body[data-page="home"] main{padding-left:194px}
