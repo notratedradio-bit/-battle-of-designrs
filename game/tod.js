@@ -1,50 +1,52 @@
-// Threads of Deception \u2014 Level 1 "Alley Sneak", Part 1 (Piece 1: movement, sneaking, hiding).
-// Self-contained: TOD.start(basePath) opens a full-screen game over the page; TOD.stop() closes it.
+// Threads of Deception - Level 1, "The Alley" (sneak or fight).
+// TOD.start(basePath) opens the game full-screen over the page; TOD.stop() closes it.
 (function () {
   'use strict';
-  const WH = 540;            // world height (background drawn this tall)
-  const TILE = 1080;         // background tile width in world units (1600x800 art scaled to 540 tall)
-  const TILES = 3;
-  const LEVEL_W = TILE * TILES;
-  const GROUND = 392;        // feet line in world units
-  const WALK = 210, SNEAK = 95;
-  const FINISH_X = LEVEL_W - 200;
-  // Spots Ethan can hide behind, per tile (dumpsters and box stacks in the alley art)
+  const WH = 540, TILE = 1080, TILES = 3, LEVEL_W = TILE * TILES, GROUND = 392;
+  const WALK = 210, SNEAK = 95, FINISH_X = LEVEL_W - 200;
   const SPOTS_TILE = [[40, 150], [205, 440], [640, 875], [930, 1040]];
   const SPOTS = [];
   for (let t = 0; t < TILES; t++) for (const [a, b] of SPOTS_TILE) {
     const flip = t % 2 === 1;
-    const lo = flip ? TILE - b : a, hi = flip ? TILE - a : b;
-    SPOTS.push([t * TILE + lo, t * TILE + hi]);
+    SPOTS.push([t * TILE + (flip ? TILE - b : a), t * TILE + (flip ? TILE - a : b)]);
   }
-  const IMGS = ['alley.jpg', 'e_stand.webp', 'e_walk.webp', 'e_sneak.webp', 'e_hide.webp', 'm_talk.webp', 'm_stand.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg'];
-  const TIPS = [
-    ['move', 'Hold \u25c0 or \u25b6 to move'],
-    ['sneak', 'Tap <b>SNEAK</b> to move quietly'],
-    ['hide', 'Get behind a dumpster or boxes, then tap <b>HIDE</b>'],
-    ['go', 'Nice. Catch up with Mia at the end of the alley'],
-  ];
+  const GUARDS = [{ a: 620, b: 1260, x: 1000, dir: -1 }, { a: 1500, b: 2150, x: 1880, dir: 1 }, { a: 2340, b: 2960, x: 2620, dir: -1 }];
+  const CHECKPOINTS = [140, 1420, 2250];
+  const ROLLS = [860, 1300, 1985, 2480, 2900];
+  const BOLTS = [1610, 2700];
+  const BEAM = 270, HP_MAX = 100;
+  const IMGS = ['alley.jpg', 'roll.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+    'e_stand.webp', 'e_walk.webp', 'e_sneak.webp', 'e_hide.webp',
+    'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
+    'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
+    'm_talk.webp', 'mf_wave.webp', 'mf_punch.webp'];
+  const WORDS = ['POW!', 'WHAM!', 'BAM!', 'THWACK!'];
 
-  let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1;
-  let st, keys, held, base = 'game/';
+  let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1, base = 'game/';
+  let st, held, btn = {};
 
   const css = `
 .tod{position:fixed;inset:0;z-index:60;background:#050505;color:#f4f4f4;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
 .tod canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tod-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;z-index:2;background:linear-gradient(#000c,#0000)}
+.tod-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;z-index:2}
 .tod-x{width:40px;height:40px;border-radius:50%;border:1px solid #fff3;background:#0008;color:#fff;font:700 18px Inter,sans-serif;cursor:pointer;flex:none}
 .tod-title{flex:1;text-align:center;font:400 18px Anton,Impact,sans-serif;letter-spacing:.06em;margin-right:50px}
-.tod-tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));z-index:2;background:#0b0b0bdd;border:1px solid #c8f03166;color:#fff;border-radius:999px;padding:8px 16px;font:600 14px Inter,sans-serif;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.tod-tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));z-index:2;background:#0b0b0bdd;border:1px solid #c8f03166;color:#fff;border-radius:999px;padding:8px 16px;font:600 14px Inter,sans-serif;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s;opacity:0;pointer-events:none}
 .tod-tip b{color:#c8f031}
-.tod-pad{position:absolute;left:0;right:0;bottom:0;padding:0 16px calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;z-index:2;pointer-events:none}
-.tod-pad>div{display:flex;gap:12px;pointer-events:auto}
-.tod-b{width:72px;height:72px;border-radius:50%;border:2px solid #fff4;background:#151515cc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 13px Anton,Impact,sans-serif;letter-spacing:.06em;gap:2px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.tod-b svg{width:26px;height:26px}
-.tod-b.dir{font-size:28px;font-family:Inter,sans-serif;font-weight:800}
-.tod-b.down{background:#2a2a2a;border-color:#fff8}
+.tod-pad{position:absolute;left:0;right:0;bottom:0;padding:0 14px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;z-index:2;pointer-events:none}
+.tod-pad>div{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
+.tod-col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.tod-b{width:64px;height:64px;border-radius:50%;border:2px solid #fff4;background:#151515cc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 12px Anton,Impact,sans-serif;letter-spacing:.05em;gap:1px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;line-height:1.1;text-align:center}
+.tod-b svg{width:22px;height:22px}
+.tod-b.sm{width:56px;height:56px;font-size:11px}.tod-b.sm svg{width:20px;height:20px}
+.tod-b.big{width:84px;height:84px;font-size:13px;background:#2a0f0fcc;border-color:#e0201b99}.tod-b.big svg{width:28px;height:28px}
+.tod-b.dir{font-size:26px;font-family:Inter,sans-serif;font-weight:800}
+.tod-b.down{filter:brightness(1.5)}
 .tod-b.on{background:#c8f031;color:#0b0b0b;border-color:#c8f031}
-.tod-b.ready{border-color:#c8f031;box-shadow:0 0 0 0 #c8f03199;animation:todpulse 1.2s infinite}
-.tod-b.off{opacity:.45}
+.tod-b.ready{border-color:#c8f031;animation:todpulse 1.2s infinite}
+.tod-b.off{opacity:.4}
+.tod-b.super{width:84px;height:56px;border-radius:16px;background:linear-gradient(#f4f4f4,#9aa3ad);color:#0b0b0b;border-color:#fff;font-size:14px;animation:todpulse 0.9s infinite;display:none}
+.tod-b.super.show{display:flex}
 @keyframes todpulse{0%{box-shadow:0 0 0 0 #c8f03199}100%{box-shadow:0 0 0 14px #c8f03100}}
 .tod-comic{position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
 .tod-comic img{max-width:100%;max-height:70vh;border:3px solid #fff;border-radius:6px;box-shadow:0 10px 40px #000;animation:todin .45s ease-out}
@@ -55,109 +57,126 @@
 .tod-end{position:absolute;inset:0;z-index:6;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
 .tod-card{background:#161616;border:1px solid #2a2a2a;border-radius:18px;padding:22px;max-width:360px;width:100%;text-align:center}
 .tod-card h2{font:400 34px Anton,Impact,sans-serif;margin:0 0 6px;color:#c8f031}
-.tod-card p{margin:0 0 16px;color:#b5b5b5;font-size:15px;line-height:1.5}
+.tod-card p{margin:0 0 14px;color:#b5b5b5;font-size:15px;line-height:1.5}
+.tod-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.tod-stats div{background:#0b0b0b;border:1px solid #2a2a2a;border-radius:12px;padding:8px}
+.tod-stats b{display:block;font:400 24px Anton,Impact,sans-serif;color:#fff}
+.tod-stats span{font-size:12px;color:#b5b5b5}
 .tod-card button{display:block;width:100%;min-height:48px;border-radius:999px;border:0;font:800 15px Inter,sans-serif;margin-top:10px;cursor:pointer}
 .tod-card .p{background:#c8f031;color:#0b0b0b}.tod-card .s{background:#2a2a2a;color:#fff}
 .tod-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 15px Inter,sans-serif;color:#b5b5b5;z-index:7;background:#050505}
 `;
+  const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const IC = {
+    sneak: ic('<circle cx="14" cy="5" r="2"/><path d="M6 20l3-5 3 1 1-5-4-1-3 3M13 11l4 2 2 4M9 15l-3 0"/>'),
+    hide: ic('<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/>'),
+    fist: ic('<path d="M7 11V7a2 2 0 014 0v3M11 10V6a2 2 0 014 0v4M15 10V8a2 2 0 014 0v5a7 7 0 01-7 7h-1a6 6 0 01-6-6v-2a2 2 0 014 0"/>'),
+  };
+  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
-  const icSneak = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="5" r="2"/><path d="M6 20l3-5 3 1 1-5-4-1-3 3M13 11l4 2 2 4M9 15l-3 0"/></svg>';
-  const icHide = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>';
-
-  function load(src) {
-    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not load ' + src)); i.src = base + src; });
-  }
-
+  // ---------- state ----------
+  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 3, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
-    st = { x: 140, face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, tip: 0, miaGone: false, miaT: 0, done: false, cam: 0, seenSpot: false };
-    keys = {}; held = { l: false, r: false };
+    st = {
+      x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
+      hp: HP_MAX, meter: 0, power: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
+      guards: GUARDS.map(newGuard), rolls: ROLLS.map(x => ({ x, got: false })), bolts: BOLTS.map(x => ({ x, got: false })),
+      cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
+      miaT: 0, tips: {}, tipT: 0, time: 0,
+    };
+    held = { l: false, r: false };
+  }
+  function respawn() {
+    const cpx = CHECKPOINTS[st.cp];
+    st.guards = st.guards.map((g, i) => ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
+    Object.assign(st, { x: cpx, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
+    held.l = held.r = false;
   }
 
+  // ---------- setup ----------
   async function start(path) {
     if (root) return;
     base = path || base;
     if (!document.getElementById('tod-css')) { const s = document.createElement('style'); s.id = 'tod-css'; s.textContent = css; document.head.appendChild(s); }
     root = document.createElement('div'); root.className = 'tod'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Threads of Deception game');
     root.innerHTML = `<canvas></canvas>
-<div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">\u2715</button><div class="tod-title">LEVEL 1 \u00b7 ALLEY SNEAK</div></div>
+<div class="tod-top"><button class="tod-x" data-k="exit" aria-label="Exit game">✕</button><div class="tod-title">LEVEL 1 · THE ALLEY</div></div>
 <div class="tod-tip" id="tod-tip"></div>
-<div class="tod-pad"><div><button class="tod-b dir" data-k="l" aria-label="Move left">\u25c0</button><button class="tod-b dir" data-k="r" aria-label="Move right">\u25b6</button></div>
-<div><button class="tod-b" data-k="sneak" aria-label="Sneak">${icSneak}SNEAK</button><button class="tod-b off" data-k="hide" aria-label="Hide">${icHide}HIDE</button></div></div>
-<div class="tod-load">Loading\u2026</div>`;
+<div class="tod-pad"><div><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button></div>
+<div><div class="tod-col"><button class="tod-b sm" data-k="sneak" aria-label="Sneak">${IC.sneak}SNEAK</button><button class="tod-b sm off" data-k="hide" aria-label="Hide or dodge">${IC.hide}<span>HIDE</span></button></div>
+<div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
+<div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
+    ['hide', 'atk', 'super', 'sneak'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
     bind();
-    try {
-      const list = await Promise.all(IMGS.map(load));
-      IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; });
-    } catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
+    try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); }
+    catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
     img.e_hide_dark = shade(img.e_hide);
     root.querySelector('.tod-load').remove();
     reset(); resize();
-    comic(() => { setTip(); last = performance.now(); raf = requestAnimationFrame(loop); });
+    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Hold ◀ or ▶ to move'); });
   }
-
-  // Darkened copy of a sprite, used while Ethan is in the shadows
   function shade(im) {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
-    x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(8,12,28,.62)'; x.fillRect(0, 0, c.width, c.height);
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(8,12,28,.62)'; x.fillRect(0, 0, c.width, c.height);
     return c;
   }
-
   function stop() {
     cancelAnimationFrame(raf); raf = 0;
     window.removeEventListener('resize', resize); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
-    if (root) root.remove(); root = null;
+    if (root) root.remove(); root = null; st = null;
     document.documentElement.style.overflow = '';
   }
-
   function comic(done) {
     const box = document.createElement('div'); box.className = 'tod-comic';
     let i = 0, timer;
     const show = () => {
       if (i > 2) { clearTimeout(timer); box.remove(); done(); return; }
-      box.innerHTML = `<button class="tod-skip" data-c="skip">Skip \u203a</button><img src="${img['comic' + (i + 1)].src}" alt="Comic panel ${i + 1} of 3"><div class="tod-dots">${[0, 1, 2].map(j => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><p>Tap to continue</p>`;
+      box.innerHTML = `<button class="tod-skip" data-c="skip">Skip ›</button><img src="${img['comic' + (i + 1)].src}" alt="Comic panel ${i + 1} of 3"><div class="tod-dots">${[0, 1, 2].map(j => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><p>Tap to continue</p>`;
       clearTimeout(timer); timer = setTimeout(() => { i++; show(); }, 4500);
     };
     box.addEventListener('click', e => { if (e.target.dataset.c === 'skip') i = 3; else i++; show(); });
     root.appendChild(box); show();
   }
-
-  function setTip() {
-    const el = root && root.querySelector('#tod-tip'); if (!el) return;
-    const t = TIPS[st.tip];
-    if (!t) { el.style.opacity = 0; return; }
-    el.innerHTML = t[1]; el.style.opacity = 1;
+  function tip(id, html) {
+    if (!st || st.tips[id]) return;
+    st.tips[id] = 1; st.tipT = 4.5;
+    const el = root.querySelector('#tod-tip'); el.innerHTML = html; el.style.opacity = 1;
   }
-  function tipDone(id) { if (TIPS[st.tip] && TIPS[st.tip][0] === id) { st.tip++; setTip(); if (st.tip === TIPS.length - 1) setTimeout(() => { if (st.tip === TIPS.length - 1) { st.tip++; setTip(); } }, 4000); } }
 
+  // ---------- input ----------
   function bind() {
     window.addEventListener('resize', resize); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     root.addEventListener('contextmenu', e => e.preventDefault());
     root.querySelectorAll('.tod-b, .tod-x').forEach(b => {
       const k = b.dataset.k;
-      const down = e => { e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); press(k, true); b.classList.add('down'); };
+      const down = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} press(k, true); b.classList.add('down'); };
       const up = e => { e.preventDefault(); press(k, false); b.classList.remove('down'); };
       b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     });
   }
   function press(k, on) {
-    if (!st) { if (k === 'exit' && !on) stop(); return; }
+    if (k === 'exit') { if (!on) stop(); return; }
+    if (!st) return;
     if (k === 'l' || k === 'r') { held[k] = on; return; }
-    if (!on) { if (k === 'exit') stop(); return; }
-    if (st.done) return;
-    if (k === 'sneak') { if (st.hidden) return; st.sneak = !st.sneak; if (st.sneak) tipDone('sneak'); }
-    if (k === 'hide') toggleHide();
+    if (!on || st.done || st.dead) return;
+    if (k === 'sneak') { if (!st.hidden) st.sneak = !st.sneak; if (st.sneak) tip('hide', 'Get behind a dumpster or boxes, then tap <b>HIDE</b>'); }
+    if (k === 'hide') hideOrDodge();
+    if (k === 'atk') attack();
+    if (k === 'super') superPunch();
   }
   function kd(e) {
     if (!st) return;
     const k = e.key.toLowerCase();
     if (['arrowleft', 'a'].includes(k)) held.l = true;
     else if (['arrowright', 'd'].includes(k)) held.r = true;
-    else if (['shift', 's', 'arrowdown'].includes(k) && !e.repeat) press('sneak', true);
-    else if ([' ', 'e', 'h'].includes(k) && !e.repeat) press('hide', true);
+    else if (e.repeat) { e.preventDefault(); return; }
+    else if (['shift', 's', 'arrowdown'].includes(k)) press('sneak', true);
+    else if ([' ', 'e', 'h'].includes(k)) press('hide', true);
+    else if (['f', 'j', 'enter'].includes(k)) press('atk', true);
+    else if (['q', 'arrowup'].includes(k)) press('super', true);
     else if (k === 'escape') stop();
     else return;
     e.preventDefault();
@@ -168,135 +187,356 @@
     if (['arrowright', 'd'].includes(k)) held.r = false;
   }
 
+  // ---------- helpers ----------
   const spotAt = x => SPOTS.find(([a, b]) => x > a + 10 && x < b - 10);
-  function toggleHide() {
-    if (st.hidden) { st.hidden = false; return; }
-    if (spotAt(st.x)) { st.hidden = true; st.sneak = false; held.l = held.r = false; tipDone('hide'); }
+  const active = g => g.state === 'patrol' || g.state === 'sus' || g.state === 'alert';
+  const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
+  const behind = g => (st.x - g.x) * g.dir < 0;
+  const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 80 && behind(g) && !g.hurt);
+  const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && Math.abs(g.x - st.x) < 125);
+  function pop(x, y, text, color, size) { st.fx.push({ x, y, text, color: color || '#ffd21f', size: size || 30, t: 0 }); }
+  function addPower(n) { const was = st.power; st.power = Math.min(100, st.power + n); if (was < 100 && st.power >= 100) tip('super', '<b>SUPER PUNCH</b> is ready! Save it for when you\'re cornered'); }
+  function alertGuard(g, quiet) {
+    if (g.state === 'alert') return;
+    g.state = 'alert'; g.wind = 0; g.cd = 0.6;
+    if (!quiet) { pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 34); st.spotted++; st.shake = 0.3; }
+    st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 520) { o.state = 'alert'; o.cd = 1; } });
+    tip('fight', 'He saw you! <b>ATTACK</b> to fight, <b>DODGE</b> his swings');
+  }
+  function knockOut(g, dir, push) {
+    g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 14; st.kos++;
+    tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
+  }
+  function hitGuard(g, dmg, dir) {
+    g.hp -= dmg; g.hurt = 0.35; g.wind = 0; g.vx = dir * 260;
+    pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); st.shake = 0.18;
+    addPower(9);
+    if (g.hp <= 0) knockOut(g, dir, 380); else alertGuard(g, true);
   }
 
+  // ---------- actions ----------
+  function hideOrDodge() {
+    if (st.act) return;
+    if (fighting()) {
+      if (st.dodgeCd > 0) return;
+      st.act = 'duck'; st.actT = 0; st.inv = 0.45; st.dodgeCd = 0.75; st.hidden = false; return;
+    }
+    if (st.hidden) { st.hidden = false; return; }
+    if (spotAt(st.x)) { st.hidden = true; st.sneak = false; held.l = held.r = false; }
+  }
+  function attack() {
+    if (st.act) return;
+    const td = takedownTarget();
+    st.hidden = false;
+    if (td) { // silent takedown from behind
+      st.face = td.x > st.x ? 1 : -1; st.act = 'grab'; st.actT = 0;
+      td.state = 'ko'; td.vx = 0; td.wake = 18; st.kos++; addPower(30); pop(td.x, GROUND - 170, 'TAKEDOWN!', '#c8f031', 26);
+      tip('tie', 'Silent takedown! Tap <b>TIE UP</b> next to him so he stays down');
+      return;
+    }
+    const tie = tieTarget();
+    if (tie) { st.act = 'tie'; st.actT = 0; st.face = tie.x > st.x ? 1 : -1; tie.state = 'tied'; st.ties++; addPower(10); pop(tie.x, GROUND - 120, 'TIED UP', '#c8f031', 22); return; }
+    if (st.weapon > 0) { st.act = 'swing'; st.weapon--; }
+    else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; st.act = st.combo === 2 ? 'kick' : 'punch'; }
+    st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
+  }
+  function superPunch() {
+    if (st.power < 100 || st.superT >= 0) return;
+    st.power = 0; st.superT = 0; st.slow = 0.9; st.flash = 1; st.inv = 1.4; st.hidden = false;
+  }
+  function superImpact() {
+    st.shake = 0.7; st.flash = 0.8;
+    pop(st.x, GROUND - 230, 'SUPER PUNCH!', '#ffffff', 40);
+    st.guards.forEach(g => { if (active(g) && Math.abs(g.x - st.x) < 560) { g.hp = 0; knockOut(g, g.x >= st.x ? 1 : -1, 900); } });
+  }
+
+  // ---------- loop ----------
   function resize() {
     if (!root) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = root.clientWidth; H = root.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
-
-  // Scene placement: portrait leaves room for the buttons under the scene; landscape lets them float over the floor.
   function view() {
     const portrait = H > W;
-    const top = 50, bottom = portrait ? H - 130 : H;
+    const top = 50, bottom = portrait ? H - 170 : H;
     const areaH = bottom - top;
     const s = Math.min(areaH / WH, W / (portrait ? 430 : 560));
-    const sceneH = WH * s;
-    const oy = portrait ? top + (areaH - sceneH) * 0.45 : top + (areaH - sceneH) / 2;
+    const oy = portrait ? top + (areaH - WH * s) * 0.45 : top + (areaH - WH * s) / 2;
     return { s, oy, vw: W / s };
   }
-
   function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!st) return;
+    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (st.slow > 0) { st.slow -= dt; dt *= 0.25; }
     update(dt); draw(now / 1000);
     raf = requestAnimationFrame(loop);
+  }
+  function camera(dt) {
+    const { vw } = view();
+    const target = Math.max(0, Math.min(LEVEL_W - vw, st.x - vw * 0.4));
+    st.cam += (target - st.cam) * Math.min(1, dt * 6);
   }
 
   function update(dt) {
     if (st.done) return;
-    st.t += dt;
+    st.t += dt; st.time += dt;
+    if (st.tipT > 0 && (st.tipT -= dt) <= 0) root.querySelector('#tod-tip').style.opacity = 0;
+    st.shake = Math.max(0, st.shake - dt); st.flash = Math.max(0, st.flash - dt * 2.5);
+    st.fx.forEach(f => { f.t += dt; f.y -= dt * 40; }); st.fx = st.fx.filter(f => f.t < 0.9);
+    if (st.dead) { st.dead -= dt; if (st.dead <= 0) respawn(); camera(dt); return; }
+
+    if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
+
+    // Ethan
+    st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
+    if (st.act) {
+      st.actT += dt;
+      const len = { punch: 0.26, kick: 0.34, swing: 0.36, grab: 0.45, tie: 0.6, duck: 0.45, hurt: 0.35 }[st.act];
+      if ((st.act === 'punch' || st.act === 'kick' || st.act === 'swing') && !st.hit && st.actT > 0.08) {
+        st.hit = true;
+        const reach = { punch: 90, kick: 110, swing: 115 }[st.act], dmg = { punch: 1, kick: 1.5, swing: 2 }[st.act];
+        st.guards.forEach(g => { if (active(g) && !g.hurt && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face); });
+      }
+      if (st.actT >= len) st.act = null;
+    }
+    st.x += st.vx * dt; st.vx *= Math.pow(0.02, dt);
     const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
-    if (dir && st.hidden) st.hidden = false;
-    if (dir) {
+    const canMove = !st.act || (st.act === 'punch' && st.actT > 0.18);
+    if (dir && canMove) {
+      st.hidden = false;
       st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; st.step += dt * (st.sneak ? 5 : 9);
-      st.x = Math.max(60, Math.min(LEVEL_W - 60, st.x));
       st.mode = st.sneak ? 'sneak' : 'walk';
-      tipDone('move');
-      if (!st.miaGone && st.x > 330) st.miaGone = true;
-    } else st.mode = st.hidden ? 'hide' : (st.sneak ? 'sneak' : 'idle');
-    if (st.miaGone) st.miaT = Math.min(1, st.miaT + dt * 2);
-    const hb = root.querySelector('[data-k="hide"]'), sb = root.querySelector('[data-k="sneak"]');
-    const near = !!spotAt(st.x);
-    hb.classList.toggle('off', !near && !st.hidden); hb.classList.toggle('ready', near && !st.hidden); hb.classList.toggle('on', st.hidden);
-    sb.classList.toggle('on', st.sneak);
-    const { vw } = view();
-    const target = Math.max(0, Math.min(LEVEL_W - vw, st.x - vw * 0.4));
-    st.cam += (target - st.cam) * Math.min(1, dt * 6);
-    if (st.x >= FINISH_X) finish();
+      if (st.x > CHECKPOINTS[0] + 60) tip('sneak', 'Tap <b>SNEAK</b> to move quietly');
+    } else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
+    st.x = Math.max(60, Math.min(LEVEL_W - 60, st.x));
+    if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
+
+    // pickups and checkpoints
+    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40) { r.got = true; st.got++; addPower(8); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22); } });
+    st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40) { b.got = true; st.weapon = 4; pop(b.x, GROUND - 120, 'FABRIC BAT x4', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 4 <b>ATTACKS</b> hit twice as hard'); } });
+    CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); } });
+
+    // guards
+    let seeing = false;
+    st.guards.forEach(g => updGuard(g, dt, () => { seeing = true; }));
+    if (st.guards.some(g => g.state === 'alert')) st.meter = 1;
+    else { if (!seeing) st.meter = Math.max(0, st.meter - dt * 0.35); if (st.meter >= 1) st.meter = 0.99; }
+    if (st.guards.some(g => active(g) && Math.abs(g.x - st.x) < 480)) tip('guard', 'Avoid the light. Sneak <b>behind</b> a guard, tap <b>ATTACK</b>');
+
+    // buttons
+    const near = !!spotAt(st.x), fight = fighting(), td = takedownTarget(), tie = tieTarget();
+    btn.hide.querySelector('span').textContent = fight ? 'DODGE' : 'HIDE';
+    btn.hide.classList.toggle('off', !fight && !near && !st.hidden);
+    btn.hide.classList.toggle('ready', !fight && near && !st.hidden);
+    btn.hide.classList.toggle('on', st.hidden);
+    btn.sneak.classList.toggle('on', st.sneak);
+    btn.atk.querySelector('span').textContent = td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
+    btn.atk.classList.toggle('ready', !!(td || tie));
+    btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
+
+    if (st.hp <= 0 && !st.dead) { st.dead = 1.6; st.act = null; st.hp = 0; pop(st.x, GROUND - 200, 'CAUGHT!', '#e0201b', 36); }
+    camera(dt);
+    if (st.x >= FINISH_X && !st.dead) finish();
   }
 
-  function drawSprite(im, x, scale, flip, alpha, bob) {
-    const w = im.width / 2 * scale, h = im.height / 2 * scale;
-    cx.save(); cx.globalAlpha = alpha == null ? 1 : alpha;
-    cx.translate(x, GROUND + (bob || 0));
-    if (flip) cx.scale(-1, 1);
+  function updGuard(g, dt, saw) {
+    g.x += g.vx * dt; g.vx *= Math.pow(0.01, dt);
+    g.hurt = Math.max(0, g.hurt - dt);
+    if (g.state === 'tied') return;
+    if (g.state === 'ko') {
+      g.wake -= dt;
+      if (g.wake <= 0) { g.state = 'alert'; g.hp = 2; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
+      return;
+    }
+    const dx = st.x - g.x, dist = Math.abs(dx);
+    if (g.state === 'alert') {
+      g.dir = dx >= 0 ? 1 : -1;
+      g.atkT = Math.max(0, g.atkT - dt);
+      if (g.hurt) return;
+      g.cd = Math.max(0, g.cd - dt);
+      if (g.wind > 0) {
+        g.wind -= dt;
+        if (g.wind <= 0) {
+          g.atkT = 0.3;
+          if (dist < 95 && !st.inv && !st.dead && st.superT < 0) {
+            st.hp -= g.atk === 'swing' ? 22 : 15; st.vx = g.dir * 320; st.act = 'hurt'; st.actT = 0; st.hidden = false; st.inv = 0.5; st.shake = 0.25;
+            pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
+          }
+          g.cd = 1.1 + Math.random() * 0.5;
+        }
+        return;
+      }
+      if (dist > 70) g.x += g.dir * 150 * dt;
+      else if (g.cd <= 0) { g.wind = 0.45; g.atk = Math.random() < 0.4 ? 'swing' : 'punch'; }
+      if (dist > 700) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
+      return;
+    }
+    // patrol / suspicious
+    if (g.pause > 0) { g.pause -= dt; if (g.pause <= 0) g.dir *= -1; }
+    else {
+      g.x += g.dir * (g.state === 'sus' ? 40 : 70) * dt;
+      if ((g.x < g.a && g.dir < 0) || (g.x > g.b && g.dir > 0)) g.pause = 1.3;
+      g.turnRoll -= dt;
+      if (g.turnRoll <= 0) { g.turnRoll = 2.5; if (Math.random() < 0.18) g.pause = 0.9; }
+    }
+    const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM;
+    let rate = 0;
+    if (!st.hidden && st.superT < 0) {
+      if (inBeam) rate = st.mode === 'walk' ? 1.7 : st.mode === 'sneak' ? 0.6 : 1.0;
+      else if (dist < 110) rate = st.mode === 'walk' ? 0.55 : 0;
+      if (inBeam && dist < 70) rate = 3;
+    }
+    if (rate) {
+      saw(); st.meter = Math.min(1, st.meter + rate * dt);
+      if (st.meter > 0.45 && g.state === 'patrol') { g.state = 'sus'; pop(g.x, GROUND - 200, '?', '#ffd21f', 34); if (!inFront) { g.dir *= -1; g.pause = 0; } }
+      if (st.meter >= 1) alertGuard(g);
+    } else if (g.state === 'sus' && st.meter < 0.2) g.state = 'patrol';
+  }
+
+  // ---------- drawing ----------
+  function spr(im, x, flip, opt) {
+    opt = opt || {};
+    const sc = opt.s || 1, w = im.width / 2 * sc, h = im.height / 2 * sc;
+    cx.save(); cx.globalAlpha = opt.a == null ? 1 : opt.a;
+    cx.translate(x, GROUND + (opt.y || 0)); if (flip) cx.scale(-1, 1);
     cx.drawImage(im, -w / 2, -h, w, h);
     cx.restore();
   }
-
   function bubble(x, y, text) {
-    cx.save();
-    cx.font = '600 15px Inter, system-ui, sans-serif';
+    cx.save(); cx.font = '600 15px Inter, system-ui, sans-serif';
     const lines = text.split('\n'), pad = 10, lh = 19;
     const w = Math.max(...lines.map(l => cx.measureText(l).width)) + pad * 2, h = lines.length * lh + pad * 2 - 4;
     const bx = Math.max(st.cam + 8, x - w / 2), by = y - h;
     cx.fillStyle = '#fff'; cx.strokeStyle = '#111'; cx.lineWidth = 2;
-    cx.beginPath(); cx.roundRect ? cx.roundRect(bx, by, w, h, 12) : cx.rect(bx, by, w, h); cx.fill(); cx.stroke();
+    cx.beginPath(); if (cx.roundRect) cx.roundRect(bx, by, w, h, 12); else cx.rect(bx, by, w, h); cx.fill(); cx.stroke();
     cx.beginPath(); cx.moveTo(x - 6, by + h - 1); cx.lineTo(x + 2, by + h + 12); cx.lineTo(x + 10, by + h - 1); cx.fill();
-    cx.fillStyle = '#111'; cx.textBaseline = 'top';
-    lines.forEach((l, i) => cx.fillText(l, bx + pad, by + pad + i * lh));
+    cx.fillStyle = '#111'; cx.textBaseline = 'top'; lines.forEach((l, i) => cx.fillText(l, bx + pad, by + pad + i * lh));
     cx.restore();
+  }
+  function beam(g, time) {
+    if (!(g.state === 'patrol' || g.state === 'sus')) return;
+    const hx = g.x + g.dir * 34, hy = GROUND - 92, ex = g.x + g.dir * BEAM;
+    const flick = g.state === 'sus' ? 0.75 + Math.sin(time * 30) * 0.1 : 1;
+    const gr = cx.createLinearGradient(hx, 0, ex, 0);
+    gr.addColorStop(0, `rgba(255,240,170,${0.42 * flick})`); gr.addColorStop(1, 'rgba(255,240,170,0.04)');
+    cx.fillStyle = gr; cx.beginPath(); cx.moveTo(hx, hy - 4); cx.lineTo(ex, GROUND - 60); cx.lineTo(ex, GROUND + 8); cx.lineTo(hx, hy + 4); cx.closePath(); cx.fill();
+    cx.fillStyle = `rgba(255,240,170,${0.16 * flick})`; cx.beginPath(); cx.ellipse(g.x + g.dir * (BEAM - 60), GROUND + 2, 70, 9, 0, 0, Math.PI * 2); cx.fill();
+  }
+  function label(text, x, y, color, size) {
+    cx.save(); cx.font = `400 ${size}px Anton, Impact, sans-serif`; cx.textAlign = 'center'; cx.fillStyle = color; cx.fillText(text, x, y); cx.restore();
+  }
+  function drawGuard(g, time) {
+    const flip = g.dir < 0;
+    if (g.state === 'tied') return spr(img.gf_tied, g.x, flip, { y: 4 });
+    if (g.state === 'ko') { spr(img.gf_ko, g.x, flip, { y: 6 }); if (g.wake < 3) label('waking up…', g.x, GROUND - 70, '#ffd21f', 14); return; }
+    let im = img.g_walk, y = 0;
+    if (g.hurt) im = img.gf_hurt;
+    else if (g.state === 'alert') im = g.wind > 0 ? (g.atk === 'swing' ? img.gf_swing : img.gf_stance) : g.atkT > 0 ? (g.atk === 'swing' ? img.gf_swing : img.gf_punch) : img.gf_stance;
+    else if (g.state === 'sus' || g.pause > 0) im = img.g_sus;
+    else y = -Math.abs(Math.sin(time * 6 + g.home)) * 3;
+    spr(im, g.x, flip, { y });
+    if (g.state === 'alert') {
+      if (g.wind > 0) label('!', g.x, GROUND - 212, '#e0201b', 26);
+      cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 205, 52, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 3, 6);
+    }
+  }
+  function drawEthan(time) {
+    const flip = st.face < 0;
+    if (st.dead) return spr(img.f_down, st.x, flip, { y: 4 });
+    const a = st.inv > 0 && st.act !== 'duck' && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
+    const A = { punch: img.f_punch, kick: img.f_kick, swing: img.f_swing, grab: img.f_grab, tie: img.f_grab, duck: img.f_duck, hurt: img.f_hurt }[st.act];
+    if (A) return spr(A, st.x, flip, { a });
+    if (st.mode === 'hide') return spr(img.e_hide_dark, st.x, flip, { a: 0.92 });
+    if (st.mode === 'walk') return spr(img.e_walk, st.x, flip, { a, y: -Math.abs(Math.sin(st.step)) * 5 });
+    if (st.mode === 'sneak') return spr(img.e_sneak, st.x, flip, { a, y: -Math.abs(Math.sin(st.step)) * 2 });
+    if (st.mode === 'fight') return spr(img.f_stance, st.x, flip, { a, y: Math.sin(time * 5) * 1.5 });
+    spr(img.e_stand, st.x, flip, { a, y: Math.sin(time * 2) * 0.8 });
+  }
+  function drawBolt(x, time) {
+    cx.save(); cx.translate(x, GROUND - 14 + Math.sin(time * 3) * 3); cx.rotate(-0.25);
+    cx.fillStyle = '#e6d3a3'; cx.strokeStyle = '#2b2116'; cx.lineWidth = 2.5;
+    cx.beginPath(); if (cx.roundRect) cx.roundRect(-34, -9, 68, 18, 9); else cx.rect(-34, -9, 68, 18); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.ellipse(34, 0, 5, 9, 0, 0, Math.PI * 2); cx.fillStyle = '#cdb882'; cx.fill(); cx.stroke();
+    cx.restore();
+  }
+  function bar(x, y, w, v, color) { cx.fillStyle = '#ffffff22'; cx.fillRect(x, y, w, 10); cx.fillStyle = color; cx.fillRect(x, y, w * Math.max(0, Math.min(1, v)), 10); }
+  function hud(oy, s) {
+    const top = oy + 10, x0 = 16;
+    cx.save(); cx.font = '400 13px Anton, Impact, sans-serif'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
+    cx.fillText('HEALTH', x0, top + 6); bar(x0 + 58, top + 1, 104, st.hp / HP_MAX, st.hp > 35 ? '#c8f031' : '#e0201b');
+    cx.fillStyle = '#fff'; cx.fillText('SUPER', x0, top + 24); bar(x0 + 58, top + 19, 104, st.power / 100, st.power >= 100 ? '#ffffff' : '#9aa3ad');
+    cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
+    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`BAT x${st.weapon}`, x0 + 80, top + 48); }
+    const mw = 104, mx = W - 16 - mw;
+    cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
+    bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
+    cx.restore();
+    const span = FINISH_X - CHECKPOINTS[0], p = Math.min(1, (st.x - CHECKPOINTS[0]) / span), by = oy + WH * s - 10;
+    cx.fillStyle = '#ffffff22'; cx.fillRect(20, by, W - 40, 4); cx.fillStyle = '#c8f031'; cx.fillRect(20, by, (W - 40) * p, 4);
+    CHECKPOINTS.slice(1).forEach(c => { cx.fillStyle = '#fff'; cx.fillRect(20 + (W - 40) * (c - CHECKPOINTS[0]) / span - 1, by - 3, 3, 10); });
   }
 
   function draw(time) {
     const { s, oy, vw } = view();
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cx.fillStyle = '#050505'; cx.fillRect(0, 0, W, H);
-    cx.save();
-    cx.translate(0, oy); cx.scale(s, s); cx.translate(-st.cam, 0);
-    // background tiles (every other one mirrored so the seams match)
+    const sh = st.shake > 0 ? (Math.random() - 0.5) * 12 * st.shake / 0.3 : 0;
+    cx.save(); cx.translate(sh, oy + sh * 0.5); cx.scale(s, s); cx.translate(-st.cam, 0);
     for (let t = 0; t < TILES; t++) {
       const x0 = t * TILE; if (x0 > st.cam + vw || x0 + TILE < st.cam) continue;
       cx.save();
-      if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(img.alley, 0, 0, TILE, WH); }
-      else cx.drawImage(img.alley, x0, 0, TILE, WH);
+      if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(img.alley, 0, 0, TILE, WH); } else cx.drawImage(img.alley, x0, 0, TILE, WH);
       cx.restore();
     }
-    // Mia: teaches at the start, waits at the end
-    if (st.miaT < 1) drawSprite(img.m_talk, 300, 0.98, true, 1 - st.miaT);
-    if (st.miaT < 0.3 && st.tip < 2) bubble(300, GROUND - 178, 'You want in? Follow me.\nStay out of the light.');
-    drawSprite(img.m_stand, LEVEL_W - 110, 0.98, true, 1);
-    if (st.x > LEVEL_W - 700 && !st.done) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.');
-    // finish marker glow
-    const g = cx.createRadialGradient(FINISH_X + 40, GROUND - 20, 5, FINISH_X + 40, GROUND - 20, 120);
-    g.addColorStop(0, 'rgba(200,240,49,.22)'); g.addColorStop(1, 'rgba(200,240,49,0)');
-    cx.fillStyle = g; cx.fillRect(FINISH_X - 80, GROUND - 140, 240, 200);
-    // Ethan
-    const flip = st.face < 0;
-    if (st.mode === 'hide') {
-      drawSprite(img.e_hide_dark, st.x, 1, flip, 0.9, 0);
-    } else if (st.mode === 'walk') drawSprite(img.e_walk, st.x, 1, flip, 1, -Math.abs(Math.sin(st.step)) * 5);
-    else if (st.mode === 'sneak') drawSprite(img.e_sneak, st.x, 1, flip, 1, -Math.abs(Math.sin(st.step)) * 2);
-    else drawSprite(img.e_stand, st.x, 1, flip, 1, Math.sin(time * 2) * 0.8);
-    if (st.hidden) { cx.save(); cx.font = '400 16px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#c8f031'; cx.fillText('HIDDEN', st.x, GROUND - 120); cx.restore(); }
+    st.rolls.forEach(r => { if (!r.got) { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); } });
+    st.bolts.forEach(b => { if (!b.got) drawBolt(b.x, time); });
+    st.guards.forEach(g => beam(g, time));
+    if (st.miaT < 1) spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 });
+    if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.');
+    spr(img.mf_wave, LEVEL_W - 110, true);
+    if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.');
+    st.guards.filter(g => !active(g)).forEach(g => drawGuard(g, time));
+    st.guards.filter(active).forEach(g => drawGuard(g, time));
+    drawEthan(time);
+    if (st.hidden) label('HIDDEN', st.x, GROUND - 120, '#c8f031', 16);
+    if (st.superT >= 0) { // Mia flies in from off-screen
+      const p = Math.min(1, st.superT / 0.35), from = st.cam - 200, to = st.x - 40;
+      spr(img.mf_punch, from + (to - from) * (1 - Math.pow(1 - p, 3)), false, { s: 1.15 });
+      if (st.superT > 0.35) {
+        const k = st.superT - 0.35, r = k * 900;
+        cx.save(); cx.strokeStyle = `rgba(255,255,255,${Math.max(0, 1 - k / 0.75)})`; cx.lineWidth = 10;
+        cx.beginPath(); cx.ellipse(st.x + 60, GROUND - 80, r, r * 0.45, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
+      }
+    }
+    st.fx.forEach(f => {
+      const k = Math.min(1, f.t * 6), a = f.t > 0.6 ? 1 - (f.t - 0.6) / 0.3 : 1;
+      cx.save(); cx.globalAlpha = Math.max(0, a); cx.translate(f.x, f.y); cx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); cx.rotate(-0.08);
+      cx.font = `400 ${f.size}px Anton, Impact, sans-serif`; cx.textAlign = 'center'; cx.lineJoin = 'round';
+      cx.lineWidth = 6; cx.strokeStyle = '#111'; cx.strokeText(f.text, 0, 0); cx.fillStyle = f.color; cx.fillText(f.text, 0, 0);
+      cx.restore();
+    });
     cx.restore();
-    // edge darkness so the scene sits in the night
     const fade = cx.createLinearGradient(0, oy, 0, oy + WH * s);
-    fade.addColorStop(0, 'rgba(5,5,5,.6)'); fade.addColorStop(0.12, 'rgba(5,5,5,0)'); fade.addColorStop(0.85, 'rgba(5,5,5,0)'); fade.addColorStop(1, 'rgba(5,5,5,.9)');
+    fade.addColorStop(0, 'rgba(5,5,5,.75)'); fade.addColorStop(0.18, 'rgba(5,5,5,0)'); fade.addColorStop(0.85, 'rgba(5,5,5,0)'); fade.addColorStop(1, 'rgba(5,5,5,.9)');
     cx.fillStyle = fade; cx.fillRect(0, oy, W, WH * s);
-    // progress bar along the bottom of the scene
-    const p = Math.min(1, (st.x - 140) / (FINISH_X - 140));
-    const by = oy + WH * s - 10;
-    cx.fillStyle = '#ffffff22'; cx.fillRect(20, by, W - 40, 4);
-    cx.fillStyle = '#c8f031'; cx.fillRect(20, by, (W - 40) * p, 4);
+    if (st.meter >= 1) { cx.fillStyle = `rgba(224,32,27,${0.10 + Math.sin(time * 8) * 0.05})`; cx.fillRect(0, oy, W, WH * s); }
+    if (st.hp < 35 && !st.dead) { const v = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); v.addColorStop(0, 'rgba(224,32,27,0)'); v.addColorStop(1, 'rgba(224,32,27,.35)'); cx.fillStyle = v; cx.fillRect(0, 0, W, H); }
+    if (st.flash > 0) { cx.fillStyle = `rgba(255,255,255,${Math.min(0.85, st.flash)})`; cx.fillRect(0, 0, W, H); }
+    hud(oy, s);
   }
 
   function finish() {
     st.done = true; held.l = held.r = false;
+    const m = Math.floor(st.time / 60), sec = String(Math.floor(st.time % 60)).padStart(2, '0'), ghost = st.spotted === 0;
     const box = document.createElement('div'); box.className = 'tod-end';
-    box.innerHTML = `<div class="tod-card"><h2>PART 1 CLEAR</h2><p>Mia: "Good. Next stretch has a guard. Don't let him see you."</p><p style="font-size:13px">Preview build. The guard, stealth meter and checkpoints come next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
-    box.addEventListener('click', e => {
-      const a = e.target.dataset.e; if (!a) return;
-      box.remove(); if (a === 'exit') stop(); else { reset(); setTip(); }
-    });
+    box.innerHTML = `<div class="tod-card"><h2>ALLEY CLEAR</h2><p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
+<div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${st.tries}</b><span>${st.tries === 1 ? 'Try' : 'Tries'}</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
+<p style="font-size:13px">Preview build. Tokens, saving and the story opening come next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
+    box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'exit') stop(); else reset(); });
     root.appendChild(box);
   }
 
-  window.TOD = { start, stop };
+  window.TOD = { start, stop, _st: () => st };
 })();
