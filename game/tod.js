@@ -5,7 +5,9 @@
   const WH = 540, TILE = 1080, TILES = 6, ALLEY_T = 3, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T;
   const GRAV = 1900, JUMP_V = 760, ZK = 0.0028, LANE = 26;
   // how far down the floor you can walk: a thin strip in the alley, the whole floor in the loading dock
-  const zMax = x => x < DOCK_X - 170 ? 16 : x < DOCK_X ? 16 + (x - (DOCK_X - 170)) / 170 * 104 : 120;
+  const RAMP = DOCK_X - 170, ALLEY_Z = 8;
+  const zMax = x => x < RAMP ? ALLEY_Z : x < DOCK_X ? ALLEY_Z + (x - RAMP) / 170 * 112 : 120;
+  const zMin = x => x < RAMP ? ALLEY_Z : x < DOCK_X ? ALLEY_Z * (1 - (x - RAMP) / 170) : 0;
   // forklifts are solid near the back of the dock floor
   const FORK = []; for (let t = ALLEY_T; t < TILES; t++) FORK.push([t * TILE, t * TILE + 155], [t * TILE + 925, t * TILE + TILE]);
   const FORK_Z = 34;
@@ -21,7 +23,7 @@
     SPOTS.push([t * TILE + (flip ? TILE - b : a), t * TILE + (flip ? TILE - a : b)]);
   }
   const GUARDS = [
-    { a: 620, b: 1260, x: 1000, dir: -1, z: 8 }, { a: 1500, b: 2150, x: 1880, dir: 1, z: 8 }, { a: 2340, b: 2960, x: 2620, dir: -1, z: 6 }, { a: 2500, b: 3000, x: 2900, dir: 1, z: 12 },
+    { a: 620, b: 1260, x: 1000, dir: -1, z: 8 }, { a: 1500, b: 2150, x: 1880, dir: 1, z: 8 }, { a: 2340, b: 2960, x: 2620, dir: -1, z: 8 }, { a: 2500, b: 3000, x: 2900, dir: 1, z: 8 },
     { a: 3450, b: 3950, x: 3700, dir: -1, z: 50 }, { a: 4100, b: 4750, x: 4300, dir: 1, z: 70 }, { a: 4100, b: 4750, x: 4600, dir: -1, z: 105 },
     { a: 5150, b: 5700, x: 5400, dir: 1, z: 85 }, { a: 5800, b: 6250, x: 6000, dir: -1, z: 45 }, { a: 5800, b: 6250, x: 6200, dir: 1, z: 100 }];
   const CHECKPOINTS = [140, 1420, 2250, 3300, 4950, 5760];
@@ -59,7 +61,7 @@
 .tod-b.down{filter:brightness(1.5)}
 .tod-b.on{background:#c8f031;color:#0b0b0b;border-color:#c8f031}
 .tod-b.ready{border-color:#c8f031;animation:todpulse 1.2s infinite}
-.tod-b.off{opacity:.4}.tod-b.gone{visibility:hidden}
+.tod-b.off{opacity:.4}.tod-b.dir.gone{visibility:hidden}.tod-b.gone{visibility:hidden}
 .tod-b.super{width:84px;height:56px;border-radius:16px;background:linear-gradient(#f4f4f4,#9aa3ad);color:#0b0b0b;border-color:#fff;font-size:14px;animation:todpulse 0.9s infinite;display:none}
 .tod-b.super.show{display:flex}
 @keyframes todpulse{0%{box-shadow:0 0 0 0 #c8f03199}100%{box-shadow:0 0 0 14px #c8f03100}}
@@ -95,7 +97,7 @@
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
-      hp: HP_MAX, meter: 0, power: 0, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
+      hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: GUARDS.map(newGuard), rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0,
@@ -105,7 +107,7 @@
   function respawn() {
     const cpx = CHECKPOINTS[st.cp];
     st.guards = st.guards.map((g, i) => ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
-    Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
+    Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
     held.l = held.r = held.u = held.d = false;
   }
 
@@ -125,7 +127,7 @@
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
-    ['hide', 'atk', 'super'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
+    ['hide', 'atk', 'super', 'u', 'd'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
     bind();
     try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); }
     catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
@@ -212,7 +214,10 @@
   const propHalf = p => img[p[2]].width / 4 - 8;
   const behindProp = () => PROPS.find(p => Math.abs(st.x - p[0]) < propHalf(p) && st.z < p[1] - 2 && p[1] - st.z < 50);
   const frontOfProp = () => PROPS.find(p => Math.abs(st.x - p[0]) < propHalf(p) && st.z >= p[1] - 2 && st.z - p[1] < 60);
-  const canHide = () => st.hides > 0 && !st.act && st.y <= 0 && !!behindProp();
+  // height of the cover Ethan is standing over (0 = the floor)
+  const propTop = () => { let t = 0; PROPS.forEach(p => { if (Math.abs(st.z - p[1]) < 12 && Math.abs(st.x - p[0]) < img[p[2]].width / 4 - 6) t = Math.max(t, img[p[2]].height / 2 - 8); }); return t; };
+  const besideProp = () => PROPS.find(p => Math.abs(st.z - p[1]) < 14 && Math.abs(st.x - p[0]) < img[p[2]].width / 4 + 34);
+  const canHide = () => st.hides > 0 && !st.act && st.y <= 0 && st.grounded && !!(behindProp() || besideProp());
   const lane = (o, w) => Math.abs((o.z || 0) - st.z) < (w || LANE);
   const active = g => g.state === 'patrol' || g.state === 'sus' || g.state === 'alert';
   const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
@@ -254,8 +259,10 @@
 
   // ---------- actions ----------
   function hideOrDodge() {
-    if (st.hidden) { st.hidden = false; return; }
+    if (st.hidden) { st.hidden = false; if (st.back) { st.x = st.back[0]; st.z = st.back[1]; st.back = null; } return; }
     if (!canHide()) return;
+    const bp = !behindProp() && besideProp();
+    if (bp) { st.back = [st.x, st.z]; st.x = bp[0]; st.z = Math.max(0, bp[1] - 12); } // step in behind it
     st.hidden = true; st.hides--; st.rollsToHide = 0; held.l = held.r = held.u = held.d = false;
     // the guards lose track of you
     st.guards.forEach(g => { if (g.state === 'alert' && Math.abs(g.x - st.x) < 900) { g.state = 'sus'; g.wind = 0; g.flurry = 0; pop(g.x, GROUND - 200, 'Where\'d he go?', '#ffd21f', 22); } });
@@ -263,12 +270,12 @@
     tip('hidden', 'Hidden! Your health refills while you stay here. Collect <b>3 fabric rolls</b> to earn another hide');
   }
   function jump() {
-    if (!st || st.done || st.dead || st.y > 0 || st.ducking || (st.act && st.act !== 'punch')) return;
-    st.vy = JUMP_V; st.y = 0.01; st.hidden = false; st.act = null;
+    if (!st || st.done || st.dead || !st.grounded || (st.act && st.act !== 'punch')) return;
+    st.vy = JUMP_V; st.y += 0.01; st.grounded = false; st.hidden = false; st.act = null;
   }
   function attack() {
     if (st.act || st.ducking) return;
-    if (st.y > 0) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
+    if (!st.grounded) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
     const td = takedownTarget();
     st.hidden = false;
     if (td) { // silent takedown from behind
@@ -341,14 +348,16 @@
         const reach = { punch: 90, kick: 110, swing: 115, airkick: 125 }[st.act], dmg = { punch: 1, kick: 1.5, swing: 2, airkick: 2 }[st.act];
         st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 28) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick'); });
       }
-      if (st.actT >= len || (st.act === 'airkick' && st.y <= 0 && st.actT > 0.15)) st.act = null;
+      if (st.actT >= len || (st.act === 'airkick' && st.grounded && st.actT > 0.15)) st.act = null;
     }
     const prevX = st.x;
     st.x += st.vx * dt; st.vx *= Math.pow(0.02, dt);
-    if (st.y > 0 || st.vy > 0) {
+    const top = propTop();
+    if (st.y > top || st.vy > 0) {
+      st.grounded = false;
       st.y += st.vy * dt; st.vy -= GRAV * dt;
-      if (st.y <= 0) { // landing makes noise: nearby guards hear it and turn around
-        st.y = 0; st.vy = 0;
+      if (st.y <= top && st.vy <= 0) { // landing makes noise: nearby guards hear it and turn around
+        st.y = top; st.vy = 0; st.grounded = true;
         st.guards.forEach(g => { if ((g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 280) {
           st.meter = Math.min(1, st.meter + 0.45); g.dir = st.x > g.x ? 1 : -1; g.pause = 0.6;
           if (g.state === 'patrol') { g.state = 'sus'; pop(g.x, GROUND - 200, '?', '#ffd21f', 34); }
@@ -356,23 +365,23 @@
           tip('loud', 'Landing is loud! Guards hear you jump');
         } });
       }
-    }
+    } else { st.y = top; st.grounded = true; }
     if (st.hidden) st.hp = Math.min(HP_MAX, st.hp + 30 * dt);
     const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
     const canMove = !st.ducking && (!st.act || (st.act === 'punch' && st.actT > 0.18) || st.act === 'airkick');
     const zdir = (held.d ? 1 : 0) - (held.u ? 1 : 0), prevZ = st.z;
-    if (zdir && canMove) { st.hidden = false; st.z += zdir * (st.sneak ? 60 : 120) * dt; st.walkDist = (st.walkDist || 0) + 120 * dt; }
+    if (zdir && canMove) { if (st.hidden) hideOrDodge(); st.z += zdir * (st.sneak ? 60 : 120) * dt; st.walkDist = (st.walkDist || 0) + 120 * dt; }
     if (dir && canMove) {
-      st.hidden = false;
+      if (st.hidden) hideOrDodge();
       st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; if (!st.sneak) st.walkDist = (st.walkDist || 0) + WALK * dt; st.step += dt * (st.sneak ? 5 : 9);
       st.mode = st.sneak ? 'sneak' : 'walk';
     } else if (zdir && canMove) st.mode = st.sneak ? 'sneak' : 'walk';
     else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
-    if (st.y > 0) st.mode = 'air';
+    if (!st.grounded) st.mode = 'air';
     if (st.ducking) st.mode = 'duck';
     const part = st.x >= DOCK_X ? 1 : 0;
     if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = part ? 'LEVEL 1 · THE LOADING DOCK' : 'LEVEL 1 · THE ALLEY'; if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
-    st.z = Math.max(0, Math.min(zMax(st.x), st.z));
+    st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
       if (st.x <= a - 30 || st.x >= b + 30) return;
       if (prevX <= a - 30 || prevX >= b + 30) { st.x = prevX <= a - 30 ? a - 30 : b + 30; tip('fork', 'Forklift in the way. Use <b>\u25bc</b> to walk around it'); }
@@ -381,14 +390,14 @@
     // cover is solid: jump over it, or walk around it (▲ to go behind, ▼ in front in the dock)
     PROPS.forEach(p => {
       const half = img[p[2]].width / 4 - 10, h = img[p[2]].height / 2;
-      if (Math.abs(st.z - p[1]) >= 12 || st.y > h - 15) return;
+      if (Math.abs(st.z - p[1]) >= 12 || st.y > h - 24) return;
       if (Math.abs(st.x - p[0]) >= half + 18) return;
       if (Math.abs(prevX - p[0]) >= half + 18 || Math.abs(prevZ - p[1]) < 12) {
         st.x = p[0] + (prevX < p[0] ? -1 : 1) * (half + 18);
-        if (dir) tip('prop', 'Blocked! <b>JUMP</b> over it, or press <b>\u25b2</b> to go around');
+        if (dir) tip('prop', st.x < RAMP ? 'Blocked! <b>JUMP</b> on top of it or over it' : 'Blocked! <b>JUMP</b> on it, or <b>\u25b2\u25bc</b> to go around');
       } else st.z = prevZ; // stepping up/down into it
     });
-    if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Walk <b>behind</b> the cover with <b>\u25b2</b>, then tap <b>HIDE</b>');
+    if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Tap <b>HIDE</b> to duck behind the cover');
     if (st.x >= DOCK_X - 170) tip('lanes', '<b>\u25b2 \u25bc</b> walk up and down. Step out of a guard\'s line to dodge!');
     if (!st.hidden) st.guards.forEach(g => {
       if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
@@ -416,6 +425,7 @@
     const near = !!spotAt(st.x), fight = fighting(), td = takedownTarget(), tie = tieTarget();
     const hideNow = canHide();
     btn.hide.classList.toggle('gone', !hideNow && !st.hidden);
+    const lanes = st.x >= RAMP; btn.u.classList.toggle('gone', !lanes); btn.d.classList.toggle('gone', !lanes);
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
     btn.atk.querySelector('span').textContent = td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
@@ -449,7 +459,7 @@
         g.wind -= dt;
         if (g.wind <= 0) {
           g.atkT = 0.3;
-          const reach = g.atk === 'swing' ? 115 : 95, dodged = !lane(g, 30) || (g.atk === 'punch' ? (st.ducking || st.y > 50) : st.y > 70);
+          const reach = g.atk === 'swing' ? 115 : 95, dodged = !lane(g, 30) || (!st.grounded && (g.atk === 'punch' ? st.y > 50 : st.y > 70));
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
@@ -556,13 +566,16 @@
     }
   }
   function drawEthan(time) {
+    if (st.y > 0) { cx.save(); cx.translate(0, -st.y); drawEthanAt(time); cx.restore(); } else drawEthanAt(time);
+  }
+  function drawEthanAt(time) {
     const flip = st.face < 0;
     if (st.dead) return spr(img.f_down, st.x, flip, { y: 4 });
     const a = st.inv > 0 && st.act !== 'duck' && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
     const A = { punch: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
-    if (A) return spr(A, st.x, flip, { a, y: -st.y });
+    if (A) return spr(A, st.x, flip, { a });
     if (st.mode === 'duck') return spr(img.f_duck, st.x, flip, { a });
-    if (st.mode === 'air') return spr(img.e_sneak, st.x, flip, { a, y: -st.y });
+    if (st.mode === 'air') return spr(img.e_sneak, st.x, flip, { a });
     if (st.mode === 'hide') return spr(img.e_hide_dark, st.x, flip, { a: 0.92 });
     if (st.mode === 'walk') { // 12-frame walk cycle, one full stride per ~264 world units so the feet don't slide
       const im = img.e_walkcycle, n = 12, fw = im.width / n, f = Math.floor((st.walkDist || 0) / 22) % n;
@@ -625,7 +638,7 @@
     L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
     st.guards.forEach(g => L.push([g.z - (active(g) ? 0 : 0.5), g.x, () => drawGuard(g, time)]));
     L.push([st.z + 0.1, st.x, () => {
-      if (st.y > 0) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(st.x, GROUND + 2, Math.max(14, 34 - st.y / 8), 6, 0, 0, Math.PI * 2); cx.fill(); }
+      if (st.y > 0 && !st.grounded && propTop() === 0) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(st.x, GROUND + 2, Math.max(14, 34 - st.y / 8), 6, 0, 0, Math.PI * 2); cx.fill(); }
       drawEthan(time);
       if (st.hidden) label('HIDDEN', st.x, GROUND - 120, '#c8f031', 16);
     }]);
