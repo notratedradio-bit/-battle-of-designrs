@@ -75,6 +75,8 @@ async function loadProfile() {
   S.profile = data;
   try { const fn = await sb.rpc('my_founding_number'); S.founding = fn.data || null; } catch { S.founding = null; }
   await claimRef();
+  try { const { data: ci } = await sb.rpc('daily_checkin'); S.checkin = ci; if (ci?.got) setTimeout(() => toast(`+◎ ${ci.got + (ci.bonus || 0)} for opening the app today${ci.bonus ? ' (7-day streak bonus!)' : ''} · 🔥 ${ci.streak}-day streak`), 1200); } catch {}
+  await loadWallet();
   let pending = null; try { pending = localStorage.getItem('bod-optin'); } catch {}
   if (data && pending !== null) {
     try { localStorage.removeItem('bod-optin'); } catch {}
@@ -89,6 +91,7 @@ async function setUpdates(on, quiet) {
 function setWho() {
   const w = document.getElementById('who');
   w.textContent = !S.user ? 'Sign in' : isAdmin() ? 'Admin' : S.myDesigner ? 'Designer' : (S.profile?.display_name || 'Fan');
+  const t = document.getElementById('tok'); if (t) { const on = !!(S.user && S.wallet && !S.myDesigner); t.hidden = !on; if (on) t.textContent = '◎ ' + (S.wallet.balance || 0).toLocaleString(); }
 }
 function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; if (S.chatSub) { sb.removeChannel(S.chatSub); S.chatSub = null; } }
 
@@ -147,7 +150,7 @@ function viewHome() {
     ['💬', 'Chat', 'Talk with everyone watching while the battle happens.'],
     ['✓', 'Vote', 'One vote per battle. Your vote decides who wins.'],
     ['🔔', 'Get updates', 'Tap Get updates on a designer and we\'ll tell you when they battle.'],
-    ['◎', 'Viewer Store (coming soon)', 'Earn free tokens by using the app and trade them for clothes from brands.']],
+    ['◎', 'Viewer Store', 'Earn free tokens now just by opening the app. Trade them for clothes from brands.']],
     S.user ? '' : '<a class="btn full" href="#/me">Sign up free</a>');
   const hosts = sec('For hosts', 'HOST YOUR OWN BATTLES', 'Brands, boutiques and clothing stores can run their own designer battles with the app\'s tools.', [
     ['📍', 'In person or online', 'Throw a live event at your store, or run battles online.'],
@@ -156,7 +159,7 @@ function viewHome() {
     ['🎁', 'You pick the prize', 'A spot in your shop, cash, gear. It\'s up to you.'],
     ['⚙', 'You run it', 'Hosts are the admins of their own battles.']],
     '<p class="small" style="margin:0">Hosting opens after the test.</p><a class="btn ghost full" href="#/host">Learn about hosting</a>');
-  const peek = `<div class="card info"><p class="lbl lime">Sneak peek</p><h2 class="info-h">SEE WHAT'S COMING</h2><p class="small" style="margin:0">Previews of the app. Names and numbers are samples.</p><div class="info-rows">${[['#/profile', '👤', 'Designer &amp; host pages', 'See what designer and host profiles look like'], ['#/example/battle', '⚔', 'A live battle', 'See a battle from start to winner'], ['#/host', '🏆', 'Hosting', 'How brands and stores run their own battles'], ['#/store', '◎', 'Viewer Store', 'Earn tokens, get clothes from brands']].map(([h, i, t, d]) => `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px">›</span></a>`).join('')}</div></div>`;
+  const peek = `<div class="card info"><p class="lbl lime">Sneak peek</p><h2 class="info-h">SEE WHAT'S COMING</h2><p class="small" style="margin:0">Previews of the app. Names and numbers are samples.</p><div class="info-rows">${[['#/profile', '👤', 'Designer &amp; host pages', 'See what designer and host profiles look like'], ['#/example/battle', '⚔', 'A live battle', 'See a battle from start to winner'], ['#/host', '🏆', 'Hosting', 'How brands and stores run their own battles'], ['#/store', '◎', 'Viewer Store', 'Earning is live. See your tokens and what you can get']].map(([h, i, t, d]) => `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px">›</span></a>`).join('')}</div></div>`;
   const helpLink = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const opener = `<div class="adstage"><div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=3" poster="img/ad-poster.jpg?v=2" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div></div><button class="btn full whatbtn" data-act="whatis">What is Battle of Designrs? ↓</button>`;
   return `${opener}${spots}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
@@ -399,12 +402,12 @@ async function inviteCard() {
   const [{ data: code }, { data: st }] = await Promise.all([sb.rpc('my_ref_code'), sb.rpc('my_referral_stats')]);
   if (!code) return '';
   const s2 = st?.[0] || { friends: 0, earned: 0, tokens: 0 }, link = `battleofdesignrs.com/#/r/${code}`;
-  const pend = s2.tokens + (S.founding && S.founding <= FAN_GOAL ? FOUNDING_BONUS : 0);
+  const pend = S.wallet?.balance ?? s2.tokens;
   return `<div class="card invite"><p class="lbl lime" style="margin:0">Invite friends, earn tokens</p>
   <p class="body" style="margin:0">Share your link. You get <b class="tlime">◎ ${FRIEND_REWARD}</b> for every friend who signs up and confirms their email (up to ${FRIEND_CAP} friends). They get <b class="tlime">◎ ${FRIEND_BONUS}</b> too.</p>
   <div class="invlink"><span>${esc(link)}</span></div>
   <div style="display:flex;gap:8px"><button class="btn sm" style="flex:1" data-act="copyref" data-link="https://${esc(link)}">Copy link</button><button class="btn sm ghost" style="flex:1" data-act="shareref" data-link="https://${esc(link)}">Share</button></div>
-  <div class="invstats"><span><b>${s2.friends}</b><br><span class="small">friend${s2.friends === 1 ? '' : 's'} joined</span></span><span><b class="tlime">◎ ${s2.earned}</b><br><span class="small">earned from invites</span></span><span><b>◎ ${pend}</b><br><span class="small">waiting for you</span></span></div>
+  <div class="invstats"><span><b>${s2.friends}</b><br><span class="small">friend${s2.friends === 1 ? '' : 's'} joined</span></span><span><b class="tlime">◎ ${s2.earned}</b><br><span class="small">earned from invites</span></span><span><b>◎ ${pend}</b><br><span class="small">your tokens</span></span></div>
   <p class="small" style="margin:0">Tokens land in your account when the Viewer Store opens.</p></div>`;
 }
 const foundingPitch = () => `<div class="fpitch"><span class="fcrest sm" aria-hidden="true">♛</span><span><b>Be a Founding Viewer.</b> The first ${FAN_GOAL.toLocaleString()} to sign up get the Founding badge forever, plus <b class="tlime">◎ ${FOUNDING_BONUS} bonus tokens</b> when the Viewer Store opens.</span></div>`;
@@ -1211,35 +1214,43 @@ async function drawActivity() {
 
 // ---------- router ----------
 // Viewer Store preview (TEST). Viewers earn free tokens by using the app and spend them on brand drops.
-function viewStore() {
-  const bal = 1240, tk = n => `<span style="color:var(--lime);font-weight:800">◎ ${n.toLocaleString()}</span>`;
-  const item = (brand, name, cost, extra = '') => `<div class="card" style="gap:8px"><div class="between"><span class="tag">${brand}</span>${tk(cost)}</div>
-    <div style="height:120px;border-radius:12px;background:#161616;border:1px dashed #333;display:grid;place-items:center" class="small">Product photo</div>
-    <b>${name}</b>${extra}
-    <button class="btn sm full${cost > bal ? ' ghost' : ''}" disabled>${cost > bal ? `Need ◎ ${(cost - bal).toLocaleString()} more` : 'Get it'}</button></div>`;
-  const b = `<a class="back" href="#/">← Home</a>
-  <div class="card lime" style="gap:8px"><p class="lbl lime">Coming after the test</p><p class="small" style="margin:0;color:var(--soft)">Here's a first look at the Viewer Store. Names, tokens and products are samples.</p></div>
-  <h1>VIEWER STORE</h1>
+const STORE_ITEMS = [
+  { id: 'ep-hoodie-black', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Black', cost: 2500, stock: 25, img: 'img/ep-hoodie-black.jpg' },
+  { id: 'ep-hoodie-sage', brand: 'Expensive Paradise', name: 'Nocturnal Winter hoodie · Sage blue', cost: 2500, stock: 25, img: 'img/ep-hoodie-sage.jpg' },
+  { id: 'sample-tee', brand: 'Sample Brand', name: 'Graphic tee · Limited drop', cost: 1000, stock: 50, img: 'img/true1.jpg?v=1', sample: true }
+];
+async function loadWallet() { if (!S.user) { S.wallet = null; return; } const { data } = await sb.rpc('my_wallet'); S.wallet = data || null; setWho(); }
+async function viewStore() {
+  const { data: cnt } = await sb.rpc('store_save_counts'); const counts = Object.fromEntries((cnt || []).map(r => [r.item_id, r.n]));
+  if (S.user) await loadWallet();
+  const w = S.wallet, bal = w?.balance || 0, saves = new Set(w?.saves || []), tk = n => `<span class="tlime" style="font-weight:800">◎ ${n.toLocaleString()}</span>`;
+  const wallet = S.user ? `<div class="card lime" style="gap:10px"><div style="display:flex;align-items:center;gap:14px"><span style="flex:1"><span class="small">Your tokens</span><br><span class="big tlime" style="font-size:40px">◎ ${bal.toLocaleString()}</span></span>${S.checkin?.earns ? `<span style="text-align:right"><b style="font-size:20px">🔥 ${S.checkin.streak || 1}</b><br><span class="small">day streak</span></span>` : ''}</div>
+    ${S.checkin && !S.checkin.earns ? '<p class="small" style="margin:0">Designer accounts don\'t earn tokens. Only viewers do.</p>' : ''}
+    ${(w?.history || []).length ? `<details class="phasebox"><summary>How you earned it <span>See all ›</span></summary><div class="pts" style="margin-top:8px">${w.history.map(h => `<span>${esc(h.reason)} <span class="small">· ${new Date(h.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span></span><b>+${h.amount}</b>`).join('')}</div></details>` : ''}</div>`
+    : `<div class="card lime" style="gap:8px"><b style="font-size:17px">Start earning today</b><p class="small" style="margin:0;color:var(--soft)">Sign up free. The first ${FAN_GOAL.toLocaleString()} get ${tk(FOUNDING_BONUS)} to start, then earn more every day.</p><a class="btn full" href="#/me">Sign up free</a></div>`;
+  const live = '<span class="tag" style="font-size:10px;padding:2px 7px;border-color:var(--lime);color:var(--lime)">Live now</span>', later = '<span class="tag" style="font-size:10px;padding:2px 7px">With battles</span>';
+  const earn = `<div class="card"><p class="lbl lime">How to earn tokens</p><div class="pts">
+    <span>Founding Viewer bonus (first ${FAN_GOAL.toLocaleString()}) ${live}</span><b>+${FOUNDING_BONUS}</b>
+    <span>Open the app (once a day) ${live}</span><b>+10</b>
+    <span>7-day streak bonus ${live}</span><b>+100</b>
+    <span>Friend signs up with your link ${live}</span><b>+${FRIEND_REWARD}</b>
+    <span>Vote in a battle ${later}</span><b>+25</b>
+    <span>Watch a battle live ${later}</span><b>+50</b></div>
+    ${S.user ? '<a class="small" href="#/me" style="color:var(--lime);font-weight:800">Get your invite link ›</a>' : ''}</div>`;
+  const item = it => { const pct = Math.min(100, Math.round(bal / it.cost * 100)), on = saves.has(it.id), n = counts[it.id] || 0;
+    return `<div class="card sitem"><div class="simg" style="background-image:url(${it.img})">${it.sample ? '<span class="tag" style="position:absolute;left:8px;top:8px;background:rgba(11,11,11,.85)">Sample</span>' : ''}</div>
+    <div class="between"><span class="tag">${esc(it.brand)}</span>${tk(it.cost)}</div><b>${esc(it.name)}</b>
+    <span class="small">${it.stock} available${n ? ` · <b style="color:var(--ink)">${n}</b> saving for it` : ''}</span>
+    ${S.user ? `<div class="bar"><i class="w" style="width:${Math.max(2, pct)}%"></i></div><span class="small">${bal >= it.cost ? '<b class="tlime">You have enough tokens ✓</b>' : `◎ ${bal.toLocaleString()} of ${it.cost.toLocaleString()} · ${pct}%`}</span>
+    <div style="display:flex;gap:8px"><button class="btn sm${on ? ' ghost' : ''}" style="flex:1" data-act="savefor" data-id="${it.id}" data-on="${on ? 1 : 0}">${on ? 'Saving ✓' : 'Save for it'}</button><button class="btn sm ghost" style="flex:1" disabled>After the test</button></div>`
+    : '<a class="btn sm ghost full" href="#/me">Sign up to save for it</a>'}</div>`; };
+  const ep = STORE_ITEMS.filter(x => !x.sample), drop = STORE_ITEMS.filter(x => x.sample);
+  const b = `<a class="back" href="#/">← Home</a><h1>VIEWER STORE</h1>
   <p class="body" style="margin:0">Use the app, earn free tokens, and spend them on clothes from real brands. Only viewers can earn and shop.</p>
-  <div class="card lime" style="flex-direction:row;align-items:center;gap:14px"><span style="flex:1"><span class="small">Your tokens</span><br><span class="big tlime" style="font-size:38px">◎ ${bal.toLocaleString()}</span></span><span style="text-align:right"><b style="font-size:20px">🔥 6</b><br><span class="small">day streak</span></span></div>
-  <div class="card"><p class="lbl lime">How to earn tokens</p><div class="pts">
-    <span>Open the app (once a day)</span><b>+10</b><span>Vote in a battle</span><b>+25</b><span>Watch a battle live</span><b>+50</b><span>Share a battle or designer</span><b>+15</b><span>7-day streak bonus</span><b>+100</b></div>
-    <p class="small" style="margin:0">You can earn up to ◎ 150 a day.</p></div>
-  <div class="between"><p class="lbl">Sponsor drop</p><span class="tag live" style="background:var(--red);color:#fff;border-color:var(--red)">Ends in 3 days</span></div>
-  ${item('Sample Brand', 'Graphic tee · Limited drop', 1000, `<div class="bar"><i class="w" style="width:62%"></i></div><span class="small">31 of 50 left</span>
-    <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" disabled> Let this brand contact me about new drops</label>`)}
-  <div class="card" style="gap:8px;opacity:.85"><div class="between"><span class="tag">Sample Brand</span><span class="na">Sold out</span></div><b>Hoodie · Limited drop</b>
-    <p class="small" style="margin:0">All 50 are gone. Didn't get one? Use code <b style="color:var(--lime)">SAMPLE15</b> for 15% off on the brand's website.</p></div>
-  <p class="lbl">Expensive Paradise</p>
-  ${item('Expensive Paradise', 'Nocturnal Winter hoodie', 2500)}
-  ${item('Expensive Paradise', 'Nocturnal Winter ski mask', 800)}
-  ${item('Expensive Paradise', 'Logo tee', 1200)}
-  <p class="lbl">Perks</p>
-  ${item('Sample Barbershop', 'Free haircut code · No shipping', 300)}
-  <p class="lbl">Experiences</p>
-  ${item('Battle of Designrs', 'VIP spot at battle night', 2000)}
-  <p class="lbl">Local pickup</p>
-  ${item('Sample Boutique', 'Free beanie · Pick it up in the store', 600)}
+  <div class="card" style="gap:4px;border-color:var(--lime)"><b>Earning is live now.</b><span class="small">Getting items opens after the test. Start saving so you're ready.</span></div>
+  ${wallet}${earn}
+  <p class="lbl">Expensive Paradise</p><div class="sgrid">${ep.map(item).join('')}</div>
+  <div class="between"><p class="lbl">Sponsor drop</p><span class="small">Sample · real brands coming soon</span></div><div class="sgrid">${drop.map(item).join('')}</div>
   <div class="card"><p class="lbl">Store rules</p><div class="small" style="display:flex;flex-direction:column;gap:6px;color:var(--soft)">
     <span>• Tokens are free. You can't buy them or cash them out.</span>
     <span>• One account per person. New accounts can spend after 7 days.</span>
@@ -1269,7 +1280,7 @@ function viewStore() {
     <div class="bk"><b>Real sales</b><span>Viewers who miss out get your discount code.</span></div>
     <div class="bk"><b>A report after every drop</b><span>How many saw it, saved for it, got it, and used your code.</span></div>
     <a class="btn ghost full" href="#/partner">Get in touch</a></div>`;
-  return `<div class="testzone">${b}<div class="testmark" aria-hidden="true"><span>BETA</span><span>BETA</span><span>BETA</span></div></div>`;
+  return b;
 }
 
 // Full-screen reel viewer for profile posts: picture, caption on the picture, view count, share. No comments or likes.
@@ -1517,7 +1528,7 @@ async function route() {
     else if (p === 'example') html = viewExample(arg);
     else if (p === 'golive') html = viewGoLive();
     else if (p === 'help') html = viewHelp();
-    else if (p === 'store') html = viewStore();
+    else if (p === 'store') html = await viewStore();
     else if (p === 'vote') html = await viewVote(arg ? decodeURIComponent(arg) : '');
     else if (p === 'flyer') html = await viewFlyer();
     else if (p === 'terms') html = viewTerms();
@@ -1662,6 +1673,9 @@ document.addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(APP_URL); toast('Link copied. Paste it anywhere to share.'); } catch { toast(APP_URL); }
     return;
   }
+  if (a === 'savefor') { if (!S.user) { location.hash = '#/me'; return; } el.disabled = true; const on = el.dataset.on === '1';
+    const r = on ? await sb.from('store_saves').delete().eq('user_id', S.user.id).eq('item_id', id) : await sb.from('store_saves').insert({ user_id: S.user.id, item_id: id });
+    if (r.error) { el.disabled = false; return toast(r.error.message); } toast(on ? 'Removed from your saves.' : 'Saved. Keep earning to get it.'); return route(); }
   if (a === 'copyref') { try { await navigator.clipboard.writeText(el.dataset.link); toast('Link copied. Send it to your friends.'); } catch { prompt('Copy your link:', el.dataset.link); } return; }
   if (a === 'shareref') { const d = { title: 'Battle of Designrs', text: `Join me on Battle of Designrs. Live designer battles, the crowd picks the winner. Sign up free with my link and get ◎ ${FRIEND_BONUS} bonus tokens.`, url: el.dataset.link }; if (navigator.share) { try { await navigator.share(d); } catch {} } else { try { await navigator.clipboard.writeText(d.text + ' ' + d.url); toast('Copied. Paste it anywhere to share.'); } catch {} } return; }
   if (a === 'whatis') { document.getElementById('whatis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
