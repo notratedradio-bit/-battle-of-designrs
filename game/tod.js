@@ -38,7 +38,7 @@
   const WORDS = ['POW!', 'WHAM!', 'BAM!', 'THWACK!'];
 
   let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1, base = 'game/';
-  let st, held, btn = {}, paused = false;
+  let st, held, btn = {}, paused = false, api = {};
 
   const css = `
 .tod{position:fixed;inset:0;z-index:60;background:#050505;color:#f4f4f4;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
@@ -74,6 +74,7 @@
 .tod-dots{display:flex;gap:8px}.tod-dots i{width:8px;height:8px;border-radius:50%;background:#fff3}.tod-dots i.on{background:#c8f031}
 @keyframes todin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .tod-end{position:absolute;inset:0;z-index:6;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+.tod-end{overflow-y:auto;align-items:safe center}.tod-stats .wide{grid-column:1/-1}
 .tod-card{background:#161616;border:1px solid #2a2a2a;border-radius:18px;padding:22px;max-width:360px;width:100%;text-align:center}
 .tod-card h2{font:400 34px Anton,Impact,sans-serif;margin:0 0 6px;color:#c8f031}
 .tod-card p{margin:0 0 14px;color:#b5b5b5;font-size:15px;line-height:1.5}
@@ -81,6 +82,8 @@
 .tod-stats div{background:#0b0b0b;border:1px solid #2a2a2a;border-radius:12px;padding:8px}
 .tod-stats b{display:block;font:400 24px Anton,Impact,sans-serif;color:#fff}
 .tod-stats span{font-size:12px;color:#b5b5b5}
+.tod-stars{font-size:40px;letter-spacing:6px;margin:0 0 6px;color:#3a3a3a}.tod-stars i{font-style:normal}.tod-stars i.on{color:#ffd21f;text-shadow:0 0 14px #ffd21f88}
+.tod-tok{background:#c8f03114;border:1px solid #c8f03155;border-radius:12px;padding:10px;margin:0 0 6px;color:#fff;font-size:14px}.tod-tok b{color:#c8f031;font:400 22px Anton,Impact,sans-serif}
 .tod-card button{display:block;width:100%;min-height:48px;border-radius:999px;border:0;font:800 15px Inter,sans-serif;margin-top:10px;cursor:pointer}
 .tod-card .p{background:#c8f031;color:#0b0b0b}.tod-card .s{background:#2a2a2a;color:#fff}
 .tod-rotate{position:absolute;inset:0;z-index:9;background:#050505;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
@@ -95,6 +98,8 @@
 .tod-tip{top:42px;font-size:12px;padding:6px 12px}
 .tod-pad{padding:0 calc(14px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .tod-stick{width:116px;height:116px}.tod-knob{width:50px;height:50px;margin:-25px 0 0 -25px}
+.tod-end{padding:10px}.tod-card{max-width:600px;padding:12px 18px}.tod-card h2{font-size:26px;margin:0}.tod-card p{margin:0 0 8px;font-size:13px}.tod-stars{font-size:28px;margin:0}.tod-tok{padding:6px;font-size:13px}.tod-tok b{font-size:18px}
+.tod-stats{grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 8px}.tod-stats .wide{grid-column:auto}.tod-stats div{padding:5px}.tod-stats b{font-size:19px}.tod-stats span{font-size:11px}.tod-card button{min-height:40px;margin-top:6px;display:inline-block;width:calc(50% - 6px);margin-left:3px;margin-right:3px}
 .tod-b.dir{width:48px;height:48px;font-size:19px}.tod-b.sm{width:48px;height:48px}.tod-b.big{width:72px;height:72px}.tod-b.super{width:72px;height:48px;font-size:12px}
 }
 .tod-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 15px Inter,sans-serif;color:#b5b5b5;z-index:7;background:#050505}
@@ -116,7 +121,7 @@
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: GUARDS.map(newGuard), rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
-      miaT: 0, tips: {}, tipT: 0, time: 0,
+      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0,
     };
     held = { l: false, r: false, u: false, d: false };
   }
@@ -125,12 +130,37 @@
     st.guards = st.guards.map((g, i) => ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
     Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
     held.l = held.r = held.u = held.d = false;
+    saveRun();
+  }
+
+  // ---------- saving and tokens ----------
+  // api (from the app): signedIn, load(), save(run|null), roll(i), finish({ghost,secs,tries}), onExit()
+  const call = (fn, ...a) => { try { return Promise.resolve(api[fn] ? api[fn](...a) : null).catch(() => null); } catch (_) { return Promise.resolve(null); } };
+  function saveRun() {
+    if (!st || st.done) return;
+    call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned });
+  }
+  function restore(s) {
+    const cp = Math.max(0, Math.min(CHECKPOINTS.length - 1, s.cp | 0)), cpx = CHECKPOINTS[cp];
+    (s.rolls || []).forEach(i => { if (st.rolls[i]) st.rolls[i].got = true; });
+    st.guards.forEach((g, i) => { if (GUARDS[i].b < cpx) g.state = 'gone'; });
+    Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, inv: 1.2 });
+    st.miaT = 1; st.tips.move = 1;
+  }
+  function gotRoll(i, r) {
+    if (!api.signedIn) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); tip('signin', '<b>Sign in</b> to the app to earn \u25ce 3 tokens per fabric roll'); return; }
+    call('roll', i).then(res => {
+      if (!st || !res) return;
+      if (res.earns === false) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); tip('designer', 'Designer accounts don\'t earn tokens. Only viewers do'); return; }
+      if (res.got > 0) { st.earned += res.got; pop(r.x, GROUND - 100, `+${res.got} \u25ce`, '#c8f031', 22); }
+      else { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); if (res.repeat) tip('repeat', 'You already got this roll today. Each roll pays <b>once a day</b>'); else tip('cap', 'Daily max reached: <b>\u25ce 50</b> from the game today. Come back tomorrow'); }
+    });
   }
 
   // ---------- setup ----------
-  async function start(path) {
+  async function start(path, opts) {
     if (root) return;
-    base = path || base;
+    base = path || base; api = opts || {};
     if (!document.getElementById('tod-css')) { const s = document.createElement('style'); s.id = 'tod-css'; s.textContent = css; document.head.appendChild(s); }
     root = document.createElement('div'); root.className = 'tod'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Threads of Deception game');
     root.innerHTML = `<canvas></canvas>
@@ -150,8 +180,17 @@
     catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
     img.e_hide_dark = shade(img.e_hide);
     root.querySelector('.tod-load').remove();
+    let saved = await call('load');
+    if (!root) return;
     reset(); resize();
-    comic(() => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); });
+    const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
+    const fresh = () => { call('save', null); reset(); comic(go); };
+    if (saved && saved.cp > 0) {
+      const box = document.createElement('div'); box.className = 'tod-end';
+      box.innerHTML = `<div class="tod-card"><h2>WELCOME BACK</h2><p>Your run is saved at <b style="color:#fff">checkpoint ${saved.cp}</b> with ${(saved.rolls || []).length}/${ROLLS.length} fabric rolls, after ${saved.tries || 1} ${saved.tries === 1 ? 'try' : 'tries'}.</p><button class="p" data-e="go">Continue</button><button class="s" data-e="new">Start over</button></div>`;
+      box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'go') { restore(saved); go(); } else fresh(); });
+      root.appendChild(box);
+    } else comic(go);
   }
   function shade(im) {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -159,11 +198,14 @@
     return c;
   }
   function stop() {
-    cancelAnimationFrame(raf); raf = 0;
+    if (raf) saveRun();
+    cancelAnimationFrame(raf); raf = 0; document.removeEventListener('visibilitychange', vis);
     window.removeEventListener('resize', resize); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
     if (root) root.remove(); root = null; st = null;
     document.documentElement.style.overflow = '';
+    call('onExit');
   }
+  function vis() { if (document.hidden && raf) saveRun(); }
   function comic(done) {
     const box = document.createElement('div'); box.className = 'tod-comic';
     let i = 0, timer;
@@ -185,7 +227,7 @@
 
   // ---------- input ----------
   function bind() {
-    window.addEventListener('resize', resize); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+    window.addEventListener('resize', resize); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); document.addEventListener('visibilitychange', vis);
     root.addEventListener('contextmenu', e => e.preventDefault());
     const stick = root.querySelector('.tod-stick'), knob = stick.querySelector('.tod-knob');
     let sid = null;
@@ -467,10 +509,10 @@
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
     // pickups and checkpoints
-    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22);
+    st.rolls.forEach((r, ri) => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); gotRoll(ri, r);
       if (st.hides < 1 && ++st.rollsToHide >= 3) { st.hides = 1; st.rollsToHide = 0; pop(st.x, GROUND - 230, 'HIDE READY', '#c8f031', 26); } } });
     st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40 && lane(b, 32)) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
-    CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); } });
+    CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); saveRun(); } });
 
     // guards
     let seeing = false;
@@ -499,7 +541,7 @@
     g.x += g.vx * dt; g.vx *= Math.pow(0.01, dt);
     if (g.sayT > 0) g.sayT -= dt;
     g.hurt = Math.max(0, g.hurt - dt); g.armor = Math.max(0, (g.armor || 0) - dt); g.heat = Math.max(0, (g.heat || 0) - dt * 0.8);
-    if (g.state === 'tied') return;
+    if (g.state === 'tied' || g.state === 'gone') return;
     if (g.state === 'ko') {
       g.wake -= dt;
       if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
@@ -609,6 +651,7 @@
   function drawGuard(g, time) {
     const flip = g.dir < 0;
     if (g.sayT > 0 && active(g)) bubble(g.x, GROUND - 215, g.say);
+    if (g.state === 'gone') return;
     if (g.state === 'tied') return spr(img.gf_tied, g.x, flip, { y: 4 });
     if (g.state === 'ko') { spr(img.gf_ko, g.x, flip, { y: 6 }); if (g.wake < 3) label('waking up…', g.x, GROUND - 70, '#ffd21f', 14); return; }
     let im = img.g_walk, y = 0;
@@ -661,6 +704,7 @@
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
     cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
     if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`BAT x${st.weapon}`, x0 + 136, top + 48); }
+    if (api.signedIn && st.earned) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
     bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
@@ -731,12 +775,28 @@
   function finish() {
     st.done = true; held.l = held.r = false;
     const m = Math.floor(st.time / 60), sec = String(Math.floor(st.time % 60)).padStart(2, '0'), ghost = st.spotted === 0;
+    const all = st.got === ROLLS.length, stars = 1 + (all ? 1 : 0) + (all && ghost ? 1 : 0);
+    const starRow = n => [0, 1, 2].map(j => `<i class="${j < n ? 'on' : ''}">\u2605</i>`).join('');
+    const tok = !api.signedIn ? '<div class="tod-tok">Sign in to the app to earn tokens from the game.</div>'
+      : `<div class="tod-tok" id="tod-tok">Saving your run…</div>`;
     const box = document.createElement('div'); box.className = 'tod-end';
-    box.innerHTML = `<div class="tod-card"><h2>LEVEL 1 CLEAR</h2><p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
-<div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${st.tries}</b><span>${st.tries === 1 ? 'Try' : 'Tries'}</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
-<p style="font-size:13px">Preview build. Tokens, saving and the story opening come next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
-    box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'exit') stop(); else reset(); });
+    box.innerHTML = `<div class="tod-card"><h2>LEVEL 1 CLEAR</h2><div class="tod-stars" id="tod-stars" aria-label="${stars} of 3 stars">${starRow(stars)}</div>
+<p style="color:#fff;margin:0 0 6px"><b>You beat Level 1 in ${st.tries} ${st.tries === 1 ? 'try' : 'tries'}.</b></p>
+<p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
+${tok}
+<div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div class="wide"><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
+<p style="font-size:13px;margin:0">\u2605 Finish · \u2605 Every fabric roll · \u2605 Never spotted. The story opening comes next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
+    box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'exit') stop(); else { reset(); last = performance.now(); } });
     root.appendChild(box);
+    if (!api.signedIn) { call('save', null); return; }
+    call('finish', { ghost, secs: Math.round(st.time), tries: st.tries }).then(r => {
+      const el = box.querySelector('#tod-tok'); if (!el) return;
+      if (!r) { el.textContent = 'Could not reach the app to save this clear.'; return; }
+      if (r.earns === false) { el.textContent = 'Designer accounts don\'t earn tokens. Only viewers do.'; return; }
+      if (r.stars !== stars) { const sr = box.querySelector('#tod-stars'); sr.innerHTML = starRow(r.stars); sr.setAttribute('aria-label', `${r.stars} of 3 stars`); }
+      const run = st ? st.earned : 0;
+      el.innerHTML = `<b>+\u25ce ${run + (r.bonus || 0)}</b> this run${r.bonus ? ` (incl. \u25ce ${r.bonus} 3-star bonus)` : ''}<br><span style="color:#b5b5b5;font-size:13px">\u25ce ${r.today} of ${r.cap} from the game today</span>`;
+    });
   }
 
   window.TOD = { start, stop, _st: () => st };

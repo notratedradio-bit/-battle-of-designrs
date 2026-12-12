@@ -1193,16 +1193,31 @@ function viewGames() {
   <p class="lbl lime" style="margin:0">New game · Preview</p>
   <h2 style="font-size:32px">THREADS OF DECEPTION</h2>
   <p class="body" style="margin:0">Veneer House stole Ethan's designs. Sneak through Santee Alley with Mia to get them back. Stay out of the light.</p>
-  <p class="small" style="margin:0">Sneak past the guards or fight them. Take them down from behind, tie them up, and save Mia's Super Punch for when you're cornered. Tokens and the story opening are coming next.</p>
+  <p class="small" style="margin:0">Sneak past the guards or fight them. Take them down from behind, tie them up, and save Mia's Super Punch for when you're cornered.</p>
+  <p class="small" style="margin:0"><b class="tlime">◎ 3 per fabric roll</b> (once a day each), <b class="tlime">◎ 25</b> for 3 stars, up to <b class="tlime">◎ 50 a day</b>. Your run saves at every checkpoint.${S.user ? '' : ' <a href="#/me">Sign in</a> to earn tokens.'}</p>
   <p class="small" style="margin:0">📱 Turn your phone sideways to play.</p>
   <button class="btn full" onclick="playTOD(this)">▶ Play Level 1</button>
   </div></div>`;
 }
+// game saves + tokens: signed in = saved on the server (any device), signed out = saved on this device
+const TOD_KEY = 'tod_l1_save';
+function todApi() {
+  const local = { get: () => { try { return JSON.parse(localStorage.getItem(TOD_KEY)); } catch { return null; } }, set: v => { try { v ? localStorage.setItem(TOD_KEY, JSON.stringify(v)) : localStorage.removeItem(TOD_KEY); } catch {} } };
+  if (!S.user) return { signedIn: false, load: async () => local.get(), save: async v => local.set(v), onExit: () => {} };
+  return {
+    signedIn: true,
+    load: async () => { const { data, error } = await sb.from('game_progress').select('save').eq('level', 1).maybeSingle(); if (error) return local.get(); return data?.save || null; },
+    save: async v => { local.set(v); await sb.rpc('game_save', { p_level: 1, p_save: v }); },
+    roll: async i => { const { data, error } = await sb.rpc('game_roll', { p_level: 1, p_roll: i }); return error ? null : data; },
+    finish: async f => { local.set(null); const { data, error } = await sb.rpc('game_finish', { p_level: 1, p_ghost: f.ghost, p_secs: f.secs, p_tries: f.tries }); return error ? null : data; },
+    onExit: () => { loadWallet().catch(() => {}); },
+  };
+}
 function playTOD(btn) {
-  const go = () => window.TOD.start('game/');
+  const go = () => window.TOD.start('game/', todApi());
   if (window.TOD) return go();
   if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
-  const s = document.createElement('script'); s.src = 'game/tod.js?v=17';
+  const s = document.createElement('script'); s.src = 'game/tod.js?v=18';
   s.onload = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } go(); };
   s.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } toast('Could not load the game. Check your connection.'); };
   document.head.appendChild(s);
