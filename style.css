@@ -463,7 +463,7 @@ body.fsopen .toast{z-index:60;bottom:140px}
 @media (min-width:1024px){body[data-page="home"] main>.tokhero{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1fr;grid-auto-flow:dense;column-gap:28px;row-gap:10px;align-content:center;padding:26px 28px}
   body[data-page="home"] main>.tokhero>.lbl,body[data-page="home"] main>.tokhero>.tkhead,body[data-page="home"] main>.tokhero>.tkbig{grid-column:1}
   body[data-page="home"] main>.tokhero>.tkrows,body[data-page="home"] main>.tokhero>.tksub,body[data-page="home"] main>.tokhero>.tkbtn,body[data-page="home"] main>.tokhero>.tkprize{grid-column:2}
-  body[data-page="home"] main>.tokhero>.lbl{grid-row:1;align-self:end}
+  body[data-page="home"] main>.tokhero>.lbl{display:none}
   body[data-page="home"] main>.tokhero>.tkhead,body[data-page="home"] main>.tokhero>.tkbig{grid-row:2/8;align-self:center}
   body[data-page="home"] .tkhead{font-size:56px}}
 
