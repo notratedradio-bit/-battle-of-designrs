@@ -1194,6 +1194,7 @@ function viewGames() {
   <h2 style="font-size:32px">THREADS OF DECEPTION</h2>
   <p class="body" style="margin:0">Veneer House stole Ethan's designs. Sneak through Santee Alley with Mia to get them back. Stay out of the light.</p>
   <p class="small" style="margin:0">Sneak past the guards or fight them. Take them down from behind, tie them up, and save Mia's Super Punch for when you're cornered. Tokens and the story opening are coming next.</p>
+  <p class="small" style="margin:0">📱 Turn your phone sideways to play.</p>
   <button class="btn full" onclick="playTOD(this)">▶ Play Level 1</button>
   </div></div>`;
 }
@@ -1201,7 +1202,7 @@ function playTOD(btn) {
   const go = () => window.TOD.start('game/');
   if (window.TOD) return go();
   if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
-  const s = document.createElement('script'); s.src = 'game/tod.js?v=13';
+  const s = document.createElement('script'); s.src = 'game/tod.js?v=14';
   s.onload = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } go(); };
   s.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } toast('Could not load the game. Check your connection.'); };
   document.head.appendChild(s);

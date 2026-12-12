@@ -38,7 +38,7 @@
   const WORDS = ['POW!', 'WHAM!', 'BAM!', 'THWACK!'];
 
   let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1, base = 'game/';
-  let st, held, btn = {};
+  let st, held, btn = {}, paused = false;
 
   const css = `
 .tod{position:fixed;inset:0;z-index:60;background:#050505;color:#f4f4f4;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
@@ -81,6 +81,20 @@
 .tod-stats span{font-size:12px;color:#b5b5b5}
 .tod-card button{display:block;width:100%;min-height:48px;border-radius:999px;border:0;font:800 15px Inter,sans-serif;margin-top:10px;cursor:pointer}
 .tod-card .p{background:#c8f031;color:#0b0b0b}.tod-card .s{background:#2a2a2a;color:#fff}
+.tod-rotate{position:absolute;inset:0;z-index:9;background:#050505;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+.tod.portrait .tod-rotate{display:flex}
+.tod-rotate svg{width:84px;height:84px;color:#c8f031;animation:todrot 2.2s ease-in-out infinite}
+.tod-rotate b{font:400 26px Anton,Impact,sans-serif;letter-spacing:.04em}
+.tod-rotate p{margin:0;color:#b5b5b5;font:600 15px Inter,sans-serif;max-width:260px}
+@keyframes todrot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (orientation:landscape) and (max-height:520px){
+.tod-top{padding:calc(4px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 4px calc(12px + env(safe-area-inset-left))}
+.tod-x{width:34px;height:34px;font-size:15px}.tod-title{font-size:15px}
+.tod-tip{top:42px;font-size:12px;padding:6px 12px}
+.tod-pad{padding:0 calc(14px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+.tod-pad>.tod-dpad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px)}
+.tod-b.dir{width:48px;height:48px;font-size:19px}.tod-b.sm{width:48px;height:48px}.tod-b.big{width:72px;height:72px}.tod-b.super{width:72px;height:48px;font-size:12px}
+}
 .tod-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 15px Inter,sans-serif;color:#b5b5b5;z-index:7;background:#050505}
 `;
   const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -123,6 +137,7 @@
 <div class="tod-pad"><div class="tod-dpad"><button class="tod-b dir" data-k="u" aria-label="Walk up">▲</button><button class="tod-b dir" data-k="l" aria-label="Move left">◀</button><button class="tod-b dir" data-k="r" aria-label="Move right">▶</button><button class="tod-b dir" data-k="d" aria-label="Walk down">▼</button></div>
 <div><div class="tod-col"><button class="tod-b sm" data-k="jump" aria-label="Jump">${IC.jump}JUMP</button><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
+<div class="tod-rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>TURN YOUR PHONE SIDEWAYS</b><p>Threads of Deception is played in landscape, with both thumbs on the controls.</p></div>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
@@ -153,7 +168,9 @@
     const show = () => {
       if (i > 2) { clearTimeout(timer); box.remove(); done(); return; }
       box.innerHTML = `<button class="tod-skip" data-c="skip">Skip ›</button><img src="${img['comic' + (i + 1)].src}" alt="Comic panel ${i + 1} of 3"><div class="tod-dots">${[0, 1, 2].map(j => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><p>Tap to continue</p>`;
-      clearTimeout(timer); timer = setTimeout(() => { i++; show(); }, 4500);
+      clearTimeout(timer);
+      const tick = () => { if (paused) { timer = setTimeout(tick, 500); return; } i++; show(); };
+      timer = setTimeout(tick, 4500);
     };
     box.addEventListener('click', e => { if (e.target.dataset.c === 'skip') i = 3; else i++; show(); });
     root.appendChild(box); show();
@@ -305,19 +322,28 @@
     if (!root) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = root.clientWidth; H = root.clientHeight;
+    paused = H > W && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); // phones held upright
+    root.classList.toggle('portrait', paused);
+    if (paused && held) held.l = held.r = held.u = held.d = false;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
   function view() {
     const portrait = H > W;
-    const top = 50, bottom = portrait ? H - 170 : H;
-    const areaH = bottom - top;
-    const s = Math.min(areaH / WH, W / (portrait ? 430 : 560));
-    const oy = portrait ? top + (areaH - WH * s) * 0.45 : top + (areaH - WH * s) / 2;
-    return { s, oy, vw: W / s };
+    if (portrait) { // only reached on a tall desktop window
+      const top = 50, areaH = H - 170 - top, s = Math.min(areaH / WH, W / 430);
+      const oy = top + (areaH - WH * s) * 0.45;
+      return { s, oy, vw: W / s, hudTop: oy + 10, barY: oy + WH * s - 10 };
+    }
+    // landscape: fill the height, trimming the dark sky at the top of the art
+    const top = H < 520 ? 40 : 50, areaH = H - top;
+    const s = Math.min(areaH / 470, W / 560);
+    const oy = top - 55 * s + Math.max(0, areaH - 470 * s) / 2;
+    return { s, oy, vw: W / s, hudTop: top + 4, barY: Math.min(oy + WH * s - 10, H - 8) };
   }
   function loop(now) {
     if (!st) return;
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (paused) { raf = requestAnimationFrame(loop); return; }
     if (st.slow > 0) { st.slow -= dt; dt *= 0.25; }
     update(dt); draw(now / 1000);
     raf = requestAnimationFrame(loop);
@@ -594,8 +620,8 @@
     cx.restore();
   }
   function bar(x, y, w, v, color) { cx.fillStyle = '#ffffff22'; cx.fillRect(x, y, w, 10); cx.fillStyle = color; cx.fillRect(x, y, w * Math.max(0, Math.min(1, v)), 10); }
-  function hud(oy, s) {
-    const top = oy + 10, x0 = 16;
+  function hud(v) {
+    const top = v.hudTop, x0 = 16 + (H < 520 ? 24 : 0);
     cx.save(); cx.font = '400 13px Anton, Impact, sans-serif'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
     cx.fillText('HEALTH', x0, top + 6); bar(x0 + 58, top + 1, 104, st.hp / HP_MAX, st.hp > 35 ? '#c8f031' : '#e0201b');
     cx.fillStyle = '#fff'; cx.fillText('SUPER', x0, top + 24); bar(x0 + 58, top + 19, 104, st.power / 100, st.power >= 100 ? '#ffffff' : '#9aa3ad');
@@ -606,7 +632,7 @@
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
     bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
     cx.restore();
-    const span = FINISH_X - CHECKPOINTS[0], p = Math.min(1, (st.x - CHECKPOINTS[0]) / span), by = oy + WH * s - 10;
+    const span = FINISH_X - CHECKPOINTS[0], p = Math.min(1, (st.x - CHECKPOINTS[0]) / span), by = v.barY;
     cx.fillStyle = '#ffffff22'; cx.fillRect(20, by, W - 40, 4); cx.fillStyle = '#c8f031'; cx.fillRect(20, by, (W - 40) * p, 4);
     CHECKPOINTS.slice(1).forEach(c => { cx.fillStyle = '#fff'; cx.fillRect(20 + (W - 40) * (c - CHECKPOINTS[0]) / span - 1, by - 3, 3, 10); });
   }
@@ -666,7 +692,7 @@
     if (st.meter >= 1) { cx.fillStyle = `rgba(224,32,27,${0.10 + Math.sin(time * 8) * 0.05})`; cx.fillRect(0, oy, W, WH * s); }
     if (st.hp < 35 && !st.dead) { const v = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); v.addColorStop(0, 'rgba(224,32,27,0)'); v.addColorStop(1, 'rgba(224,32,27,.35)'); cx.fillStyle = v; cx.fillRect(0, 0, W, H); }
     if (st.flash > 0) { cx.fillStyle = `rgba(255,255,255,${Math.min(0.85, st.flash)})`; cx.fillRect(0, 0, W, H); }
-    hud(oy, s);
+    hud(view());
   }
 
   function finish() {
