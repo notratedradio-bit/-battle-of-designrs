@@ -9,6 +9,10 @@
   // forklifts are solid near the back of the dock floor
   const FORK = []; for (let t = ALLEY_T; t < TILES; t++) FORK.push([t * TILE, t * TILE + 155], [t * TILE + 925, t * TILE + TILE]);
   const FORK_Z = 34;
+  // cover to hide behind: [x, depth, picture]. Get behind one (further up the floor) and tap HIDE.
+  const PROPS = [[470, 18, 'p_boxes'], [1180, 18, 'p_barrels'], [1440, 18, 'p_crates'], [2050, 18, 'p_rack'], [2650, 18, 'p_cart'],
+    [3560, 85, 'p_wrapped'], [3820, 40, 'p_bin'], [4050, 105, 'p_pallet'], [4380, 55, 'p_boxes'], [4700, 95, 'p_crates'],
+    [5050, 45, 'p_rack'], [5300, 110, 'p_barrels'], [5600, 70, 'p_wrapped'], [5950, 105, 'p_cart'], [6150, 55, 'p_bin']];
   const WALK = 210, SNEAK = 95, FINISH_X = LEVEL_W - 200;
   const SPOTS_ALLEY = [[40, 150], [205, 440], [640, 875], [930, 1040]], SPOTS_DOCK = [[10, 160], [920, 1070]];
   const SPOTS = [];
@@ -24,7 +28,7 @@
   const ROLLS = [[860, 8], [1300, 8], [1985, 8], [2480, 8], [2900, 8], [3620, 60], [4250, 95], [4880, 30], [5450, 110], [6150, 25]];
   const BOLTS = [[1610, 8], [2700, 8], [4420, 112], [5620, 50]];
   const BEAM = 270, HP_MAX = 100;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -212,7 +216,10 @@
 
   // ---------- helpers ----------
   const spotAt = x => SPOTS.find(([a, b]) => x > a + 10 && x < b - 10);
-  const canHide = () => !fighting() && !st.act && st.y <= 0 && !!spotAt(st.x) && (st.x < DOCK_X || st.z < 72);
+  const propHalf = p => img[p[2]].width / 4 - 8;
+  const behindProp = () => PROPS.find(p => Math.abs(st.x - p[0]) < propHalf(p) && st.z < p[1] - 2 && p[1] - st.z < 50);
+  const frontOfProp = () => PROPS.find(p => Math.abs(st.x - p[0]) < propHalf(p) && st.z >= p[1] - 2 && st.z - p[1] < 60);
+  const canHide = () => !fighting() && !st.act && st.y <= 0 && (!!behindProp() || (!!spotAt(st.x) && (st.x < DOCK_X || st.z < 72)));
   const lane = (o, w) => Math.abs((o.z || 0) - st.z) < (w || LANE);
   const active = g => g.state === 'patrol' || g.state === 'sus' || g.state === 'alert';
   const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
@@ -380,6 +387,7 @@
       if (prevX <= a - 30 || prevX >= b + 30) { st.x = prevX <= a - 30 ? a - 30 : b + 30; tip('fork', 'Forklift in the way. Use <b>\u25bc</b> to walk around it'); }
       else st.z = Math.max(prevZ, FORK_Z);
     });
+    if (st.x >= DOCK_X && frontOfProp() && !canHide()) tip('cover', 'Walk <b>behind</b> the cover with <b>\u25b2</b>, then tap <b>HIDE</b>');
     if (st.x >= DOCK_X - 170) tip('lanes', '<b>\u25b2 \u25bc</b> walk up and down. Step out of a guard\'s line to dodge!');
     if (!st.hidden) st.guards.forEach(g => {
       if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
@@ -610,6 +618,7 @@
     const L = [];
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
     st.bolts.forEach(b => { if (!b.got) L.push([b.z, b.x, () => drawBolt(b.x, time)]); });
+    PROPS.forEach(p => { if (p[0] > st.cam - 200 && p[0] < st.cam + vw + 200) L.push([p[1], p[0], () => spr(img[p[2]], p[0], false)]); });
     if (st.miaT < 1) L.push([8, 300, () => { spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 }); if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.'); }]);
     L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
     st.guards.forEach(g => L.push([g.z - (active(g) ? 0 : 0.5), g.x, () => drawGuard(g, time)]));
