@@ -1188,7 +1188,7 @@ function viewDesignerAgreement() {
 // ---------- games ----------
 function viewGames() {
   return `<div class="card" style="padding:0;overflow:hidden">
-  <img src="game/cover.jpg?v=1" alt="Threads of Deception, Level 1: Alley Sneak. Ethan hides behind boxes in Santee Alley while a guard's flashlight gets close." style="width:100%;display:block;aspect-ratio:1">
+  <img src="game/cover.jpg?v=2" alt="Threads of Deception, Level 1: Alley Sneak. Ethan and Mia stand together on a split blue and pink background." style="width:100%;display:block;aspect-ratio:1">
   <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
   <p class="lbl lime" style="margin:0">New game · Preview</p>
   <h2 style="font-size:32px">THREADS OF DECEPTION</h2>
