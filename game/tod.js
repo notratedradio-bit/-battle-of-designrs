@@ -81,7 +81,7 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
   // ---------- state ----------
-  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 4, whiff: 0, combo: 0, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 4, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -406,20 +406,30 @@
           const reach = g.atk === 'swing' ? 115 : 95, dodged = g.atk === 'punch' ? (st.ducking || st.y > 50) : st.y > 70;
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
-            st.hp -= g.atk === 'swing' ? 26 : 16; st.ducking = false; st.vx = g.dir * 320; st.act = 'hurt'; st.actT = 0; st.hidden = false; st.inv = 0.5; st.shake = 0.25;
+            const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
+            st.hp -= g.atk === 'swing' ? 26 : 11; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.5 : 0.08; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
-          g.combo++;
-          g.cd = g.combo % 2 ? 0.28 : 0.75 + Math.random() * 0.45; // two quick hits, then a short break
+          // punches come in random bursts of 1-4 with tiny gaps, then an unpredictable pause
+          if (g.atk === 'punch' && g.flurry > 0) { g.flurry--; g.cd = 0.12 + Math.random() * 0.1; }
+          else g.cd = 0.25 + Math.random() * 0.75;
         }
         return;
       }
       if (dist > 70) g.x += g.dir * (dist > 200 ? 240 : 185) * dt;
       else if (dist < 40) g.x -= g.dir * 90 * dt;
+      const justClose = dist < 110 && (g.lastDist || 999) >= 110;
+      g.lastDist = dist;
+      if (justClose && g.cd > 0 && Math.random() < 0.45) g.cd = 0; // sometimes jabs the moment you step in
       if (dist < 110 && g.cd <= 0) {
-        g.atk = g.whiff >= 2 || (st.ducking && Math.random() < 0.5) || Math.random() < 0.3 ? 'swing' : 'punch';
+        if (g.flurry > 0) g.atk = 'punch';
+        else {
+          g.atk = g.whiff >= 3 || (st.ducking && Math.random() < 0.45) || Math.random() < 0.22 ? 'swing' : 'punch';
+          if (g.atk === 'punch') g.flurry = (Math.random() * 4) | 0; // 0-3 extra punches follow
+        }
         if (g.atk === 'swing') g.whiff = 0;
-        g.wind = g.atk === 'swing' ? 0.55 : 0.32;
+        g.wind = g.atk === 'swing' ? 0.55 : 0.08 + Math.random() * 0.2; // punches barely warn you
       }
       if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
@@ -489,7 +499,7 @@
     else if (Math.floor(time * 3.2 + g.home) % 2) im = img.g_sus;
     spr(im, g.x, flip, { y });
     if (g.state === 'alert') {
-      if (g.wind > 0) label('!', g.x, GROUND - 212, '#e0201b', 26);
+      if (g.wind > 0 && (g.atk === 'swing' || g.wind > 0.2)) label('!', g.x, GROUND - 212, '#e0201b', 26);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 205, 52, 6);
       cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 4, 6);
     }
