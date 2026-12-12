@@ -163,7 +163,7 @@ function viewHome() {
     ['🎁', 'You pick the prize', 'A spot in your shop, cash, gear. It\'s up to you.'],
     ['⚙', 'You run it', 'Hosts are the admins of their own battles.']],
     '<p class="small" style="margin:0">Hosting opens after the test.</p><a class="btn ghost full" href="#/host">Learn about hosting</a>');
-  const peek = `<div class="card info"><p class="lbl lime">Sneak peek</p><h2 class="info-h">SEE WHAT'S COMING</h2><p class="small" style="margin:0">Previews of the app. Names and numbers are samples.</p><div class="info-rows">${[['#/profile', '👤', 'Designer &amp; host pages', 'See what designer and host profiles look like'], ['#/example/battle', '⚔', 'A live battle', 'See a battle from start to winner'], ['#/host', '🏆', 'Hosting', 'How brands and stores run their own battles'], ['#/store', '◎', 'Viewer Store', 'Earning is live. See your tokens and what you can get']].map(([h, i, t, d]) => `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px">›</span></a>`).join('')}</div></div>`;
+  const peek = `<div class="card info"><p class="lbl lime">Sneak peek</p><h2 class="info-h">SEE WHAT'S COMING</h2><p class="small" style="margin:0">Previews of the app. Names and numbers are samples.</p><div class="info-rows">${[['#/profile', '👤', 'Designer &amp; host pages', 'See what designer and host profiles look like'], ['#/example/battle', '⚔', 'A live battle', 'See a battle from start to winner'], ['#/host', '🏆', 'Hosting', 'How brands and stores run their own battles'], ['#/store', '◎', 'Viewer Store', 'Earning is live. See your tokens and what you can get'], ['#/games', '▶', 'Games', 'Threads of Deception: sneak through Level 1']].map(([h, i, t, d]) => `<a class="mrow" href="${h}" style="text-decoration:none;color:inherit"><span class="mi">${icon(i)}</span><span><b>${t}</b><br><span class="small">${d}</span></span><span class="tlime" style="font-size:22px">›</span></a>`).join('')}</div></div>`;
   const helpLink = `<a class="card" href="#/help" style="text-decoration:none;flex-direction:row;align-items:center;gap:12px"><span style="flex:1"><b style="font-size:16px">How to use the app</b><br><span class="small">Quick guide, plus contact support</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
   const coins = Array.from({ length: 9 }, (_, i) => `<i style="left:${6 + i * 11}%;--d:${3.2 + (i % 4) * .7}s;--w:${(i * .45).toFixed(2)}s;--s:${.7 + (i % 3) * .25}">◎</i>`).join('');
   const prize = `<a class="tkprize" href="#/store">${STORE_ITEMS.filter(x => !x.sample).map(x => `<span class="tkthumb" style="background-image:url(${x.img})"></span>`).join('')}<span class="tkprize-t"><b>Save up for this</b><br><span class="small">Nocturnal Winter hoodie · ◎ 6,000</span></span><span class="tlime" style="font-size:22px">›</span></a>`;
@@ -1185,6 +1185,28 @@ function viewDesignerAgreement() {
 }
 
 // ---------- How to use the app ----------
+// ---------- games ----------
+function viewGames() {
+  return `<div class="card" style="padding:0;overflow:hidden">
+  <img src="game/cover.jpg?v=1" alt="Threads of Deception, Level 1: Alley Sneak. Ethan hides behind boxes in Santee Alley while a guard's flashlight gets close." style="width:100%;display:block;aspect-ratio:1">
+  <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+  <p class="lbl lime" style="margin:0">New game · Preview</p>
+  <h2 style="font-size:32px">THREADS OF DECEPTION</h2>
+  <p class="body" style="margin:0">Veneer House stole Ethan's designs. Sneak through Santee Alley with Mia to get them back. Stay out of the light.</p>
+  <p class="small" style="margin:0">Level 1 · Part 1 is ready to try. The guard, stealth meter and token rewards are coming next.</p>
+  <button class="btn full" onclick="playTOD(this)">▶ Play Level 1</button>
+  </div></div>`;
+}
+function playTOD(btn) {
+  const go = () => window.TOD.start('game/');
+  if (window.TOD) return go();
+  if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+  const s = document.createElement('script'); s.src = 'game/tod.js?v=1';
+  s.onload = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } go(); };
+  s.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } toast('Could not load the game. Check your connection.'); };
+  document.head.appendChild(s);
+}
+
 function viewHelp() {
   const sec = (title, items) => `<details class="help"><summary>${title}</summary><ol class="body">${items.map(i => `<li>${i}</li>`).join('')}</ol></details>`;
   return `<a class="back" href="#/">← Home</a><h1>HOW TO USE THE APP</h1>
@@ -1526,7 +1548,7 @@ async function route() {
   closeReel(); clearTimers(); lastStage = null; lastResultKey = null; lkLeave(); fsBody(false);
   { const m = location.hash.match(/^#\/r\/([A-Za-z0-9]{4,12})/); if (m) { try { localStorage.setItem('bod-ref', m[1].toUpperCase()); } catch {} history.replaceState(null, '', location.pathname + '#/'); if (S.user) await claimRef(); else setTimeout(() => sheet(`<p class="lbl lime">You got invited</p><h2>CLAIM YOUR SPOT</h2><p class="body" style="margin:0">A friend sent you to Battle of Designrs. Sign up free and get <b class="tlime">◎ ${FRIEND_BONUS} bonus tokens</b> for the Viewer Store.</p><a class="btn full" href="#/me" data-act="close">Sign up free</a>`), 400); } }
   const h = location.hash.replace(/^#\/?/, ''), [p, arg] = h.split('/');
-  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', vote: 'designers', flyer: 'me', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
+  const tab = { '': 'home', battles: 'battles', battle: 'battles', rankings: 'rankings', designers: 'designers', d: 'designers', me: 'me', admin: 'me', partner: 'home', about: 'home', store: 'home', vote: 'designers', flyer: 'me', host: 'designers', challenge: 'designers', profile: 'designers', golive: 'home', help: 'home', terms: 'home', privacy: 'home', 'designer-agreement': 'home', games: 'home', example: arg === 'rankings' ? 'rankings' : 'battles' }[p] || 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   let html; const myTurn = ++S.routeId;
   const slow = setTimeout(() => { if (S.routeId === myTurn) main.innerHTML = '<p class="body" style="padding:24px 0">Still loading… check your connection.</p><button class="btn full" onclick="location.reload()">Reload the app</button>'; }, 10000);
@@ -1546,6 +1568,7 @@ async function route() {
     else if (p === 'example') html = viewExample(arg);
     else if (p === 'golive') html = viewGoLive();
     else if (p === 'help') html = viewHelp();
+    else if (p === 'games') html = viewGames();
     else if (p === 'store') html = await viewStore();
     else if (p === 'vote') html = await viewVote(arg ? decodeURIComponent(arg) : '');
     else if (p === 'flyer') html = await viewFlyer();
