@@ -81,7 +81,7 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
   // ---------- state ----------
-  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 4, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -203,7 +203,7 @@
   const active = g => g.state === 'patrol' || g.state === 'sus' || g.state === 'alert';
   const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
   const behind = g => (st.x - g.x) * g.dir < 0;
-  const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 80 && behind(g) && !g.hurt);
+  const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 66 && behind(g) && !g.hurt);
   const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && Math.abs(g.x - st.x) < 125);
   function pop(x, y, text, color, size) { st.fx.push({ x, y, text, color: color || '#ffd21f', size: size || 30, t: 0 }); }
   function addPower(n) { const was = st.power; st.power = Math.min(100, st.power + n); if (was < 100 && st.power >= 100) tip('super', '<b>SUPER PUNCH</b> is ready! Save it for when you\'re cornered'); }
@@ -211,20 +211,25 @@
     if (g.state === 'alert') return;
     g.state = 'alert'; g.wind = 0; g.cd = 0.6;
     if (!quiet) { pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 34); st.spotted++; st.shake = 0.3; }
-    st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 520) { o.state = 'alert'; o.cd = 1; } });
+    st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 900) { o.state = 'alert'; o.cd = 1; } });
     tip('fight', 'He saw you! <b>ATTACK</b> to fight, hold <b>▼</b> to duck');
   }
   function knockOut(g, dir, push) {
-    g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 11; st.kos++;
+    g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
-    if (!unblockable && g.state === 'alert' && g.wind <= 0 && g.dir === -dir && Math.random() < 0.3) {
-      pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = Math.min(g.cd, 0.2); g.vx = dir * 80; return;
+    if (!unblockable && g.state === 'alert' && g.dir === -dir && Math.random() < 0.5) {
+      pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = 0; g.flurry = Math.max(g.flurry, 1); g.vx = dir * 60; return; // blocks, then punches right back
     }
-    g.hp -= dmg; g.hurt = 0.25; g.wind = 0; g.vx = dir * 260;
-    pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); st.shake = 0.18;
-    addPower(9);
+    g.hp -= dmg; g.vx = dir * 140;
+    g.heat = (g.heat || 0) + 1;
+    const tough = g.armor > 0 || (g.wind > 0 && Math.random() < 0.6);
+    if (g.heat >= 2 && !tough) { g.armor = 1.7; g.heat = 0; }
+    if (tough) pop(g.x, GROUND - 170, 'TOUGH!', '#ff9f43', 22); // took the hit without flinching
+    else { g.hurt = 0.22; g.wind = 0; g.cd = 0; g.flurry = 1; pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); } // flinches, then counters
+    st.shake = 0.18;
+    addPower(5);
     if (g.hp <= 0) knockOut(g, dir, 380); else alertGuard(g, true);
     tip('moves', 'Hold <b>▼</b> to duck punches. Get away from the flashlight smash!');
   }
@@ -251,12 +256,12 @@
     st.hidden = false;
     if (td) { // silent takedown from behind
       st.face = td.x > st.x ? 1 : -1; st.act = 'grab'; st.actT = 0;
-      td.state = 'ko'; td.vx = 0; td.wake = 18; st.kos++; addPower(30); pop(td.x, GROUND - 170, 'TAKEDOWN!', '#c8f031', 26);
+      td.state = 'ko'; td.vx = 0; td.wake = 18; st.kos++; addPower(20); pop(td.x, GROUND - 170, 'TAKEDOWN!', '#c8f031', 26);
       tip('tie', 'Silent takedown! Tap <b>TIE UP</b> next to him so he stays down');
       return;
     }
     const tie = tieTarget();
-    if (tie) { st.act = 'tie'; st.actT = 0; st.face = tie.x > st.x ? 1 : -1; tie.state = 'tied'; st.ties++; addPower(10); pop(tie.x, GROUND - 120, 'TIED UP', '#c8f031', 22); return; }
+    if (tie) { st.act = 'tie'; st.actT = 0; st.face = tie.x > st.x ? 1 : -1; tie.state = 'tied'; st.ties++; addPower(6); pop(tie.x, GROUND - 120, 'TIED UP', '#c8f031', 22); return; }
     if (st.weapon > 0) { st.act = 'swing'; st.weapon--; }
     else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; st.act = st.combo === 2 ? 'kick' : 'punch'; }
     st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
@@ -358,8 +363,8 @@
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
     // pickups and checkpoints
-    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40) { r.got = true; st.got++; addPower(8); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22); } });
-    st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40) { b.got = true; st.weapon = 4; pop(b.x, GROUND - 120, 'FABRIC BAT x4', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 4 <b>ATTACKS</b> hit twice as hard'); } });
+    st.rolls.forEach(r => { if (!r.got && Math.abs(r.x - st.x) < 40) { r.got = true; st.got++; addPower(5); pop(r.x, GROUND - 100, '+3 ◎', '#c8f031', 22); } });
+    st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
     CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); } });
 
     // guards
@@ -386,11 +391,11 @@
 
   function updGuard(g, dt, saw) {
     g.x += g.vx * dt; g.vx *= Math.pow(0.01, dt);
-    g.hurt = Math.max(0, g.hurt - dt);
+    g.hurt = Math.max(0, g.hurt - dt); g.armor = Math.max(0, (g.armor || 0) - dt); g.heat = Math.max(0, (g.heat || 0) - dt * 0.8);
     if (g.state === 'tied') return;
     if (g.state === 'ko') {
       g.wake -= dt;
-      if (g.wake <= 0) { g.state = 'alert'; g.hp = 3; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
+      if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
       return;
     }
     const dx = st.x - g.x, dist = Math.abs(dx);
@@ -407,7 +412,7 @@
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
-            st.hp -= g.atk === 'swing' ? 26 : 11; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.hp -= g.atk === 'swing' ? 30 : 15; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
             st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.5 : 0.08; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
@@ -440,7 +445,7 @@
       g.x += g.dir * (g.state === 'sus' ? 40 : 70) * dt;
       if ((g.x < g.a && g.dir < 0) || (g.x > g.b && g.dir > 0)) g.pause = 1.3;
       g.turnRoll -= dt;
-      if (g.turnRoll <= 0) { g.turnRoll = 2.5; if (Math.random() < 0.18) g.pause = 0.9; }
+      if (g.turnRoll <= 0) { g.turnRoll = 2; if (Math.random() < 0.3) g.pause = 0.9; }
     }
     const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM;
     let rate = 0;
@@ -501,7 +506,7 @@
     if (g.state === 'alert') {
       if (g.wind > 0 && (g.atk === 'swing' || g.wind > 0.2)) label('!', g.x, GROUND - 212, '#e0201b', 26);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 205, 52, 6);
-      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 4, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 6, 6);
     }
   }
   function drawEthan(time) {
