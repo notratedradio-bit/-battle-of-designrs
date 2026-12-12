@@ -399,20 +399,21 @@ body.fsopen nav,body.fsopen .top{visibility:hidden}
 #show.fs .vbox .off{display:flex;flex-direction:column;justify-content:center;align-items:center}
 body.fsopen .toast{z-index:60;bottom:140px}
 
-/* Rankings: points race line chart */
-.rchart{gap:10px}
-.rclegend{display:flex;flex-wrap:wrap;gap:6px 14px}
-.rcleg{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--soft)}
-.rcleg i{width:12px;height:3px;border-radius:2px;flex:none}
-.rcleg img{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
-.rcplot{position:relative;width:100%;touch-action:pan-y}
-.rcplot svg{display:block}
-.rct{fill:#8A8A8A;font:600 11px Inter,sans-serif}
-.rcl{fill:var(--ink);font:700 12px Inter,sans-serif}
-.rcv{fill:var(--soft);font-weight:800}
-.rctip{position:absolute;top:4px;display:none;flex-direction:column;gap:3px;background:#0B0B0B;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;pointer-events:none;z-index:2;white-space:nowrap}
-.rctip span{display:flex;align-items:center;gap:6px;color:var(--soft)}.rctip span b{margin-left:auto;padding-left:10px;color:var(--ink)}
-.rctip i{width:10px;height:3px;border-radius:2px}
+/* Rankings: points race bar chart */
+.rchart{gap:12px}
+.rbplot{display:flex;gap:8px;height:200px;margin-top:14px}
+.rbaxis{display:flex;flex-direction:column;justify-content:space-between;font:600 11px Inter,sans-serif;color:#8A8A8A;text-align:right;width:22px;margin:-7px 0}
+.rbarea{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:18px;padding:0 6px;border-bottom:1px solid #3A3A3A;
+  background:repeating-linear-gradient(to bottom,#2A2A2A 0 1px,transparent 1px calc(100% / var(--rows)))}
+.rbtrack{height:100%;display:flex;align-items:flex-end;justify-content:center}
+.rbbar{position:relative;width:min(100%,88px);background:rgba(200,240,49,.55);border-radius:4px 4px 0 0;transition:filter .15s}
+.rbbar.first{background:var(--lime);box-shadow:0 0 18px rgba(200,240,49,.35)}
+.rbcol:hover .rbbar{filter:brightness(1.15)}
+.rbv{position:absolute;left:0;right:0;top:-24px;text-align:center;font:400 20px/1 Anton,Impact,sans-serif;color:var(--ink)}
+.rbnames{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:18px;padding:0 6px 0 36px}
+.rbname{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:12px;color:var(--soft);min-width:0}
+.rbname img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+.rbname span{overflow-wrap:anywhere;line-height:1.25}.rbname b{color:var(--lime)}
 
 /* ---------- Desktop: fill the whole screen (phones are not affected) ---------- */
 @media (min-width:1024px){

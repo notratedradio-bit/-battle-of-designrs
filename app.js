@@ -304,44 +304,16 @@ const SAMPLE_RANKS = {
   'Vintage / Thrift': [['@rerun.supply', 'Oakland', 12, 2, '5 win streak'], ['@thriftgod.tay', 'Los Angeles', 9, 4], ['@second.wind', 'St. Paul', 8, 4], ['@patchwork.pete', 'Fresno', 6, 5], ['@flip.vintage', 'San Diego', 5, 6], ['@goodwill.hunter', 'Sacramento', 2, 7]]
 };
 const RANK_PIC = { '@true': 'img/av-true.jpg', '@denimdre': 'img/av-denimdre.jpg', '@northside.threads': 'img/av-brutal.jpg', '@inksilk': 'img/av-inksilk.jpg' };
-// Sample weekly running point totals for the chart (last 8 weeks). Ends match the sample totals.
-const RANK_TREND = { '@true': [3, 7, 10, 13, 19, 22, 28, 34], '@denimdre': [4, 6, 9, 15, 18, 21, 27, 30], '@northside.threads': [1, 4, 7, 10, 13, 19, 24, 27] };
-const RANK_COLORS = ['#89AB10', '#26AACC', '#E2479F']; // checked for color-blind separation on the dark card
 function rankChartCard(top3) {
-  const series = top3.filter(x => RANK_TREND[x.h]).map((x, i) => ({ h: x.h, pts: RANK_TREND[x.h], color: RANK_COLORS[i] }));
-  if (series.length < 2) return '';
-  window.RANK_SERIES = series;
-  const legend = series.map(x => `<span class="rcleg"><i style="background:${x.color}"></i>${RANK_PIC[x.h] ? `<img src="${RANK_PIC[x.h]}?v=2" alt="">` : ''}${esc(x.h)}</span>`).join('');
-  return `<div class="card rchart"><div class="between" style="align-items:flex-end"><span><p class="lbl lime" style="margin:0">Points race</p><b style="font-size:16px">Top 3 · last 8 weeks</b></span><span class="small">Running total</span></div>
-  <div class="rclegend">${legend}</div><div id="rankchart" class="rcplot" role="img" aria-label="Line chart of running points for the top 3 designers over the last 8 weeks. ${series.map(x => esc(x.h) + ' ends at ' + x.pts[x.pts.length - 1]).join(', ')}."></div></div>`;
+  if (top3.length < 2) return '';
+  const max = Math.ceil(Math.max(...top3.map(x => x.pts)) / 10) * 10 || 10;
+  const ticks = []; for (let v = max; v >= 0; v -= 10) ticks.push(v);
+  const bars = top3.map((x, i) => `<div class="rbcol" title="${esc(x.h)}: ${x.pts} points (${x.w}–${x.lo})"><div class="rbtrack"><div class="rbbar${i ? '' : ' first'}" style="height:${x.pts / max * 100}%"><span class="rbv">${x.pts}</span></div></div></div>`).join('');
+  const names = top3.map((x, i) => `<div class="rbname">${RANK_PIC[x.h] ? `<img src="${RANK_PIC[x.h]}?v=2" alt="">` : ''}<span><b>#${i + 1}</b> ${esc(x.h)}</span></div>`).join('');
+  return `<div class="card rchart"><div class="between" style="align-items:flex-end"><span><p class="lbl lime" style="margin:0">Points race</p><b style="font-size:16px">Top 3 · total points</b></span><span class="small">Season 1</span></div>
+  <div class="rbplot" role="img" aria-label="Bar chart of total points. ${top3.map(x => esc(x.h) + ' ' + x.pts).join(', ')}."><div class="rbaxis">${ticks.map(v => `<span>${v}</span>`).join('')}</div><div class="rbarea" style="--rows:${ticks.length - 1}">${bars}</div></div>
+  <div class="rbnames">${names}</div></div>`;
 }
-function drawRankChart() {
-  const box = document.getElementById('rankchart'), S2 = window.RANK_SERIES; if (!box || !S2) return;
-  const W = box.clientWidth, sm = W < 520, H = sm ? 200 : 240, L = 30, T = 12, B = 26, R = sm ? 40 : Math.max(...S2.map(x => (x.h + ' ' + x.pts[x.pts.length - 1]).length)) * 7.4 + 24;
-  const n = S2[0].pts.length, maxV = Math.ceil(Math.max(...S2.flatMap(x => x.pts)) / 10) * 10;
-  const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (1 - v / maxV);
-  let g = '';
-  for (let v = 0; v <= maxV; v += 10) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2A2A2A" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="rct">${v}</text>`;
-  for (let i = 0; i < n; i++) g += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" class="rct">W${i + 1}</text>`;
-  const lines = S2.map(x => `<polyline fill="none" stroke="${x.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${x.pts.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>`).join('');
-  // End labels: keep at least 16px apart so they never overlap
-  const ends = S2.map(x => ({ x, y: Y(x.pts[n - 1]) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16;
-  const labels = ends.map(e => `<text x="${X(n - 1) + 12}" y="${e.y + 4}" class="rcl">${sm ? '' : esc(e.x.h) + ' '}<tspan class="rcv">${e.x.pts[n - 1]}</tspan></text>`).join('');
-  const dots = S2.map(x => `<circle cx="${X(n - 1)}" cy="${Y(x.pts[n - 1])}" r="4.5" fill="${x.color}" stroke="#161616" stroke-width="2"/>`).join('');
-  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}${lines}${dots}${labels}<g id="rchov" style="display:none"><line id="rchl" y1="${T}" y2="${H - B}" stroke="#A3A3A3" stroke-width="1" stroke-dasharray="3 3"/>${S2.map((x, k) => `<circle id="rchd${k}" r="5" fill="${x.color}" stroke="#161616" stroke-width="2"/>`).join('')}</g><rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="rchit"/></svg><div class="rctip" id="rctip"></div>`;
-  const hit = document.getElementById('rchit'), hov = document.getElementById('rchov'), tip = document.getElementById('rctip');
-  const show = cx => {
-    const i = Math.max(0, Math.min(n - 1, Math.round((cx - L) / ((W - L - R) / (n - 1))))); hov.style.display = '';
-    document.getElementById('rchl').setAttribute('x1', X(i)); document.getElementById('rchl').setAttribute('x2', X(i));
-    S2.forEach((x, k) => { const d = document.getElementById('rchd' + k); d.setAttribute('cx', X(i)); d.setAttribute('cy', Y(x.pts[i])); });
-    tip.innerHTML = `<b>Week ${i + 1}</b>` + [...S2].sort((a, b) => b.pts[i] - a.pts[i]).map(x => `<span><i style="background:${x.color}"></i>${esc(x.h)}<b>${x.pts[i]}</b></span>`).join('');
-    tip.style.display = 'flex'; const tw = tip.offsetWidth; tip.style.left = Math.min(W - tw - 4, Math.max(4, X(i) + 12 > W - R ? X(i) - tw - 12 : X(i) + 12)) + 'px';
-  };
-  const hide = () => { hov.style.display = 'none'; tip.style.display = 'none'; };
-  hit.onpointermove = e => show(e.clientX - box.getBoundingClientRect().left); hit.onpointerdown = hit.onpointermove; hit.onpointerleave = hide;
-}
-window.addEventListener('resize', () => { clearTimeout(window.rcT); window.rcT = setTimeout(drawRankChart, 150); });
 function sampleRanks(style) {
   const l = (SAMPLE_RANKS[style] || []).map(([h, c, w, lo, streak]) => ({ h, c, w, lo, streak, pts: w * 3 + lo }));
   if (!l.length) return '';
@@ -1519,7 +1491,6 @@ async function route() {
   document.body.dataset.page = p || 'home';
   main.innerHTML = (!p || p === 'golive' ? '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>' : '') + html; setWho();
   bindPage(p, arg);
-  if (p === 'rankings') drawRankChart();
   if (p === 'flyer') drawFlyer();
   if (p === 'me') mountTurnstile('ts-box');
   if (!p) startZap();
