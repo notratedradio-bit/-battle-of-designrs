@@ -257,7 +257,7 @@
   function musicStop() { if (mus) { mus.pause(); mus.src = ''; mus = null; } }
   function musicToggle() {
     musOn = !musOn; try { localStorage.setItem('tod_music', musOn ? 'on' : 'off'); } catch (_) {}
-    const b = root && root.querySelector('[data-k=music]'); if (b) { b.textContent = musOn ? '\u266B' : '\u266B\u0338'; b.setAttribute('aria-label', musOn ? 'Turn music off' : 'Turn music on'); b.style.opacity = musOn ? 1 : 0.5; }
+    const b = root && root.querySelector('[data-k=music]'); if (b) { b.textContent = musOn ? '\u266B' : '\u266B\u0338'; b.setAttribute('aria-label', musOn ? 'Turn sound off' : 'Turn sound on'); b.style.opacity = musOn ? 1 : 0.5; }
     if (musOn) musicPlay(); else if (mus) mus.pause();
   }
 
@@ -277,7 +277,7 @@
 <div><div class="tod-col"><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>TURN YOUR PHONE SIDEWAYS</b><p>Threads of Deception is played in landscape, with both thumbs on the controls.</p></div>
-<button class="tod-x tod-mus" data-k="music" aria-label="Turn music off">\u266B</button>
+<button class="tod-x tod-mus" data-k="music" aria-label="Turn sound off">\u266B</button>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
@@ -285,7 +285,7 @@
     ['hide', 'atk', 'super'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
     bind();
     if (!musOn) { musOn = true; musicToggle(); musOn = false; } // show the music button as off
-    musicStart(); // started right from the Play tap so phones allow the sound
+    musicStart(); audio(); // started right from the Play tap so phones allow the sound
     try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); }
     catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
     img.e_hide_dark = shade(img.e_hide);
@@ -433,7 +433,61 @@
   const behind = g => (st.x - g.x) * g.dir < 0;
   const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus' || (g.worker && g.state === 'sew')) && Math.abs(g.x - st.x) < 66 && lane(g, 30) && behind(g) && !g.hurt);
   const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && !g.worker && Math.abs(g.x - st.x) < 125 && lane(g, 34));
-  function pop(x, y, text, color, size) { st.fx.push({ x, y: y + st.z, text, color: color || '#ffd21f', size: size || 30, t: 0 }); }
+  function pop(x, y, text, color, size) { st.fx.push({ x, y: y + st.z, text, color: color || '#ffd21f', size: size || 30, t: 0 }); sfxFor(text); }
+
+  // ---------- sound effects: made in code (Web Audio), no files ----------
+  let ac = null, sfxBus = null, noiseBuf = null;
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); sfxBus = ac.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (_) { ac = null; } }
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  function env(g, t, dur, vol) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+  function tone(type, f0, f1, dur, vol, delay) {
+    const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    env(g, t, dur, vol); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, ftype, f0, f1, delay) {
+    const t = ac.currentTime + (delay || 0), n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = noiseBuf; n.loop = true; f.type = ftype; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    env(g, t, dur, vol); n.connect(f); f.connect(g); g.connect(sfxBus); n.start(t, Math.random() * 0.5); n.stop(t + dur + 0.02);
+  }
+  const SFX = {
+    hit: () => { noise(0.09, 0.55, 'lowpass', 2600, 500); tone('sine', 150, 55, 0.14, 0.8); },
+    hurt: () => { tone('sine', 115, 45, 0.2, 0.9); noise(0.13, 0.45, 'lowpass', 1300, 250); tone('sawtooth', 230, 130, 0.12, 0.12); },
+    block: () => { tone('square', 1500, 1400, 0.06, 0.12); tone('triangle', 2200, 2100, 0.12, 0.14); },
+    whoosh: () => noise(0.17, 0.25, 'bandpass', 500, 3200),
+    alarm: () => { tone('square', 880, 880, 0.1, 0.16); tone('square', 660, 660, 0.15, 0.16, 0.11); },
+    caught: () => { tone('sawtooth', 330, 60, 0.65, 0.22); noise(0.3, 0.3, 'lowpass', 900, 120); },
+    ko: () => { tone('sine', 95, 32, 0.38, 1); noise(0.26, 0.45, 'lowpass', 900, 140); },
+    tie: () => { noise(0.12, 0.22, 'bandpass', 2400, 900); noise(0.12, 0.22, 'bandpass', 2400, 900, 0.14); },
+    boom: () => { tone('sine', 75, 28, 0.9, 1); noise(0.8, 0.75, 'lowpass', 3200, 90); },
+    chime: () => { tone('triangle', 660, 660, 0.14, 0.25); tone('triangle', 990, 990, 0.2, 0.25, 0.1); },
+    pickup: () => { tone('sine', 880, 880, 0.08, 0.28); tone('sine', 1320, 1320, 0.14, 0.28, 0.07); },
+    heal: () => { tone('sine', 520, 880, 0.32, 0.3); tone('triangle', 780, 1170, 0.32, 0.12); },
+    bark: () => { for (const d of [0, 0.2]) { tone('sawtooth', 540, 250, 0.11, 0.22, d); noise(0.09, 0.35, 'bandpass', 1600, 700, d); tone('square', 270, 130, 0.09, 0.1, d); } },
+    yelp: () => { tone('triangle', 900, 1600, 0.08, 0.3); tone('triangle', 1600, 650, 0.2, 0.3, 0.08); },
+    howl: () => { tone('triangle', 700, 1100, 0.25, 0.25); tone('triangle', 1100, 600, 0.45, 0.25, 0.25); },
+    growl: () => { tone('sawtooth', 95, 80, 0.5, 0.18); noise(0.5, 0.25, 'lowpass', 420, 300); },
+    crack: () => { noise(0.05, 0.75, 'highpass', 2200, 2200); noise(0.05, 0.5, 'highpass', 3200, 3200, 0.06); tone('square', 220, 90, 0.12, 0.14); },
+    creak: () => { tone('sawtooth', 135, 92, 0.65, 0.1); tone('sawtooth', 142, 98, 0.65, 0.07); },
+    door: () => { noise(0.03, 0.6, 'highpass', 3000, 3000); tone('sawtooth', 165, 105, 0.75, 0.09, 0.08); },
+    bang: () => { tone('square', 182, 170, 0.38, 0.11); tone('square', 251, 240, 0.38, 0.09); noise(0.22, 0.55, 'lowpass', 1600, 280); },
+    jump: () => tone('sine', 320, 640, 0.1, 0.14),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.25, i * 0.12)),
+  };
+  function sfx(name) { if (!musOn || !SFX[name] || !audio()) return; try { SFX[name](); } catch (_) {} }
+  function sfxFor(text) {
+    const t = String(text);
+    if (WORDS.includes(t)) return sfx('hit');
+    const map = { 'OOF!': 'hurt', 'BLOCK!': 'block', 'TOUGH!': 'block', 'MISS': 'whoosh', 'HEY!': 'alarm', 'CAUGHT!': 'caught', 'TIED UP': 'tie', 'SUPER PUNCH!': 'boom', 'CHECKPOINT': 'chime', 'FABRIC ROLL': 'pickup', 'FABRIC BAT x3': 'pickup', 'HIDE READY': 'chime',
+      'WOOF! WOOF!': 'bark', 'YELP!': 'yelp', 'AROOO!': 'howl', 'GRRR!': 'growl', 'CRACK!': 'crack', 'CREAK…': 'creak', 'CLICK…': 'door' };
+    if (map[t]) return sfx(map[t]);
+    if (/HEALTH$/.test(t)) return sfx('heal');
+    if (/\u25ce|◎/.test(t)) return sfx('pickup');
+  }
   function addPower(n) { const was = st.power; st.power = Math.min(100, st.power + n); if (was < 100 && st.power >= 100) tip('super', '<b>SUPER PUNCH</b> is ready! Save it for when you\'re cornered'); }
   function alertGuard(g, quiet) {
     if (g.state === 'alert') return;
@@ -447,6 +501,7 @@
     tip('fight', st.x < RAMP ? 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches' : 'He saw you! <b>ATTACK</b>. Step up or down to dodge his punches');
   }
   function knockOut(g, dir, push) {
+    sfx('ko');
     if (g.mq) { g.state = 'broken'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.7; g.fall = dir; st.kos++; addPower(8); pop(g.x, GROUND - 150, 'CRACK!', '#e8b36a', 28); return; }
     if (g.dog) { g.state = 'flee'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.6; g.dir = dir; pop(g.x, GROUND - 120, 'AROOO!', '#ffd21f', 24); st.kos++; addPower(6); return; }
     if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
@@ -485,6 +540,7 @@
   }
   function jump() {
     if (!st || st.done || st.dead || !st.grounded || (st.act && st.act !== 'punch')) return;
+    sfx('jump');
     st.vy = JUMP_V; st.y += 0.01; st.grounded = false; st.hidden = false; st.act = null;
   }
   function duck(on) {
@@ -916,7 +972,7 @@
         g.wait -= dt;
         if (g.wait <= 0) { // POP!
           g.state = 'pop'; g.pt = 0; g.pops++; g.x = dx0; g.z = 3; g.dir = st.x >= dx0 ? 1 : -1; g.wait = -1;
-          g.say = pick(BUM_LINES); g.sayT = 2.4; st.shake = 0.35; st.meter = Math.min(0.95, st.meter + 0.25);
+          g.say = pick(BUM_LINES); g.sayT = 2.4; st.shake = 0.35; sfx('bang'); st.meter = Math.min(0.95, st.meter + 0.25);
           g.fight = Math.random() < 0.7; tip('bum', 'Watch out for the dumpsters. Somebody <b>lives</b> in there');
         }
       } else if (d > 270) { g.wait = -1; g.at = DUMPS.findIndex(x => x > st.x + 300); } // you got past: he moves to a dumpster up ahead
@@ -1182,7 +1238,7 @@
     st.done = true; held.l = held.r = false;
     const m = Math.floor(st.time / 60), sec = String(Math.floor(st.time % 60)).padStart(2, '0'), ghost = st.spotted === 0;
     const all = st.got === ROLLS.length, stars = 1 + (all ? 1 : 0) + (all && ghost ? 1 : 0);
-    track(true, { finished: true, stars, part: 2 });
+    track(true, { finished: true, stars, part: 2 }); sfx('win');
     const starRow = n => [0, 1, 2].map(j => `<i class="${j < n ? 'on' : ''}">\u2605</i>`).join('');
     const tok = practice() ? '<div class="tod-tok">Practice run: no tokens.</div>' : !api.signedIn ? '<div class="tod-tok">Sign in to the app to earn tokens from the game.</div>'
       : `<div class="tod-tok" id="tod-tok">Saving your run…</div>`;
