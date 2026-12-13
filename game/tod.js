@@ -85,7 +85,7 @@
   const WORDS = ['POW!', 'WHAM!', 'BAM!', 'THWACK!'];
 
   let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1, base = 'game/';
-  let st, held, btn = {}, paused = false, api = {};
+  let st, held, btn = {}, paused = false, api = {}, easy = false; // easy: practice mode (less damage, slower to spot you, no starting over)
 
   const css = `
 .tod{position:fixed;inset:0;z-index:60;background:#050505;color:#f4f4f4;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
@@ -179,7 +179,8 @@
   const LIVES = 3; // die this many times without reaching a new checkpoint and you start the level over
   function respawn() {
     st.deaths = (st.deaths || 0) + 1;
-    if (st.deaths >= LIVES) return startOver();
+    if (st.deaths >= LIVES && !easy) return startOver();
+    if (easy) st.deaths = Math.min(st.deaths, LIVES - 1);
     const cpx = CHECKPOINTS[st.cp];
     st.guards = st.guards.filter(g => !g.dog).map((g, i) => g.bum ? (g.state === 'gone' || g.state === 'lurk' ? g : Object.assign(newBum(), { at: g.at, pops: g.pops })) : ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
     Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1, dogT: 5 });
@@ -200,8 +201,9 @@
   // ---------- saving and tokens ----------
   // api (from the app): signedIn, load(), save(run|null), roll(i), finish({ghost,secs,tries}), onExit()
   const call = (fn, ...a) => { try { return Promise.resolve(api[fn] ? api[fn](...a) : null).catch(() => null); } catch (_) { return Promise.resolve(null); } };
+  const practice = () => easy || !!api.startAt; // practice runs don't save or pay tokens
   function saveRun() {
-    if (!st || st.done) return;
+    if (!st || st.done || practice()) return;
     call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned, deaths: st.deaths, v: LAYOUT });
   }
   function restore(s) {
@@ -213,6 +215,7 @@
     st.miaT = 1; st.tips.move = 1;
   }
   function gotRoll(i, r) {
+    if (practice()) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); return; }
     if (!api.signedIn) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); tip('signin', '<b>Sign in</b> to the app to earn \u25ce 3 tokens per fabric roll'); return; }
     call('roll', i).then(res => {
       if (!st || !res) return;
@@ -247,7 +250,7 @@
 
   async function start(path, opts) {
     if (root) return;
-    base = path || base; api = opts || {};
+    base = path || base; api = opts || {}; easy = !!api.easy;
     if (!document.getElementById('tod-css')) { const s = document.createElement('style'); s.id = 'tod-css'; s.textContent = css; document.head.appendChild(s); }
     root = document.createElement('div'); root.className = 'tod'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Threads of Deception game');
     root.innerHTML = `<canvas></canvas>
@@ -275,7 +278,17 @@
     reset(); resize();
     const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
     const fresh = () => { call('save', null); reset(); comic(go); };
-    if (saved && saved.v !== LAYOUT) saved = null;
+    if (saved && (saved.v !== LAYOUT || easy)) saved = null;
+    const at = { dock: DOCK_X + 80, sew: SEW_X + 80 }[api.startAt];
+    if (at) { // jump straight to a later part of the level (practice)
+      st.cp = CHECKPOINTS.filter(c => c <= at).length - 1;
+      Object.assign(st, { x: at, z: 60, miaT: 1, tips: { move: 1 } });
+      st.guards.forEach((g, i) => { if (g.bum || (GUARDS[i] && GUARDS[i].b < at)) g.state = 'gone'; });
+      st.rolls.forEach(r => { if (r.x < at) r.got = true; }); st.got = 0;
+      if (easy) pop(at + 100, GROUND - 230, 'EASY MODE', '#c8f031', 26);
+      return go();
+    }
+    if (easy) pop(CHECKPOINTS[0] + 200, GROUND - 230, 'EASY MODE', '#c8f031', 26);
     if (saved && saved.cp > 0) {
       const box = document.createElement('div'); box.className = 'tod-end';
       box.innerHTML = `<div class="tod-card"><h2>WELCOME BACK</h2><p>Your run is saved at <b style="color:#fff">checkpoint ${saved.cp}</b> with ${(saved.rolls || []).length}/${ROLLS.length} fabric rolls, after ${saved.tries || 1} ${saved.tries === 1 ? 'try' : 'tries'}.</p><button class="p" data-e="go">Continue</button><button class="s" data-e="new">Start over</button></div>`;
@@ -668,7 +681,7 @@
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
-            st.hp -= g.dog ? 13 : g.atk === 'swing' ? 22 : 13; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.hp -= (g.dog ? 13 : g.atk === 'swing' ? 22 : 13) * (easy ? 0.35 : 1); st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
             st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.85 : 0.12; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
@@ -720,6 +733,7 @@
       // he hears footsteps close by, even behind him or off to the side of the floor
       else if (dist < 170 && Math.abs(dz) < (inDock(g) ? 130 : 40)) rate = st.mode === 'air' ? 1.2 : st.mode === 'walk' ? (dist < 90 ? 0.9 : 0.55) : 0;
       if (inBeam && dist < 70) rate = 3;
+      if (easy) rate *= 0.5;
     }
     if (g.state === 'sus' && inDock(g)) g.z += Math.sign(dz) * Math.min(Math.abs(dz), 45 * dt); // a suspicious guard steps toward the noise
     if (rate) {
@@ -1121,7 +1135,7 @@
     const m = Math.floor(st.time / 60), sec = String(Math.floor(st.time % 60)).padStart(2, '0'), ghost = st.spotted === 0;
     const all = st.got === ROLLS.length, stars = 1 + (all ? 1 : 0) + (all && ghost ? 1 : 0);
     const starRow = n => [0, 1, 2].map(j => `<i class="${j < n ? 'on' : ''}">\u2605</i>`).join('');
-    const tok = !api.signedIn ? '<div class="tod-tok">Sign in to the app to earn tokens from the game.</div>'
+    const tok = practice() ? '<div class="tod-tok">Practice run: no tokens.</div>' : !api.signedIn ? '<div class="tod-tok">Sign in to the app to earn tokens from the game.</div>'
       : `<div class="tod-tok" id="tod-tok">Saving your run…</div>`;
     const box = document.createElement('div'); box.className = 'tod-end';
     box.innerHTML = `<div class="tod-card"><h2>LEVEL 1 CLEAR</h2><div class="tod-stars" id="tod-stars" aria-label="${stars} of 3 stars">${starRow(stars)}</div>
@@ -1132,6 +1146,7 @@ ${tok}
 <p style="font-size:13px;margin:0">\u2605 Finish · \u2605 Every fabric roll · \u2605 Never spotted. The story opening comes next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
     box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'exit') stop(); else { reset(); last = performance.now(); } });
     root.appendChild(box);
+    if (practice()) return;
     if (!api.signedIn) { call('save', null); return; }
     call('finish', { ghost, secs: Math.round(st.time), tries: st.tries }).then(r => {
       const el = box.querySelector('#tod-tok'); if (!el) return;
