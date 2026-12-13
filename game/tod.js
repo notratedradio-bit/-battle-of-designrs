@@ -29,14 +29,14 @@
   const CHECKPOINTS = [140, 1420, 2250, 3300, 4950, 5760];
   const ROLLS = [[860, 8], [1300, 8], [1985, 8], [2480, 8], [2900, 8], [3620, 60], [4250, 95], [4880, 30], [5450, 110], [6150, 25]];
   const BOLTS = [[1610, 8], [2700, 8], [4420, 112], [5620, 50]];
-  const BEAM = 270, HP_MAX = 100;
+  const BEAM = 300, HP_MAX = 100;
   // the alley's dumpster man: lives in these dumpsters and pops out when you least expect it
   const DUMPS = [760, 1720, 2430], BUM_LINES = ['Hey! Get off my house!', 'Hey, watch yourself!', 'Hey! What are y\'all doing?!', 'This is MY alley!', 'Who\'s out there?!', 'Keep it down, I\'m sleeping!'],
     BUM_FIGHT = ['You want some?!', 'Get outta here!', 'Come on then!'], BUM_QUIT = ['Alright, alright! Keep walking!', 'Fine! Just stay off my stuff!', 'Ow! I\'m going back to bed!'];
   const BUM_S = 1.45; // dumpster + pop-out drawn bigger so he's his full size when he jumps out
   // guard dogs: burst out of the loading-dock doors every so often while you're in the dock
-  const DOG_DOORS = [3560, 4040, 4520, 5000, 5480, 5960], DOG_MAX = 2;
-  const dogGap = () => 9 + Math.random() * 8; // seconds between dogs
+  const DOG_DOORS = [3560, 4040, 4520, 5000, 5480, 5960], DOG_MAX = 3;
+  const dogGap = () => 7 + Math.random() * 6; // seconds between dogs
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
@@ -125,9 +125,9 @@
 
   // ---------- state ----------
   function newBum() {
-    return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 4 });
+    return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 5 });
   }
-  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 5, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -356,7 +356,7 @@
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
-    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < 0.33) {
+    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < 0.4) {
       pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = 0; g.flurry = Math.max(g.flurry, 1); g.vx = dir * 60; return; // blocks, then punches right back
     }
     g.hp -= dmg; g.vx = dir * 140;
@@ -597,13 +597,13 @@
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
-            st.hp -= g.atk === 'swing' ? 22 : 12; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.hp -= g.dog ? 15 : g.atk === 'swing' ? 24 : 14; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
             st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.85 : 0.12; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
           // punches come in random bursts of 1-4 with tiny gaps, then an unpredictable pause
           if (g.atk === 'punch' && g.flurry > 0) { g.flurry--; g.cd = 0.18 + Math.random() * 0.12; }
-          else g.cd = 0.45 + Math.random() * 0.6;
+          else g.cd = 0.36 + Math.random() * 0.5;
         }
         return;
       }
@@ -620,7 +620,7 @@
           if (g.atk === 'punch') g.flurry = (Math.random() * 3) | 0; // 0-2 extra punches follow
         }
         if (g.atk === 'swing') g.whiff = 0;
-        g.wind = g.dog ? 0.35 + Math.random() * 0.25 : g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
+        g.wind = g.dog ? 0.28 + Math.random() * 0.2 : g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
       }
       if (g.dog && dist > 800) { g.state = 'flee'; }
       else if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
@@ -642,7 +642,7 @@
     const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM && Math.abs(dz) < coneZ(g, dist);
     let rate = 0;
     if (!st.hidden && st.superT < 0) {
-      if (inBeam) rate = st.mode === 'walk' ? 1.7 : st.mode === 'air' ? 2.6 : st.mode === 'sneak' ? 0.6 : 1.0;
+      if (inBeam) rate = st.mode === 'walk' ? 2.0 : st.mode === 'air' ? 2.9 : st.mode === 'sneak' ? 0.6 : 1.0;
       // he hears footsteps close by, even behind him or off to the side of the floor
       else if (dist < 170 && Math.abs(dz) < (inDock(g) ? 130 : 40)) rate = st.mode === 'air' ? 1.2 : st.mode === 'walk' ? (dist < 90 ? 0.9 : 0.55) : 0;
       if (inBeam && dist < 70) rate = 3;
@@ -662,13 +662,13 @@
     if (st.guards.filter(g => g.dog && g.state !== 'gone').length >= DOG_MAX) return;
     const doors = DOG_DOORS.filter(d => Math.abs(d - st.x) > 180 && Math.abs(d - st.x) < 720);
     if (!doors.length) return;
-    const n = Math.random() < 0.3 ? 2 : 1;
+    const n = Math.random() < 0.4 ? 2 : 1;
     for (let i = 0; i < n; i++) {
-      const d = pick(doors), dog = Object.assign(newGuard({ a: 0, b: 0, x: d + i * 40, dir: st.x > d ? 1 : -1, z: 2 }), { dog: true, state: 'burst', pt: -i * 0.35, hp: 2 });
+      const d = pick(doors), dog = Object.assign(newGuard({ a: 0, b: 0, x: d + i * 40, dir: st.x > d ? 1 : -1, z: 2 }), { dog: true, state: 'burst', pt: -i * 0.35, hp: 3 });
       st.guards.push(dog);
     }
     st.meter = Math.min(0.95, st.meter + 0.3); st.shake = 0.2;
-    tip('dogs', 'Guard dogs! <b>Punch</b> them twice, or step <b>up or down</b> when they lunge');
+    tip('dogs', 'Guard dogs! <b>Punch</b> them 3 times, or step <b>up or down</b> when they lunge');
   }
   function updDog(g, dt) {
     if (g.state === 'burst') { // barks at the door, then charges
@@ -696,21 +696,21 @@
     if (g.state === 'alert') {
       if (g.wind > 0) label('!', g.x, GROUND - 105, '#e0201b', 24);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 20, GROUND - 98, 40, 5);
-      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 20, GROUND - 98, 40 * Math.max(0, g.hp) / 2, 5);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 20, GROUND - 98, 40 * Math.max(0, g.hp) / 3, 5);
     }
   }
   function updBum(g, dt) {
     const dx0 = DUMPS[g.at];
     if (g.state === 'lurk') {
-      if (dx0 == null || g.pops >= 4) { g.state = 'gone'; return; }
+      if (dx0 == null || g.pops >= 5) { g.state = 'gone'; return; }
       const d = st.x - dx0;
       if (Math.abs(d) < 270 && !st.hidden && !st.dead) {
-        if (g.wait < 0) g.wait = 0.2 + Math.random() * (g.pops ? 3.2 : 2.4); // you never know when
+        if (g.wait < 0) g.wait = 0.1 + Math.random() * (g.pops ? 2.6 : 2); // you never know when
         g.wait -= dt;
         if (g.wait <= 0) { // POP!
           g.state = 'pop'; g.pt = 0; g.pops++; g.x = dx0; g.z = 3; g.dir = st.x >= dx0 ? 1 : -1; g.wait = -1;
           g.say = pick(BUM_LINES); g.sayT = 2.4; st.shake = 0.35; st.meter = Math.min(0.95, st.meter + 0.25);
-          g.fight = Math.random() < 0.6; tip('bum', 'Watch out for the dumpsters. Somebody <b>lives</b> in there');
+          g.fight = Math.random() < 0.75; tip('bum', 'Watch out for the dumpsters. Somebody <b>lives</b> in there');
         }
       } else if (d > 270) { g.wait = -1; g.at = DUMPS.findIndex(x => x > st.x + 300); } // you got past: he moves to a dumpster up ahead
       return;
@@ -718,7 +718,7 @@
     if (g.state === 'pop') {
       g.pt += dt;
       if (g.pt > 0.9) {
-        if (g.fight) { g.state = 'alert'; g.x = dx0 + g.dir * 70; g.z = 8; g.hp = 4; g.cd = 0.7; g.flurry = 0; g.whiff = 0; g.say = g.sayT > 0.6 ? g.say : pick(BUM_FIGHT); g.sayT = Math.max(g.sayT, 1.2); }
+        if (g.fight) { g.state = 'alert'; g.x = dx0 + g.dir * 70; g.z = 8; g.hp = 5; g.cd = 0.7; g.flurry = 0; g.whiff = 0; g.say = g.sayT > 0.6 ? g.say : pick(BUM_FIGHT); g.sayT = Math.max(g.sayT, 1.2); }
         else { g.state = 'sink'; g.pt = 0; }
       }
       return;
@@ -731,7 +731,7 @@
     }
     if (g.state === 'sink') {
       g.pt += dt;
-      if (g.pt > 0.45) { g.state = 'lurk'; g.hp = 4; g.at = DUMPS.findIndex(x => x > st.x + 300); } // next time he's somewhere up ahead
+      if (g.pt > 0.45) { g.state = 'lurk'; g.hp = 5; g.at = DUMPS.findIndex(x => x > st.x + 300); } // next time he's somewhere up ahead
     }
   }
   function drawBum(g, time) {
@@ -751,7 +751,7 @@
     if (g.state === 'alert') {
       if (g.wind > 0) label('!', g.x, GROUND - 200, '#e0201b', 26);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 192, 52, 6);
-      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 192, 52 * Math.max(0, g.hp) / 4, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 192, 52 * Math.max(0, g.hp) / 5, 6);
     }
   }
 
@@ -813,7 +813,7 @@
     if (g.state === 'alert') {
       if (g.wind > 0) label('!', g.x, GROUND - 212, '#e0201b', 26);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 205, 52, 6);
-      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 5, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 6, 6);
     }
   }
   function drawEthan(time) {
