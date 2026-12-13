@@ -71,6 +71,8 @@
   // A new sponsor just replaces ad1v2.jpg / ad2.jpg (a flat 2:1 picture, e.g. 1260 x 600).
   const BILLBOARDS = [[1100, 'ad1v2'], [2800, 'ad2'], [3700, 'ad3'], [4500, 'ad1v2'], [6200, 'ad2'], [7900, 'ad1v2'], [9550, 'ad2'], [10380, 'ad3'], [11150, 'ad1v2']];
   const BB_W = 260, BB_TOP = 104, BB_WIN = [45, 50, 596, 281]; // window inside bb_frame.webp (its own pixels)
+  // health packs: walk over one when you're hurt to get health back
+  const PACKS = [[600, 8], [1700, 8], [2600, 8], [3500, 8], [4800, 80], [5700, 30], [6700, 100], [7700, 50], [8350, 90], [9100, 60], [9900, 100], [10700, 30], [11400, 70]], PACK_HP = 40;
   const LAYOUT = 2; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
@@ -167,7 +169,7 @@
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
-      guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
+      guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0,
     };
@@ -577,6 +579,7 @@
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
     // pickups and checkpoints
+    st.packs.forEach(k => { if (!k.got && st.hp < HP_MAX && Math.abs(k.x - st.x) < 40 && lane(k, 32)) { k.got = true; const add = Math.min(PACK_HP, HP_MAX - st.hp); st.hp += add; pop(k.x, GROUND - 100, `+${Math.round(add)} HEALTH`, '#ff6b6b', 22); tip('pack', 'Health packs refill your health. Grab them when you\'re hurt'); } });
     st.rolls.forEach((r, ri) => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); gotRoll(ri, r);
       if (st.hides < 1 && ++st.rollsToHide >= 3) { st.hides = 1; st.rollsToHide = 0; pop(st.x, GROUND - 230, 'HIDE READY', '#c8f031', 26); } } });
     st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40 && lane(b, 32)) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
@@ -1042,6 +1045,12 @@
     const L = [];
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
     st.bolts.forEach(b => { if (!b.got) L.push([b.z, b.x, () => drawBolt(b.x, time)]); });
+    st.packs.forEach(k => { if (!k.got) L.push([k.z, k.x, () => { // white case with a red cross, glowing
+      const y = GROUND - 44 + Math.sin(time * 3 + k.x) * 4;
+      cx.save(); cx.translate(k.x, y + 14); cx.scale(1.35, 1.35); cx.translate(-k.x, -(y + 14)); cx.shadowColor = '#ff4d4d'; cx.shadowBlur = 16 + Math.sin(time * 5) * 6;
+      cx.fillStyle = '#f4f4f4'; cx.beginPath(); cx.roundRect(k.x - 18, y, 36, 28, 6); cx.fill(); cx.shadowBlur = 0;
+      cx.strokeStyle = '#111'; cx.lineWidth = 2.5; cx.stroke();
+      cx.fillStyle = '#e0201b'; cx.fillRect(k.x - 4, y + 5, 8, 18); cx.fillRect(k.x - 10, y + 10, 20, 8); cx.restore(); }]); });
     PROPS.forEach(p => { if (p[0] > st.cam - 200 && p[0] < st.cam + vw + 200) L.push([p[1], p[0], () => spr(img[p[2]], p[0], false)]); });
     if (st.miaT < 1) L.push([8, 300, () => { spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 }); if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.'); }]);
     L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
