@@ -73,6 +73,9 @@
   const BB_W = 260, BB_TOP = 104, BB_WIN = [45, 50, 596, 281]; // window inside bb_frame.webp (its own pixels)
   // health packs: walk over one when you're hurt to get health back
   const PACKS = [[600, 8], [1700, 8], [2600, 8], [3500, 8], [4800, 80], [5700, 30], [6700, 100], [7700, 50], [8350, 90], [9100, 60], [9900, 100], [10700, 30], [11400, 70]], PACK_HP = 40;
+  // steel door from the loading dock into the factory: Ethan has to open it
+  const DOOR_X = SEW_X - 20;
+  const nearDoor = () => !st.doorOpen && st.doorT == null && Math.abs(st.x - (DOOR_X - 30)) < 70 && !fighting();
   const LAYOUT = 2; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
@@ -172,7 +175,7 @@
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
-      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0,
+      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0, doorOpen: false, doorT: null,
     };
     held = { l: false, r: false, u: false, d: false };
   }
@@ -210,6 +213,7 @@
     const cp = Math.max(0, Math.min(CHECKPOINTS.length - 1, s.cp | 0)), cpx = CHECKPOINTS[cp];
     (s.rolls || []).forEach(i => { if (st.rolls[i]) st.rolls[i].got = true; });
     st.guards.forEach((g, i) => { if (GUARDS[i] && GUARDS[i].b < cpx) g.state = 'gone'; });
+    if (cpx > DOOR_X) st.doorOpen = true;
     const bm = st.guards.find(g => g.bum); if (bm) { bm.at = DUMPS.findIndex(d => d > cpx + 200); if (bm.at < 0) bm.state = 'gone'; }
     Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, deaths: Math.min(LIVES - 1, s.deaths | 0), inv: 1.2 });
     st.miaT = 1; st.tips.move = 1;
@@ -285,7 +289,7 @@
     const at = { dock: DOCK_X + 80, sew: SEW_X + 80 }[api.startAt];
     if (at) { // jump straight to a later part of the level (practice)
       st.cp = CHECKPOINTS.filter(c => c <= at).length - 1;
-      Object.assign(st, { x: at, z: 60, miaT: 1, tips: { move: 1 } });
+      Object.assign(st, { x: at, z: 60, miaT: 1, tips: { move: 1 }, doorOpen: at > DOOR_X });
       st.guards.forEach((g, i) => { if (g.bum || (GUARDS[i] && GUARDS[i].b < at)) g.state = 'gone'; });
       st.rolls.forEach(r => { if (r.x < at) r.got = true; }); st.got = 0;
       pop(at + 100, GROUND - 230, api.modeName.toUpperCase() + ' MODE', '#c8f031', 26);
@@ -479,6 +483,7 @@
   }
   function attack() {
     if (st.act) return;
+    if (nearDoor()) { st.doorT = 0; pop(DOOR_X, GROUND - 220, 'CLICK…', '#ffffff', 22); return; } // push the door open
     if (st.ducking) { st.act = 'lowpunch'; st.actT = 0; st.hit = false; return; } // punch from a crouch
     if (!st.grounded) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
     const td = takedownTarget();
@@ -594,13 +599,15 @@
     if (!st.grounded) st.mode = 'air';
     if (st.ducking) st.mode = 'duck';
     const part = st.x >= SEW_X ? 2 : st.x >= DOCK_X ? 1 : 0;
-    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR'][part]; if (part === 2) pop(st.x + 120, GROUND - 230, 'VENEER HOUSE FACTORY', '#ffffff', 30); else if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
+    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR'][part]; if (part === 2) {} else if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
     st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
       if (st.x <= a - 30 || st.x >= b + 30) return;
       if (prevX <= a - 30 || prevX >= b + 30) { st.x = prevX <= a - 30 ? a - 30 : b + 30; tip('fork', 'Forklift in the way. Push the joystick <b>down</b> to walk around it'); }
       else st.z = Math.max(prevZ, FORK_Z);
     });
+    if (st.doorT != null && !st.doorOpen) { st.doorT += dt; if (st.doorT > 0.7) { st.doorOpen = true; pop(DOOR_X + 60, GROUND - 230, 'VENEER HOUSE FACTORY', '#ffffff', 26); } }
+    if (!st.doorOpen && st.x > DOOR_X - 30) { st.x = DOOR_X - 30; tip('door', 'A door into the factory. Tap <b>OPEN</b> to go inside'); }
     // cover is solid: jump over it, or walk around it (▲ to go behind, ▼ in front in the dock)
     PROPS.forEach(p => {
       const half = img[p[2]].width / 4 - 10, h = img[p[2]].height / 2;
@@ -645,8 +652,9 @@
    
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
-    btn.atk.querySelector('span').textContent = td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
-    btn.atk.classList.toggle('ready', !!(td || tie));
+    const dr = nearDoor();
+    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
+    btn.atk.classList.toggle('ready', !!(td || tie || dr));
     btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
 
     if (st.hp <= 0 && !st.dead) { st.dead = 1.6; st.act = null; st.hp = 0; pop(st.x, GROUND - 200, 'CAUGHT!', '#e0201b', 36); }
@@ -1086,6 +1094,25 @@
       const lg = cx.createRadialGradient(bx, BB_TOP + h * 0.5, 10, bx, BB_TOP + h * 0.5, BB_W * 0.7); // a little light on it so it pops at night
       lg.addColorStop(0, 'rgba(255,240,200,.10)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(x - 40, BB_TOP - 20, BB_W + 80, h + 40);
     });
+    { // the door: steel, VENEER HOUSE plate, swings open (gets narrow) when opened
+      const dx = DOOR_X, dw = 120, dh = 250, top = GROUND - dh, k = st.doorOpen ? 0.12 : st.doorT != null ? 1 - Math.min(1, st.doorT / 0.7) * 0.88 : 1;
+      if (dx > st.cam - 200 && dx < st.cam + vw + 200) {
+        cx.fillStyle = '#1b1d20'; cx.fillRect(dx - dw / 2 - 14, top - 14, dw + 28, dh + 14); // frame
+        if (st.doorOpen || st.doorT != null) { const ig = cx.createLinearGradient(0, top, 0, GROUND); ig.addColorStop(0, '#3b3328'); ig.addColorStop(0.7, '#6b5a40'); ig.addColorStop(1, '#8a7452'); cx.fillStyle = ig; } else cx.fillStyle = '#0b0b0d';
+        cx.fillRect(dx - dw / 2, top, dw, dh); // warm factory light inside when open
+        if (st.doorOpen || st.doorT != null) { const lg = cx.createLinearGradient(dx, 0, dx + 200, 0); lg.addColorStop(0, 'rgba(255,225,170,.18)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(dx - dw / 2, top, 260, dh); }
+        const pw = dw * k, px = dx - dw / 2; // the door panel, hinged on the left
+        const pg = cx.createLinearGradient(px, 0, px + pw, 0); pg.addColorStop(0, '#5d646b'); pg.addColorStop(1, '#3a3f45');
+        cx.fillStyle = pg; cx.fillRect(px, top, pw, dh); cx.strokeStyle = '#111'; cx.lineWidth = 3; cx.strokeRect(px, top, pw, dh);
+        if (k > 0.5) {
+          cx.strokeStyle = '#2a2e33'; cx.lineWidth = 2; cx.strokeRect(px + 14 * k, top + 20, pw - 28 * k, dh * 0.38); cx.strokeRect(px + 14 * k, top + dh * 0.5, pw - 28 * k, dh * 0.42);
+          cx.fillStyle = '#c9a43a'; cx.fillRect(px + pw - 22 * k, top + dh * 0.5 - 4, 14 * k, 8); // handle
+          cx.fillStyle = '#0b0b0b'; cx.fillRect(px + pw / 2 - 46 * k, top + 34, 92 * k, 30); cx.strokeStyle = '#c9a43a'; cx.strokeRect(px + pw / 2 - 46 * k, top + 34, 92 * k, 30);
+          cx.save(); cx.fillStyle = '#e8d9a8'; cx.font = '400 12px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+          cx.translate(px + pw / 2, top + 49); cx.scale(k, 1); cx.fillText('VENEER HOUSE', 0, -6); cx.font = '400 8px Anton, Impact, sans-serif'; cx.fillText('STAFF ONLY', 0, 7); cx.restore();
+        }
+      }
+    }
     st.guards.forEach(g => beam(g, time));
     const L = [];
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
