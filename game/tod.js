@@ -85,7 +85,7 @@
   const WORDS = ['POW!', 'WHAM!', 'BAM!', 'THWACK!'];
 
   let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1, base = 'game/';
-  let st, held, btn = {}, paused = false, api = {}, easy = false; // easy: practice mode (less damage, slower to spot you, no starting over)
+  let st, held, btn = {}, paused = false, api = {}, easy = false, dmgK = 1, seeK = 1; // modes: easy = practice (much less damage, slow to spot you, no starting over), medium = in between, hard = full
 
   const css = `
 .tod{position:fixed;inset:0;z-index:60;background:#050505;color:#f4f4f4;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
@@ -250,7 +250,10 @@
 
   async function start(path, opts) {
     if (root) return;
-    base = path || base; api = opts || {}; easy = !!api.easy;
+    base = path || base; api = opts || {};
+    const mode = api.mode || (api.easy ? 'easy' : 'hard'); easy = mode === 'easy';
+    dmgK = { easy: 0.35, medium: 0.65, hard: 1 }[mode] || 1; seeK = { easy: 0.5, medium: 0.75, hard: 1 }[mode] || 1;
+    api.modeName = mode;
     if (!document.getElementById('tod-css')) { const s = document.createElement('style'); s.id = 'tod-css'; s.textContent = css; document.head.appendChild(s); }
     root = document.createElement('div'); root.className = 'tod'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Threads of Deception game');
     root.innerHTML = `<canvas></canvas>
@@ -285,10 +288,10 @@
       Object.assign(st, { x: at, z: 60, miaT: 1, tips: { move: 1 } });
       st.guards.forEach((g, i) => { if (g.bum || (GUARDS[i] && GUARDS[i].b < at)) g.state = 'gone'; });
       st.rolls.forEach(r => { if (r.x < at) r.got = true; }); st.got = 0;
-      if (easy) pop(at + 100, GROUND - 230, 'EASY MODE', '#c8f031', 26);
+      pop(at + 100, GROUND - 230, api.modeName.toUpperCase() + ' MODE', '#c8f031', 26);
       return go();
     }
-    if (easy) pop(CHECKPOINTS[0] + 200, GROUND - 230, 'EASY MODE', '#c8f031', 26);
+    if (api.mode) pop(CHECKPOINTS[0] + 200, GROUND - 230, api.modeName.toUpperCase() + ' MODE', '#c8f031', 26);
     if (saved && saved.cp > 0) {
       const box = document.createElement('div'); box.className = 'tod-end';
       box.innerHTML = `<div class="tod-card"><h2>WELCOME BACK</h2><p>Your run is saved at <b style="color:#fff">checkpoint ${saved.cp}</b> with ${(saved.rolls || []).length}/${ROLLS.length} fabric rolls, after ${saved.tries || 1} ${saved.tries === 1 ? 'try' : 'tries'}.</p><button class="p" data-e="go">Continue</button><button class="s" data-e="new">Start over</button></div>`;
@@ -681,7 +684,7 @@
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
-            st.hp -= (g.dog ? 13 : g.atk === 'swing' ? 22 : 13) * (easy ? 0.35 : 1); st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.hp -= (g.dog ? 13 : g.atk === 'swing' ? 22 : 13) * dmgK; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
             st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.85 : 0.12; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
@@ -733,7 +736,7 @@
       // he hears footsteps close by, even behind him or off to the side of the floor
       else if (dist < 170 && Math.abs(dz) < (inDock(g) ? 130 : 40)) rate = st.mode === 'air' ? 1.2 : st.mode === 'walk' ? (dist < 90 ? 0.9 : 0.55) : 0;
       if (inBeam && dist < 70) rate = 3;
-      if (easy) rate *= 0.5;
+      rate *= seeK;
     }
     if (g.state === 'sus' && inDock(g)) g.z += Math.sign(dz) * Math.min(Math.abs(dz), 45 * dt); // a suspicious guard steps toward the noise
     if (rate) {
