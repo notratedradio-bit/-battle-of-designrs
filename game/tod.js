@@ -30,9 +30,14 @@
   const ROLLS = [[860, 8], [1300, 8], [1985, 8], [2480, 8], [2900, 8], [3620, 60], [4250, 95], [4880, 30], [5450, 110], [6150, 25]];
   const BOLTS = [[1610, 8], [2700, 8], [4420, 112], [5620, 50]];
   const BEAM = 270, HP_MAX = 100;
+  // the alley's dumpster man: lives in these dumpsters and pops out when you least expect it
+  const DUMPS = [760, 1720, 2430], BUM_LINES = ['Hey! Get off my house!', 'Hey, watch yourself!', 'Hey! What are y\'all doing?!', 'This is MY alley!', 'Who\'s out there?!', 'Keep it down, I\'m sleeping!'],
+    BUM_FIGHT = ['You want some?!', 'Get outta here!', 'Come on then!'], BUM_QUIT = ['Alright, alright! Keep walking!', 'Fine! Just stay off my stuff!', 'Ow! I\'m going back to bed!'];
+  const BUM_S = 1.45; // dumpster + pop-out drawn bigger so he's his full size when he jumps out
+  const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -116,12 +121,15 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
   // ---------- state ----------
+  function newBum() {
+    return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 4 });
+  }
   function newGuard(g) { return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 5, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
-      guards: GUARDS.map(newGuard), rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
+      guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0,
     };
@@ -129,7 +137,7 @@
   }
   function respawn() {
     const cpx = CHECKPOINTS[st.cp];
-    st.guards = st.guards.map((g, i) => ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
+    st.guards = st.guards.map((g, i) => g.bum ? (g.state === 'gone' || g.state === 'lurk' ? g : Object.assign(newBum(), { at: g.at, pops: g.pops })) : ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
     Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
     held.l = held.r = held.u = held.d = false;
     saveRun();
@@ -145,7 +153,8 @@
   function restore(s) {
     const cp = Math.max(0, Math.min(CHECKPOINTS.length - 1, s.cp | 0)), cpx = CHECKPOINTS[cp];
     (s.rolls || []).forEach(i => { if (st.rolls[i]) st.rolls[i].got = true; });
-    st.guards.forEach((g, i) => { if (GUARDS[i].b < cpx) g.state = 'gone'; });
+    st.guards.forEach((g, i) => { if (GUARDS[i] && GUARDS[i].b < cpx) g.state = 'gone'; });
+    const bm = st.guards.find(g => g.bum); if (bm) { bm.at = DUMPS.findIndex(d => d > cpx + 200); if (bm.at < 0) bm.state = 'gone'; }
     Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, inv: 1.2 });
     st.miaT = 1; st.tips.move = 1;
   }
@@ -325,6 +334,7 @@
     tip('fight', st.x < RAMP ? 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches' : 'He saw you! <b>ATTACK</b>. Step up or down to dodge his punches');
   }
   function knockOut(g, dir, push) {
+    if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
@@ -544,6 +554,7 @@
     if (g.sayT > 0) g.sayT -= dt;
     g.hurt = Math.max(0, g.hurt - dt); g.armor = Math.max(0, (g.armor || 0) - dt); g.heat = Math.max(0, (g.heat || 0) - dt * 0.8);
     if (g.state === 'tied' || g.state === 'gone') return;
+    if (g.bum && g.state !== 'alert') return updBum(g, dt);
     if (g.state === 'ko') {
       g.wake -= dt;
       if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
@@ -589,7 +600,8 @@
         if (g.atk === 'swing') g.whiff = 0;
         g.wind = g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
       }
-      if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
+      if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
+      else if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
     }
     // patrol / suspicious
@@ -618,6 +630,62 @@
       if (st.meter > 0.45 && g.state === 'patrol') { g.state = 'sus'; pop(g.x, GROUND - 200, '?', '#ffd21f', 34); if (!inFront) { g.dir *= -1; g.pause = 0; } }
       if (st.meter >= 1) alertGuard(g);
     } else if (g.state === 'sus' && st.meter < 0.2) g.state = 'patrol';
+  }
+
+  function updBum(g, dt) {
+    const dx0 = DUMPS[g.at];
+    if (g.state === 'lurk') {
+      if (dx0 == null || g.pops >= 4) { g.state = 'gone'; return; }
+      const d = st.x - dx0;
+      if (Math.abs(d) < 270 && !st.hidden && !st.dead) {
+        if (g.wait < 0) g.wait = 0.2 + Math.random() * (g.pops ? 3.2 : 2.4); // you never know when
+        g.wait -= dt;
+        if (g.wait <= 0) { // POP!
+          g.state = 'pop'; g.pt = 0; g.pops++; g.x = dx0; g.z = 3; g.dir = st.x >= dx0 ? 1 : -1; g.wait = -1;
+          g.say = pick(BUM_LINES); g.sayT = 2.4; st.shake = 0.35; st.meter = Math.min(0.95, st.meter + 0.25);
+          g.fight = Math.random() < 0.6; tip('bum', 'Watch out for the dumpsters. Somebody <b>lives</b> in there');
+        }
+      } else if (d > 270) { g.wait = -1; g.at = DUMPS.findIndex(x => x > st.x + 300); } // you got past: he moves to a dumpster up ahead
+      return;
+    }
+    if (g.state === 'pop') {
+      g.pt += dt;
+      if (g.pt > 0.9) {
+        if (g.fight) { g.state = 'alert'; g.x = dx0 + g.dir * 70; g.z = 8; g.hp = 4; g.cd = 0.7; g.flurry = 0; g.whiff = 0; g.say = g.sayT > 0.6 ? g.say : pick(BUM_FIGHT); g.sayT = Math.max(g.sayT, 1.2); }
+        else { g.state = 'sink'; g.pt = 0; }
+      }
+      return;
+    }
+    if (g.state === 'retreat') { // runs back to his dumpster and climbs in
+      g.dir = dx0 >= g.x ? 1 : -1;
+      g.x += g.dir * 230 * dt;
+      if (Math.abs(g.x - dx0) < 12) { g.x = dx0; g.state = 'sink'; g.pt = 0; g.z = 3; }
+      return;
+    }
+    if (g.state === 'sink') {
+      g.pt += dt;
+      if (g.pt > 0.45) { g.state = 'lurk'; g.hp = 4; g.at = DUMPS.findIndex(x => x > st.x + 300); } // next time he's somewhere up ahead
+    }
+  }
+  function drawBum(g, time) {
+    const flip = g.dir < 0;
+    if (g.state === 'pop' || g.state === 'sink') {
+      const k = g.state === 'pop' ? Math.min(1, g.pt / 0.18) : 1 - Math.min(1, g.pt / 0.45);
+      const im = img.b_pop, w = im.width / 2 * BUM_S, h = im.height / 2 * BUM_S, shake = g.state === 'pop' && g.pt < 0.5 ? Math.sin(time * 70) * 3 : 0;
+      cx.save(); cx.beginPath(); cx.rect(g.x - w, GROUND - h - 40, w * 2, h + 40); cx.clip();
+      cx.translate(g.x + shake, GROUND + (1 - k) * h * 0.62); if (flip) cx.scale(-1, 1); cx.drawImage(im, -w / 2, -h, w, h); cx.restore();
+      if (g.sayT > 0) bubble(g.x + g.dir * 125, GROUND - h * k + 70, g.say);
+      return;
+    }
+    let im = img.b_stance;
+    if (g.state === 'alert') im = g.hurt ? img.b_stance2 : g.wind > 0 ? img.b_stance2 : g.atkT > 0 ? img.b_punch : (Math.floor(time * 2.5) % 2 ? img.b_stance : img.b_stance2);
+    spr(im, g.x, flip);
+    if (g.sayT > 0) bubble(g.x, GROUND - 205, g.say);
+    if (g.state === 'alert') {
+      if (g.wind > 0) label('!', g.x, GROUND - 200, '#e0201b', 26);
+      cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 192, 52, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 192, 52 * Math.max(0, g.hp) / 4, 6);
+    }
   }
 
   // ---------- drawing ----------
@@ -662,6 +730,7 @@
     cx.save(); cx.font = `400 ${size}px Anton, Impact, sans-serif`; cx.textAlign = 'center'; cx.fillStyle = color; cx.fillText(text, x, y); cx.restore();
   }
   function drawGuard(g, time) {
+    if (g.bum) { if (g.state !== 'lurk' && g.state !== 'gone') drawBum(g, time); return; }
     const flip = g.dir < 0;
     if (g.sayT > 0 && active(g)) bubble(g.x, GROUND - 215, g.say);
     if (g.state === 'gone') return;
@@ -752,6 +821,7 @@
     PROPS.forEach(p => { if (p[0] > st.cam - 200 && p[0] < st.cam + vw + 200) L.push([p[1], p[0], () => spr(img[p[2]], p[0], false)]); });
     if (st.miaT < 1) L.push([8, 300, () => { spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 }); if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.'); }]);
     L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
+    DUMPS.forEach(dx => { if (dx > st.cam - 200 && dx < st.cam + vw + 200) L.push([2, dx, () => spr(img.b_dump, dx, false, { s: BUM_S })]); });
     st.guards.forEach(g => L.push([g.z - (active(g) ? 0 : 0.5), g.x, () => drawGuard(g, time)]));
     L.push([st.z + 0.1, st.x, () => {
       if (st.y > 0 && !st.grounded && propTop() === 0) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(st.x, GROUND + 2, Math.max(14, 34 - st.y / 8), 6, 0, 0, Math.PI * 2); cx.fill(); }
