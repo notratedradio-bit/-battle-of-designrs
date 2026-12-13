@@ -67,11 +67,15 @@
     for (const [x, z] of [[8920, 12], [9330, 96], [9780, 28], [10230, 112], [10620, 44], [11000, 18], [11560, 88], [11720, 30]]) GUARDS.push({ mq: 1, a: x, b: x, x, dir: -1, z });
     CHECKPOINTS.sort((a, b) => a - b); DUMPS.sort((a, b) => a - b);
   }
+  // sponsor billboards on the back walls, taking turns: ad1 = Gear Locker LA, ad2 = Nocturnal Winter by Expensive Paradise.
+  // A new sponsor just replaces ad1.jpg / ad2.jpg (a flat 2:1 picture, e.g. 1260 x 600).
+  const BILLBOARDS = [[1100, 'ad1'], [2800, 'ad2'], [4500, 'ad1'], [6200, 'ad2'], [7900, 'ad1'], [9550, 'ad2'], [11150, 'ad1']];
+  const BB_W = 260, BB_TOP = 104, BB_WIN = [45, 50, 596, 281]; // window inside bb_frame.webp (its own pixels)
   const LAYOUT = 2; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'sew.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'sew.jpg', 'bb_frame.webp', 'ad1.jpg', 'ad2.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -1025,6 +1029,15 @@
         cx.fillStyle = pg; cx.fillRect(px - 40, 0, 80, GROUND + 6);
       }
     }
+    BILLBOARDS.forEach(([bx, ad]) => {
+      if (bx < st.cam - 300 || bx > st.cam + vw + 300) return;
+      const fr = img.bb_frame, k = BB_W / fr.width, x = bx - BB_W / 2, h = fr.height * k, [wx, wy, ww, wh] = BB_WIN;
+      cx.save(); cx.globalAlpha = 0.35; cx.fillStyle = '#000'; cx.fillRect(x + 6, BB_TOP + 8, BB_W, h); cx.restore(); // shadow on the wall
+      cx.drawImage(img[ad], x + wx * k, BB_TOP + wy * k, ww * k, wh * k);
+      cx.drawImage(fr, x, BB_TOP, BB_W, h);
+      const lg = cx.createRadialGradient(bx, BB_TOP + h * 0.5, 10, bx, BB_TOP + h * 0.5, BB_W * 0.7); // a little light on it so it pops at night
+      lg.addColorStop(0, 'rgba(255,240,200,.10)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(x - 40, BB_TOP - 20, BB_W + 80, h + 40);
+    });
     st.guards.forEach(g => beam(g, time));
     const L = [];
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
