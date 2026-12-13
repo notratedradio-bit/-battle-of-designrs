@@ -63,13 +63,15 @@
     PROPS.push([10960, 70, 'p_rack'], [11450, 108, 'p_boxes']);
     GUARDS.push({ worker: 1, a: 11080, b: 11080, x: 11080, dir: -1, z: 40 }, { worker: 1, a: 11300, b: 11300, x: 11300, dir: 1, z: 100 }, { a: 11250, b: 11700, x: 11500, dir: -1, z: 60 });
     CHECKPOINTS.push(10760);
+    // mannequins on the sewing floor: most are just dummies... some come alive when you walk by
+    for (const [x, z] of [[8920, 12], [9330, 96], [9780, 28], [10230, 112], [10620, 44], [11000, 18], [11560, 88], [11720, 30]]) GUARDS.push({ mq: 1, a: x, b: x, x, dir: -1, z });
     CHECKPOINTS.sort((a, b) => a - b); DUMPS.sort((a, b) => a - b);
   }
   const LAYOUT = 2; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'sew.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'sew.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -156,7 +158,7 @@
   function newBum() {
     return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 5 });
   }
-  function newGuard(g) { if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { if (g.mq) return Object.assign(newGuard(Object.assign({}, g, { mq: 0 })), { mq: true, state: 'still', hp: 4, pt: 0, alive: Math.random() < 0.55, trig: 80 + Math.random() * 180 }); if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -380,6 +382,7 @@
     tip('fight', st.x < RAMP ? 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches' : 'He saw you! <b>ATTACK</b>. Step up or down to dodge his punches');
   }
   function knockOut(g, dir, push) {
+    if (g.mq) { g.state = 'broken'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.7; g.fall = dir; st.kos++; addPower(8); pop(g.x, GROUND - 150, 'CRACK!', '#e8b36a', 28); return; }
     if (g.dog) { g.state = 'flee'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.6; g.dir = dir; pop(g.x, GROUND - 120, 'AROOO!', '#ffd21f', 24); st.kos++; addPower(6); return; }
     if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
@@ -608,6 +611,7 @@
     if (g.bum && g.state !== 'alert') return updBum(g, dt);
     if (g.dog && g.state !== 'alert') return updDog(g, dt);
     if (g.worker && g.state !== 'alert') return updWorker(g, dt);
+    if (g.mq && g.state !== 'alert') return updMq(g, dt);
     if (g.state === 'ko') {
       g.wake -= dt;
       if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
@@ -646,6 +650,7 @@
       if (justClose && g.cd > 0 && Math.random() < 0.45) g.cd = 0; // sometimes jabs the moment you step in
       if (dist < 110 && g.cd <= 0 && Math.abs(dz) < 30) {
         if (g.dog) { g.atk = 'punch'; g.flurry = 0; g.lunge = 1; }
+        else if (g.mq) { g.atk = 'punch'; }
         else if (g.flurry > 0) g.atk = 'punch';
         else {
           g.atk = g.whiff >= 3 || (st.ducking && Math.random() < 0.45) || Math.random() < 0.22 ? 'swing' : 'punch';
@@ -657,6 +662,7 @@
       if (g.dog && dist > 800) { g.state = 'flee'; }
       else if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
       else if (g.worker && dist > 900) { g.state = 'back'; }
+      else if (g.mq && dist > 700) { g.state = 'still'; g.trig = 80 + Math.random() * 180; } // freezes again... wherever it is
       else if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
     }
@@ -743,6 +749,40 @@
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 176, 52, 6);
       cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 176, 52 * Math.max(0, g.hp) / 4, 6);
     }
+  }
+  function updMq(g, dt) {
+    if (g.state === 'broken') return;
+    if (g.state === 'sus' || g.state === 'back') { g.state = 'still'; g.trig = 80 + Math.random() * 180; return; } // lost you: freezes in place
+    const dist = Math.abs(st.x - g.x), dz = Math.abs(st.z - g.z);
+    if (g.state === 'still') {
+      if (!g.alive || st.hidden || st.dead) return;
+      if (dist < g.trig && dz < 95) { g.state = 'twitch'; g.pt = 0; g.dir = st.x >= g.x ? 1 : -1; pop(g.x, GROUND - 180, 'CREAK…', '#e8b36a', 20); }
+      return;
+    }
+    if (g.state === 'twitch') { // jerks awake, then lunges with a punch right away
+      g.pt += dt; g.dir = st.x >= g.x ? 1 : -1;
+      if (g.pt > 0.65) { g.state = 'alert'; g.cd = 0.15; g.hp = Math.max(g.hp, 1); st.shake = 0.15; tip('mq', 'Some mannequins are <b>alive</b>. Watch them when you walk by'); }
+    }
+  }
+  function drawMq(g, time) {
+    const flip = g.dir < 0;
+    if (g.state === 'gone') return;
+    if (g.state === 'broken') {
+      const im = img.q_twitch, w = im.width / 2, h = im.height / 2, f = g.fall || 1;
+      cx.save(); cx.translate(g.x, GROUND - w / 2 + 4); cx.rotate(f * Math.PI / 2); cx.globalAlpha = 0.9; cx.drawImage(im, -w / 2, -h / 2, w, h); cx.restore();
+      cx.fillStyle = '#b8864f'; [[-50, -6, 22, 7, 0.4], [30, -4, 16, 6, -0.7], [70, -8, 12, 5, 1.1], [-12, -3, 18, 6, 2]].forEach(([ox, oy, ww, hh, r]) => { cx.save(); cx.translate(g.x + ox * f, GROUND + oy); cx.rotate(r); cx.fillRect(-ww / 2, -hh / 2, ww, hh); cx.restore(); });
+      return;
+    }
+    if (g.state === 'still') return spr(img.q_still, g.x, flip);
+    if (g.state === 'twitch') { const sh = Math.sin(time * 60) * 3; return spr(Math.floor(time * 10) % 2 ? img.q_twitch : img.q_still, g.x + sh, flip); }
+    let im = Math.floor(time * 2) % 2 ? img.q_stance : img.q_aggro, a = 1;
+    if (g.atkT > 0) im = img.q_punch;
+    else if (g.hurt) { im = img.q_brace; a = Math.floor(time * 30) % 2 ? 0.5 : 1; }
+    else if (g.wind > 0) im = img.q_aggro;
+    spr(im, g.x, flip, { a });
+    if (g.wind > 0) label('!', g.x, GROUND - 185, '#e0201b', 26);
+    cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 176, 52, 6);
+    cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 176, 52 * Math.max(0, g.hp) / 4, 6);
   }
   function spawnDogs(dt) {
     if (st.x < DOCK_X - 60 || st.x > SEW_X - 220 || st.hidden || st.dead || st.done) return;
@@ -866,7 +906,7 @@
   }
   function at(z, x, fn) { const k = 1 + z * ZK; cx.save(); cx.translate(x, GROUND + z); cx.scale(k, k); cx.translate(-x, -GROUND); fn(); cx.restore(); }
   function beam(g, time) {
-    if (g.worker || !(g.state === 'patrol' || g.state === 'sus')) return;
+    if (g.worker || g.mq || !(g.state === 'patrol' || g.state === 'sus')) return;
     at(g.z, g.x, () => beamAt(g, time));
   }
   function beamAt(g, time) {
@@ -889,6 +929,7 @@
     if (g.bum) { if (g.state !== 'lurk' && g.state !== 'gone') drawBum(g, time); return; }
     if (g.dog) return drawDog(g, time);
     if (g.worker) return drawWorker(g, time);
+    if (g.mq) return drawMq(g, time);
     const flip = g.dir < 0;
     if (g.sayT > 0 && active(g)) bubble(g.x, GROUND - 215, g.say);
     if (g.state === 'gone') return;
