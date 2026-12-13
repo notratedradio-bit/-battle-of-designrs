@@ -89,7 +89,7 @@
 
   let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1, base = 'game/';
   let rot = false; // game turned sideways on an upright phone
-  let st, held, btn = {}, paused = false, api = {}, easy = false, dmgK = 1, seeK = 1; // modes: easy = practice (much less damage, slow to spot you, no starting over), medium = in between, hard = full
+  let st, held, btn = {}, paused = false, api = {}, easy = false, dmgK = 1, seeK = 1, cdK = 1, windK = 1, blockP = 0.36, heroK = 1; // modes: easy = practice (much less damage, slow to spot you, no starting over), medium = in between, hard = full
 
   const css = `
 .tod{position:fixed;inset:0;z-index:60;background:#050505;color:#f4f4f4;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
@@ -266,7 +266,9 @@
     base = path || base; api = opts || {};
     playId = (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2)); lastTrack = 0;
     const mode = api.mode || (api.easy ? 'easy' : 'hard'); easy = mode === 'easy';
-    dmgK = { easy: 0.35, medium: 0.65, hard: 1 }[mode] || 1; seeK = { easy: 0.5, medium: 0.75, hard: 1 }[mode] || 1;
+    // how hard each mode is: damage you take, how fast they spot you, time between their attacks, warning before a hit, how often they block, how hard you hit
+    const M = { easy: [0.15, 0.45, 2.0, 1.8, 0.08, 2.2], medium: [0.45, 0.7, 1.4, 1.35, 0.2, 1.5], hard: [0.85, 0.95, 1.1, 1.15, 0.3, 1.15] }[mode] || [0.85, 0.95, 1.1, 1.15, 0.3, 1.15];
+    [dmgK, seeK, cdK, windK, blockP, heroK] = M;
     api.modeName = mode;
     if (!document.getElementById('tod-css')) { const s = document.createElement('style'); s.id = 'tod-css'; s.textContent = css; document.head.appendChild(s); }
     root = document.createElement('div'); root.className = 'tod'; root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Threads of Deception game');
@@ -510,10 +512,10 @@
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
-    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < 0.36) {
+    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < blockP) {
       pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = 0; g.flurry = Math.max(g.flurry, 1); g.vx = dir * 60; return; // blocks, then punches right back
     }
-    g.hp -= dmg; g.vx = dir * 140;
+    g.hp -= dmg * heroK; g.vx = dir * 140;
     g.heat = (g.heat || 0) + 1;
     const tough = !g.dog && (g.armor > 0 || (g.wind > 0 && Math.random() < 0.35));
     if (g.heat >= 3 && !tough) { g.armor = 1.0; g.heat = 0; }
@@ -673,7 +675,7 @@
     if (st.ducking) st.mode = 'duck';
     const part = st.x >= SEW_X ? 2 : st.x >= DOCK_X ? 1 : 0;
     st.maxPart = Math.max(st.maxPart || 0, part); st.maxX = Math.max(st.maxX || 0, st.x); track(false);
-    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR'][part]; if (part === 2) {} else if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
+    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR'][part] + (api.mode ? ' · ' + api.modeName.toUpperCase() : ''); if (part === 2) {} else if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
     st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
       if (st.x <= a - 30 || st.x >= b + 30) return;
@@ -772,7 +774,7 @@
           }
           // punches come in random bursts of 1-4 with tiny gaps, then an unpredictable pause
           if (g.atk === 'punch' && g.flurry > 0) { g.flurry--; g.cd = 0.18 + Math.random() * 0.12; }
-          else g.cd = 0.4 + Math.random() * 0.55;
+          else g.cd = (0.4 + Math.random() * 0.55) * cdK;
         }
         return;
       }
@@ -790,7 +792,7 @@
           if (g.atk === 'punch') g.flurry = (Math.random() * 3) | 0; // 0-2 extra punches follow
         }
         if (g.atk === 'swing') g.whiff = 0;
-        g.wind = g.dog ? 0.32 + Math.random() * 0.22 : g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
+        g.wind = (g.dog ? 0.32 + Math.random() * 0.22 : g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16) * windK; // a short warning before each punch
       }
       if (g.dog && dist > 800) { g.state = 'flee'; }
       else if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
@@ -921,7 +923,7 @@
   function spawnDogs(dt) {
     if (st.x < DOCK_X - 60 || st.x > SEW_X - 220 || st.hidden || st.dead || st.done) return;
     st.dogT -= dt; if (st.dogT > 0) return;
-    st.dogT = dogGap();
+    st.dogT = dogGap() * cdK;
     if (st.guards.filter(g => g.dog && g.state !== 'gone').length >= DOG_MAX) return;
     const doors = DOG_DOORS.filter(d => Math.abs(d - st.x) > 180 && Math.abs(d - st.x) < 720);
     if (!doors.length) return;
