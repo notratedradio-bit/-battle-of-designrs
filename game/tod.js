@@ -94,6 +94,7 @@
 .tod{position:fixed;inset:0;z-index:60;background:#050505;color:#f4f4f4;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overflow:hidden}
 .tod canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tod-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;z-index:2}
+.tod-x,.tod-b{min-height:0;margin:0;padding:0;box-sizing:border-box} /* the host page's button styles must not stretch the game buttons */
 .tod-x{width:40px;height:40px;border-radius:50%;border:1px solid #fff3;background:#0008;color:#fff;font:700 18px Inter,sans-serif;cursor:pointer;flex:none}
 .tod-title{flex:1;text-align:center;font:400 18px Anton,Impact,sans-serif;letter-spacing:.06em;margin-right:50px}
 .tod-mus{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:3;width:38px;height:38px;font-size:18px}
