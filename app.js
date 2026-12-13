@@ -493,6 +493,7 @@ async function viewAdmin() {
   const local = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
   return `<a class="back" href="#/me">← Me</a><h1>ADMIN</h1><p class="small">Behind the scenes. Only you see this.</p>
   <div class="card"><div class="between"><p class="lbl lime">Activity · live</p><span class="small">updates every 15s</span></div><div id="activity"><p class="small">Loading…</p></div></div>
+  <div class="card"><div class="between"><p class="lbl lime">Game stats · Threads of Deception</p><span class="small">your plays aren't counted</span></div><div id="gamestats"><p class="small">Loading…</p></div></div>
   <a class="btn ghost full" href="#/golive">Go live (only you)</a>
   <div class="stats"><div><b>${S.counts?.fans ?? 0}/${FAN_GOAL}</b><span>Viewers signed up</span></div><div><b>${S.counts?.designers ?? 0}/2</b><span>Designers</span></div><div><b>${(apps || []).length}</b><span>To review</span></div></div>
   <div class="card"><p class="lbl lime">Email updates</p><p class="body">Copy the emails of everyone who said yes to battle updates, then paste them into your newsletter tool (Mailchimp, Brevo or Kit). Only email people on this list.</p><button class="btn full" data-act="copylist">Copy update list</button></div>
@@ -1195,6 +1196,7 @@ function viewGames() {
   <p class="body" style="margin:0">Veneer House stole Ethan's designs. Sneak through Santee Alley with Mia to get them back. Stay out of the light.</p>
   <p class="small" style="margin:0">Sneak past the guards or fight them. Take them down from behind, tie them up, and save Mia's Super Punch for when you're cornered.</p>
   <p class="small" style="margin:0"><b class="tlime">◎ 3 per fabric roll</b> (once a day each), <b class="tlime">◎ 25</b> for 3 stars, up to <b class="tlime">◎ 50 a day</b>. Your run saves at every checkpoint.${S.user ? '' : ' <a href="#/me">Sign in</a> to earn tokens.'}</p>
+  <p class="small" style="margin:0">We keep anonymous play stats (time played, how far you got) to improve the game.</p>
   <p class="small" style="margin:0">📱 Turn your phone sideways to play.</p>
   <button class="btn full" onclick="playTOD(this)">▶ Play Level 1</button>
   </div></div>`;
@@ -1213,11 +1215,16 @@ function todApi() {
     onExit: () => { loadWallet().catch(() => {}); },
   };
 }
+function todTrack(d) {
+  try { if (isAdmin() || localStorage.getItem('bod-notrack')) return; } catch {}
+  const ua = navigator.userAgent, device = /iPhone|iPad|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : 'Computer';
+  return sb.rpc('log_play', { pid: d.pid, vkey: visitorKey(), src: 'app', mode: d.mode, device, secs: d.secs, part: d.part, furthest: d.furthest, deaths: d.deaths, tries: d.tries, finished: d.finished, stars: d.stars }).then(() => {}, () => {});
+}
 function playTOD(btn) {
-  const go = () => window.TOD.start('game/', todApi());
+  const go = () => window.TOD.start('game/', Object.assign(todApi(), { track: todTrack }));
   if (window.TOD) return go();
   if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
-  const s = document.createElement('script'); s.src = 'game/tod.js?v=34';
+  const s = document.createElement('script'); s.src = 'game/tod.js?v=35';
   s.onload = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } go(); };
   s.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } toast('Could not load the game. Check your connection.'); };
   document.head.appendChild(s);
@@ -1258,6 +1265,16 @@ function trackInstall() {
 function trackPage(p, arg) {
   try { if (isAdmin() || /[?&]notrack=1/.test(location.search)) localStorage.setItem('bod-notrack', '1'); if (localStorage.getItem('bod-notrack')) return; } catch {}
   if (isAdmin()) return; sb.rpc('track_page', { vkey: visitorKey(), page: pageLabel(p, arg).slice(0, 80) }).then(() => {}, () => {}); }
+async function drawGameStats() {
+  const box = document.getElementById('gamestats'); if (!box) return;
+  const { data: g } = await sb.rpc('admin_game_stats'); if (!g || !document.getElementById('gamestats')) return;
+  const t = s => s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.round(s % 3600 / 60) + 'm' : Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
+  const where = ['Alley', 'Loading dock', 'Sewing floor'];
+  box.innerHTML = `<div class="stats"><div><b>${g.players}</b><span>Players</span></div><div><b>${g.plays}</b><span>Plays (${g.today} today)</span></div><div><b>${t(g.avg_secs)}</b><span>Avg time played</span></div></div>
+  <div class="stats" style="margin-top:8px"><div><b>${g.finished}</b><span>Beat Level 1</span></div><div><b>${g.finished ? t(g.avg_finish_secs) : '–'}</b><span>Avg time to beat it</span></div><div><b>${g.reached.alley} / ${g.reached.dock} / ${g.reached.sew}</b><span>Stopped in alley / dock / factory</span></div></div>
+  <p class="small" style="margin:6px 0 2px"><b style="color:var(--ink)">Modes:</b> ${Object.entries(g.modes).map(([m, n]) => esc(m) + ' (' + n + ')').join(' · ') || 'none yet'}</p>
+  <div class="chat" style="max-height:320px">${g.recent.map(r => `<div class="msg"><b>${r.finished ? '\u2605'.repeat(r.stars) + ' Beat it' : 'Reached ' + where[Math.min(2, r.part)]}</b><span>${t(r.secs)} · ${esc(r.mode)} · ${r.deaths} deaths · ${esc(r.device || '')} · ${esc(r.src)}</span><span class="small">${new Date(r.started_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></div>`).join('') || '<p class="small">No plays yet.</p>'}</div>`;
+}
 async function drawActivity() {
   const box = document.getElementById('activity'); if (!box) return;
   const { data: a } = await sb.rpc('admin_activity'); if (!a || !document.getElementById('activity')) return;
@@ -1603,7 +1620,7 @@ async function route() {
   if (!p) countUp();
   trackPage(p, arg);
   if (isAdmin() && Date.now() - (S.ipMark || 0) > 10 * 60e3) { S.ipMark = Date.now(); sb.rpc('mark_owner_ip').then(() => {}, () => {}); }
-  if (p === 'admin') { drawActivity(); S.timers.push(setInterval(drawActivity, 15000)); }
+  if (p === 'admin') { drawActivity(); drawGameStats(); S.timers.push(setInterval(drawActivity, 15000), setInterval(drawGameStats, 30000)); }
   if (p === 'golive') { lkJoin('practice', document.getElementById('lkbox'), null); startFakeChat(); }
   S.timers.push(setInterval(tick, 1000));
   if (p === 'battle' && arg) {

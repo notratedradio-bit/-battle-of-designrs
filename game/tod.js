@@ -181,7 +181,7 @@
   }
   const LIVES = 3; // die this many times without reaching a new checkpoint and you start the level over
   function respawn() {
-    st.deaths = (st.deaths || 0) + 1;
+    st.deaths = (st.deaths || 0) + 1; st.deathsAll = (st.deathsAll || 0) + 1; track(true);
     if (st.deaths >= LIVES && !easy) return startOver();
     if (easy) st.deaths = Math.min(st.deaths, LIVES - 1);
     const cpx = CHECKPOINTS[st.cp];
@@ -192,7 +192,7 @@
     saveRun();
   }
   function startOver() {
-    const keep = { tries: st.tries + 1, earned: st.earned, tips: st.tips };
+    const keep = { tries: st.tries + 1, earned: st.earned, tips: st.tips, deathsAll: st.deathsAll, maxPart: st.maxPart, maxX: st.maxX, time: st.time };
     reset(); Object.assign(st, keep, { done: true });
     saveRun();
     const box = document.createElement('div'); box.className = 'tod-end';
@@ -204,6 +204,13 @@
   // ---------- saving and tokens ----------
   // api (from the app): signedIn, load(), save(run|null), roll(i), finish({ghost,secs,tries}), onExit()
   const call = (fn, ...a) => { try { return Promise.resolve(api[fn] ? api[fn](...a) : null).catch(() => null); } catch (_) { return Promise.resolve(null); } };
+  // ---------- play stats (the app sends them anonymously; the owner's own plays are skipped there) ----------
+  let playId = '', lastTrack = 0;
+  function track(force, extra) {
+    if (!st || !api.track) return;
+    const now = performance.now(); if (!force && now - lastTrack < 15000) return; lastTrack = now;
+    call('track', Object.assign({ pid: playId, mode: api.modeName || 'hard', secs: Math.round(st.time), part: st.maxPart || 0, furthest: Math.round(st.maxX || 0), deaths: st.deathsAll || 0, tries: st.tries || 1, finished: false, stars: 0 }, extra || {}));
+  }
   const practice = () => easy || !!api.startAt; // practice runs don't save or pay tokens
   function saveRun() {
     if (!st || st.done || practice()) return;
@@ -255,6 +262,7 @@
   async function start(path, opts) {
     if (root) return;
     base = path || base; api = opts || {};
+    playId = (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2)); lastTrack = 0;
     const mode = api.mode || (api.easy ? 'easy' : 'hard'); easy = mode === 'easy';
     dmgK = { easy: 0.35, medium: 0.65, hard: 1 }[mode] || 1; seeK = { easy: 0.5, medium: 0.75, hard: 1 }[mode] || 1;
     api.modeName = mode;
@@ -309,7 +317,7 @@
     return c;
   }
   function stop() {
-    musicStop();
+    musicStop(); if (st && !st.done) track(true);
     if (raf) saveRun();
     cancelAnimationFrame(raf); raf = 0; document.removeEventListener('visibilitychange', vis);
     window.removeEventListener('resize', resize); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
@@ -317,7 +325,7 @@
     document.documentElement.style.overflow = '';
     call('onExit');
   }
-  function vis() { if (document.hidden && raf) saveRun(); if (mus) { if (document.hidden) mus.pause(); else musicPlay(); } }
+  function vis() { if (document.hidden && raf) { saveRun(); track(true); } if (mus) { if (document.hidden) mus.pause(); else musicPlay(); } }
   function comic(done) {
     const box = document.createElement('div'); box.className = 'tod-comic';
     let i = 0, timer;
@@ -599,6 +607,7 @@
     if (!st.grounded) st.mode = 'air';
     if (st.ducking) st.mode = 'duck';
     const part = st.x >= SEW_X ? 2 : st.x >= DOCK_X ? 1 : 0;
+    st.maxPart = Math.max(st.maxPart || 0, part); st.maxX = Math.max(st.maxX || 0, st.x); track(false);
     if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR'][part]; if (part === 2) {} else if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
     st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
@@ -1164,6 +1173,7 @@
     st.done = true; held.l = held.r = false;
     const m = Math.floor(st.time / 60), sec = String(Math.floor(st.time % 60)).padStart(2, '0'), ghost = st.spotted === 0;
     const all = st.got === ROLLS.length, stars = 1 + (all ? 1 : 0) + (all && ghost ? 1 : 0);
+    track(true, { finished: true, stars, part: 2 });
     const starRow = n => [0, 1, 2].map(j => `<i class="${j < n ? 'on' : ''}">\u2605</i>`).join('');
     const tok = practice() ? '<div class="tod-tok">Practice run: no tokens.</div>' : !api.signedIn ? '<div class="tod-tok">Sign in to the app to earn tokens from the game.</div>'
       : `<div class="tod-tok" id="tod-tok">Saving your run…</div>`;
