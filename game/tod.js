@@ -2,33 +2,38 @@
 // TOD.start(basePath) opens the game full-screen over the page; TOD.stop() closes it.
 (function () {
   'use strict';
-  const WH = 540, TILE = 1080, TILES = 6, ALLEY_T = 3, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T;
+  const WH = 540, TILE = 1080, TILES = 11, ALLEY_T = 4, DOCK_T = 4, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T, SEW_X = TILE * (ALLEY_T + DOCK_T);
   const GRAV = 1900, JUMP_V = 760, ZK = 0.0028, LANE = 26;
   // how far down the floor you can walk: a thin strip in the alley, the whole floor in the loading dock
   const RAMP = DOCK_X - 170, ALLEY_Z = 8;
   const zMax = x => x < RAMP ? ALLEY_Z : x < DOCK_X ? ALLEY_Z + (x - RAMP) / 170 * 112 : 120;
   const zMin = x => x < RAMP ? ALLEY_Z : x < DOCK_X ? ALLEY_Z * (1 - (x - RAMP) / 170) : 0;
   // forklifts are solid near the back of the dock floor
-  const FORK = []; for (let t = ALLEY_T; t < TILES; t++) { if (t > ALLEY_T) FORK.push([t * TILE, t * TILE + 155]); FORK.push([t * TILE + 925, t * TILE + TILE]); }
+  const FORK = []; for (let t = ALLEY_T; t < ALLEY_T + DOCK_T; t++) { if (t > ALLEY_T) FORK.push([t * TILE, t * TILE + 155]); FORK.push([t * TILE + 925, t * TILE + TILE]); }
   const FORK_Z = 34;
   // cover to hide behind: [x, depth, picture]. Get behind one (further up the floor) and tap HIDE.
   const PROPS = [[470, 18, 'p_boxes'], [1180, 18, 'p_barrels'], [1440, 18, 'p_crates'], [2050, 18, 'p_rack'], [2650, 18, 'p_cart'],
     [3560, 85, 'p_wrapped'], [3820, 40, 'p_bin'], [4050, 105, 'p_pallet'], [4380, 55, 'p_boxes'], [4700, 95, 'p_crates'],
-    [5050, 45, 'p_rack'], [5300, 110, 'p_barrels'], [5600, 70, 'p_wrapped'], [5950, 105, 'p_cart'], [6150, 55, 'p_bin']];
+    [5050, 45, 'p_rack'], [5300, 110, 'p_barrels'], [5600, 70, 'p_wrapped'], [5950, 105, 'p_cart'], [6150, 55, 'p_bin'],
+    [6720, 75, 'p_rack'], [6980, 108, 'p_boxes'], [7330, 35, 'p_wrapped'], [7720, 100, 'p_rack'], [8060, 50, 'p_boxes']];
   const WALK = 210, SNEAK = 95, FINISH_X = LEVEL_W - 200;
   const SPOTS_ALLEY = [[40, 150], [205, 440], [640, 875], [930, 1040]], SPOTS_DOCK = [[10, 160], [920, 1070]];
   const SPOTS = [];
-  for (let t = 0; t < TILES; t++) for (const [a, b] of (t < ALLEY_T ? SPOTS_ALLEY : SPOTS_DOCK)) {
+  for (let t = 0; t < TILES; t++) for (const [a, b] of (t < ALLEY_T ? SPOTS_ALLEY : t < ALLEY_T + DOCK_T ? SPOTS_DOCK : [])) {
     const flip = t % 2 === 1;
     SPOTS.push([t * TILE + (flip ? TILE - b : a), t * TILE + (flip ? TILE - a : b)]);
   }
   const GUARDS = [
     { a: 620, b: 1260, x: 1000, dir: -1, z: 8 }, { a: 1500, b: 2150, x: 1880, dir: 1, z: 8 }, { a: 2340, b: 2960, x: 2620, dir: -1, z: 8 }, { a: 2500, b: 3000, x: 2900, dir: 1, z: 8 },
     { a: 3450, b: 3950, x: 3700, dir: -1, z: 50 }, { a: 4100, b: 4750, x: 4300, dir: 1, z: 70 }, { a: 4100, b: 4750, x: 4600, dir: -1, z: 105 },
-    { a: 5150, b: 5700, x: 5400, dir: 1, z: 85 }, { a: 5800, b: 6250, x: 6000, dir: -1, z: 45 }, { a: 5800, b: 6250, x: 6200, dir: 1, z: 100 }];
-  const CHECKPOINTS = [140, 1420, 2250, 3300, 4950, 5760];
-  const ROLLS = [[860, 8], [1300, 8], [1985, 8], [2480, 8], [2900, 8], [3620, 60], [4250, 95], [4880, 30], [5450, 110], [6150, 25]];
-  const BOLTS = [[1610, 8], [2700, 8], [4420, 112], [5620, 50]];
+    { a: 5150, b: 5700, x: 5400, dir: 1, z: 85 }, { a: 5800, b: 6250, x: 6000, dir: -1, z: 45 }, { a: 5800, b: 6250, x: 6200, dir: 1, z: 100 },
+    // the sewing floor: Veneer House workers at their machines (they face the way dir says), plus one guard
+    { worker: 1, a: 6830, b: 6830, x: 6830, dir: -1, z: 28 }, { worker: 1, a: 7080, b: 7080, x: 7080, dir: 1, z: 85 }, { worker: 1, a: 7420, b: 7420, x: 7420, dir: -1, z: 62 },
+    { worker: 1, a: 7620, b: 7620, x: 7620, dir: 1, z: 112 }, { worker: 1, a: 7900, b: 7900, x: 7900, dir: -1, z: 18 }, { worker: 1, a: 8200, b: 8200, x: 8200, dir: -1, z: 90 },
+    { a: 7950, b: 8380, x: 8150, dir: -1, z: 50 }];
+  const CHECKPOINTS = [140, 1420, 2250, 3300, 4950, 5760, 6560, 7520];
+  const ROLLS = [[860, 8], [1300, 8], [1985, 8], [2480, 8], [7900, 40], [3620, 60], [4250, 95], [7230, 100], [5450, 110], [6150, 25]];
+  const BOLTS = [[1610, 8], [2700, 8], [4420, 112], [5620, 50], [7480, 105]];
   const BEAM = 300, HP_MAX = 100;
   // the alley's dumpster man: lives in these dumpsters and pops out when you least expect it
   const DUMPS = [760, 1720, 2430], BUM_LINES = ['Hey! Get off my house!', 'Hey, watch yourself!', 'Hey! What are y\'all doing?!', 'This is MY alley!', 'Who\'s out there?!', 'Keep it down, I\'m sleeping!'],
@@ -37,10 +42,34 @@
   // guard dogs: burst out of the loading-dock doors every so often while you're in the dock
   const DOG_DOORS = [3560, 4040, 4520, 5000, 5480, 5960], DOG_MAX = 3;
   const dogGap = () => 7 + Math.random() * 6; // seconds between dogs
+  const WORK_SEE = ['That\'s him! The designer!', 'It\'s the guy whose designs we copied!', 'Don\'t let him reach the boss!', 'He knows! Stop him!', 'Hey! You can\'t be in here!'];
+  // ---- longer level (Dec 13): the alley, dock and sewing floor each got one more stretch ----
+  // everything above was placed for a 3+3+2 layout; slide the dock and factory parts over, then fill the new stretches
+  {
+    const OLD_DOCK = 3240, OLD_SEW = 6480, SHX = x => x >= OLD_SEW ? x + 2 * TILE : x >= OLD_DOCK ? x + TILE : x;
+    PROPS.forEach(p => { p[0] = SHX(p[0]); }); ROLLS.forEach(r => { r[0] = SHX(r[0]); }); BOLTS.forEach(b => { b[0] = SHX(b[0]); });
+    GUARDS.forEach(g => { g.a = SHX(g.a); g.b = SHX(g.b); g.x = SHX(g.x); });
+    for (let i = 0; i < CHECKPOINTS.length; i++) CHECKPOINTS[i] = SHX(CHECKPOINTS[i]);
+    for (let i = 0; i < DOG_DOORS.length; i++) DOG_DOORS[i] = SHX(DOG_DOORS[i]);
+    // new alley stretch (3240-4320)
+    PROPS.push([3420, 18, 'p_barrels'], [3880, 18, 'p_crates'], [4180, 18, 'p_boxes']);
+    GUARDS.push({ a: 3300, b: 3900, x: 3600, dir: -1, z: 8 }, { a: 3700, b: 4250, x: 4050, dir: 1, z: 8 });
+    DUMPS.push(3700); BOLTS.push([3560, 8]); CHECKPOINTS.push(3260);
+    // new loading dock stretch (7560-8640)
+    PROPS.push([7720, 95, 'p_crates'], [8000, 40, 'p_pallet'], [8360, 100, 'p_wrapped']);
+    GUARDS.push({ a: 7600, b: 8250, x: 7900, dir: -1, z: 60 }, { a: 7750, b: 8400, x: 8200, dir: 1, z: 105 });
+    DOG_DOORS.push(7480, 7960, 8440); CHECKPOINTS.push(7600);
+    // new sewing floor stretch (10800-11880)
+    PROPS.push([10960, 70, 'p_rack'], [11450, 108, 'p_boxes']);
+    GUARDS.push({ worker: 1, a: 11080, b: 11080, x: 11080, dir: -1, z: 40 }, { worker: 1, a: 11300, b: 11300, x: 11300, dir: 1, z: 100 }, { a: 11250, b: 11700, x: 11500, dir: -1, z: 60 });
+    CHECKPOINTS.push(10760);
+    CHECKPOINTS.sort((a, b) => a - b); DUMPS.sort((a, b) => a - b);
+  }
+  const LAYOUT = 2; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'sew.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -127,7 +156,7 @@
   function newBum() {
     return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 5 });
   }
-  function newGuard(g) { return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -164,7 +193,7 @@
   const call = (fn, ...a) => { try { return Promise.resolve(api[fn] ? api[fn](...a) : null).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   function saveRun() {
     if (!st || st.done) return;
-    call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned, deaths: st.deaths });
+    call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned, deaths: st.deaths, v: LAYOUT });
   }
   function restore(s) {
     const cp = Math.max(0, Math.min(CHECKPOINTS.length - 1, s.cp | 0)), cpx = CHECKPOINTS[cp];
@@ -212,6 +241,7 @@
     reset(); resize();
     const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
     const fresh = () => { call('save', null); reset(); comic(go); };
+    if (saved && saved.v !== LAYOUT) saved = null;
     if (saved && saved.cp > 0) {
       const box = document.createElement('div'); box.className = 'tod-end';
       box.innerHTML = `<div class="tod-card"><h2>WELCOME BACK</h2><p>Your run is saved at <b style="color:#fff">checkpoint ${saved.cp}</b> with ${(saved.rolls || []).length}/${ROLLS.length} fabric rolls, after ${saved.tries || 1} ${saved.tries === 1 ? 'try' : 'tries'}.</p><button class="p" data-e="go">Continue</button><button class="s" data-e="new">Start over</button></div>`;
@@ -334,8 +364,8 @@
   const active = g => g.state === 'patrol' || g.state === 'sus' || g.state === 'alert';
   const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
   const behind = g => (st.x - g.x) * g.dir < 0;
-  const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus') && Math.abs(g.x - st.x) < 66 && lane(g, 30) && behind(g) && !g.hurt);
-  const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && Math.abs(g.x - st.x) < 125 && lane(g, 34));
+  const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus' || (g.worker && g.state === 'sew')) && Math.abs(g.x - st.x) < 66 && lane(g, 30) && behind(g) && !g.hurt);
+  const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && !g.worker && Math.abs(g.x - st.x) < 125 && lane(g, 34));
   function pop(x, y, text, color, size) { st.fx.push({ x, y: y + st.z, text, color: color || '#ffd21f', size: size || 30, t: 0 }); }
   function addPower(n) { const was = st.power; st.power = Math.min(100, st.power + n); if (was < 100 && st.power >= 100) tip('super', '<b>SUPER PUNCH</b> is ready! Save it for when you\'re cornered'); }
   function alertGuard(g, quiet) {
@@ -353,6 +383,7 @@
     if (g.dog) { g.state = 'flee'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.6; g.dir = dir; pop(g.x, GROUND - 120, 'AROOO!', '#ffd21f', 24); st.kos++; addPower(6); return; }
     if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
+    if (g.worker) { pop(g.x, GROUND - 120, 'OUT COLD!', '#ffd21f', 22); return; }
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
@@ -509,8 +540,8 @@
     else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
     if (!st.grounded) st.mode = 'air';
     if (st.ducking) st.mode = 'duck';
-    const part = st.x >= DOCK_X ? 1 : 0;
-    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = part ? 'LEVEL 1 · THE LOADING DOCK' : 'LEVEL 1 · THE ALLEY'; if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
+    const part = st.x >= SEW_X ? 2 : st.x >= DOCK_X ? 1 : 0;
+    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR'][part]; if (part === 2) pop(st.x + 120, GROUND - 230, 'VENEER HOUSE FACTORY', '#ffffff', 30); else if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
     st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
       if (st.x <= a - 30 || st.x >= b + 30) return;
@@ -576,6 +607,7 @@
     if (g.state === 'tied' || g.state === 'gone') return;
     if (g.bum && g.state !== 'alert') return updBum(g, dt);
     if (g.dog && g.state !== 'alert') return updDog(g, dt);
+    if (g.worker && g.state !== 'alert') return updWorker(g, dt);
     if (g.state === 'ko') {
       g.wake -= dt;
       if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
@@ -624,6 +656,7 @@
       }
       if (g.dog && dist > 800) { g.state = 'flee'; }
       else if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
+      else if (g.worker && dist > 900) { g.state = 'back'; }
       else if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
     }
@@ -655,8 +688,64 @@
     } else if (g.state === 'sus' && st.meter < 0.2) g.state = 'patrol';
   }
 
+  function updWorker(g, dt) {
+    if (g.state === 'ko') return; // workers stay down, no tying needed
+    const dx = st.x - g.x, dist = Math.abs(dx), dz = Math.abs(st.z - g.z), front = dx * g.dir > 0;
+    if (g.state === 'sew') {
+      if (st.hidden || st.dead) return;
+      const moving = st.mode === 'walk' || st.mode === 'air' || st.mode === 'fight';
+      let see = dz < 75 && ((front && dist < 320 && moving) || (front && dist < 170) || (dist < 95 && moving));
+      // a fight nearby gets their attention too
+      if (!see && st.guards.some(o => o !== g && o.state === 'alert' && Math.abs(o.x - g.x) < 450 && Math.abs(st.x - g.x) < 520)) see = Math.random() < dt * 1.6;
+      if (see) { g.state = 'look'; g.pt = 0; }
+      return;
+    }
+    if (g.state === 'look') { // looks up from the machine...
+      g.pt += dt; if (st.hidden) { g.state = 'sew'; return; }
+      if (g.pt > 0.45) { g.state = 'point'; g.pt = 0; g.dir = st.x >= g.x ? 1 : -1; g.say = pick(WORK_SEE); g.sayT = 2.2; st.spotted++; st.meter = Math.min(1, st.meter + 0.3); }
+      return;
+    }
+    if (g.state === 'point') { // ...recognizes Ethan, points and yells, then comes at him
+      g.pt += dt; g.dir = st.x >= g.x ? 1 : -1;
+      if (g.pt > 0.75) { g.state = 'alert'; g.cd = 0.4; g.hp = Math.max(g.hp, 1); tip('workers', 'The workers know who you are. <b>Sneak up behind</b> them while they sew, or fight'); }
+      return;
+    }
+    if (g.state === 'sus' || g.state === 'back') { // lost you: goes back to the machine
+      g.state = 'back'; g.dir = g.home >= g.x ? 1 : -1;
+      g.x += g.dir * 120 * dt;
+      if (Math.abs(g.x - g.home) < 8) { g.x = g.home; g.state = 'sew'; g.dir = GUARDS.find(o => o.worker && o.x === g.home)?.dir || -1; }
+    }
+  }
+  function drawWorker(g, time) {
+    const flip = g.dir > 0; // the worker art faces left
+    if (g.state === 'gone') return;
+    if (g.state === 'ko' || g.state === 'tied') {
+      const im = img.w_stance, w = im.width / 2, h = im.height / 2;
+      cx.save(); cx.translate(g.x, GROUND - w / 2 + 6); cx.rotate((g.vx >= 0 ? 1 : -1) * Math.PI / 2); cx.drawImage(im, -w / 2, -h / 2, w, h); cx.restore();
+      for (let i = 0; i < 3; i++) { const a = time * 3 + i * 2.1; label('\u2605', g.x + (g.vx >= 0 ? 1 : -1) * h * 0.42 + Math.cos(a) * 18, GROUND - w + 8 + Math.sin(a) * 6, '#ffd21f', 14); }
+      return;
+    }
+    let im = img.w_stance, a = 1, y = 0;
+    if (g.state === 'sew') im = img.w_sew;
+    else if (g.state === 'look') { im = img.w_look; label('?', g.x, GROUND - 175, '#ffd21f', 26); }
+    else if (g.state === 'point') im = img.w_point;
+    else if (g.state === 'back') im = Math.floor(time * 4) % 2 ? img.w_stance : img.w_point;
+    else if (g.state === 'alert') {
+      if (g.atkT > 0) im = g.atk === 'swing' ? img.w_swing : img.w_whip;
+      else if (g.wind > 0) im = g.atk === 'swing' ? img.w_swing : img.w_stance;
+      else if (g.hurt) { im = img.w_stance; a = Math.floor(time * 30) % 2 ? 0.45 : 1; y = 4; }
+    }
+    if (g.state === 'alert' && g.hurt) { cx.save(); cx.translate(g.x, GROUND); cx.rotate((flip ? 1 : -1) * 0.12); cx.translate(-g.x, -GROUND); spr(im, g.x, flip, { a, y }); cx.restore(); }
+    else spr(im, g.x, flip, { a, y });
+    if (g.sayT > 0 && g.state !== 'sew') bubble(g.x, GROUND - 175, g.say);
+    if (g.state === 'alert') {
+      if (g.wind > 0) label('!', g.x, GROUND - 185, '#e0201b', 26);
+      cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 176, 52, 6);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 176, 52 * Math.max(0, g.hp) / 4, 6);
+    }
+  }
   function spawnDogs(dt) {
-    if (st.x < DOCK_X - 60 || st.x > FINISH_X - 250 || st.hidden || st.dead || st.done) return;
+    if (st.x < DOCK_X - 60 || st.x > SEW_X - 220 || st.hidden || st.dead || st.done) return;
     st.dogT -= dt; if (st.dogT > 0) return;
     st.dogT = dogGap();
     if (st.guards.filter(g => g.dog && g.state !== 'gone').length >= DOG_MAX) return;
@@ -777,7 +866,7 @@
   }
   function at(z, x, fn) { const k = 1 + z * ZK; cx.save(); cx.translate(x, GROUND + z); cx.scale(k, k); cx.translate(-x, -GROUND); fn(); cx.restore(); }
   function beam(g, time) {
-    if (!(g.state === 'patrol' || g.state === 'sus')) return;
+    if (g.worker || !(g.state === 'patrol' || g.state === 'sus')) return;
     at(g.z, g.x, () => beamAt(g, time));
   }
   function beamAt(g, time) {
@@ -799,6 +888,7 @@
   function drawGuard(g, time) {
     if (g.bum) { if (g.state !== 'lurk' && g.state !== 'gone') drawBum(g, time); return; }
     if (g.dog) return drawDog(g, time);
+    if (g.worker) return drawWorker(g, time);
     const flip = g.dir < 0;
     if (g.sayT > 0 && active(g)) bubble(g.x, GROUND - 215, g.say);
     if (g.state === 'gone') return;
@@ -876,14 +966,23 @@
     for (let t = 0; t < TILES; t++) {
       const x0 = t * TILE; if (x0 > st.cam + vw || x0 + TILE < st.cam) continue;
       cx.save();
-      const bg = t < ALLEY_T ? img.alley : img.dock;
-      if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(bg, 0, 0, TILE, WH); } else cx.drawImage(bg, x0, 0, TILE, WH);
+      const bg = t < ALLEY_T ? img.alley : t < ALLEY_T + DOCK_T ? img.dock : img.sew;
+      if (bg === img.sew) cx.drawImage(bg, x0, 0, TILE, WH); // never mirrored: the signs would read backwards
+      else if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(bg, 0, 0, TILE, WH); } else cx.drawImage(bg, x0, 0, TILE, WH);
       cx.restore();
     }
     { // dark passage between the alley and the loading dock so the change of scene doesn't cut hard
       const sg = cx.createLinearGradient(DOCK_X - 110, 0, DOCK_X + 110, 0);
       sg.addColorStop(0, 'rgba(5,5,8,0)'); sg.addColorStop(0.5, 'rgba(5,5,8,.92)'); sg.addColorStop(1, 'rgba(5,5,8,0)');
       cx.fillStyle = sg; cx.fillRect(DOCK_X - 110, 0, 220, WH);
+      const s2 = cx.createLinearGradient(SEW_X - 110, 0, SEW_X + 110, 0); // doorway from the dock into the factory
+      s2.addColorStop(0, 'rgba(5,5,8,0)'); s2.addColorStop(0.5, 'rgba(5,5,8,.92)'); s2.addColorStop(1, 'rgba(5,5,8,0)');
+      cx.fillStyle = s2; cx.fillRect(SEW_X - 110, 0, 220, WH);
+      for (let t = ALLEY_T + DOCK_T + 1; t < TILES; t++) { // brick pillar between repeats of the factory wall
+        const px = t * TILE, pg = cx.createLinearGradient(px - 40, 0, px + 40, 0);
+        pg.addColorStop(0, 'rgba(20,12,10,0)'); pg.addColorStop(0.3, 'rgba(38,20,16,1)'); pg.addColorStop(0.7, 'rgba(38,20,16,1)'); pg.addColorStop(1, 'rgba(20,12,10,0)');
+        cx.fillStyle = pg; cx.fillRect(px - 40, 0, 80, GROUND + 6);
+      }
     }
     st.guards.forEach(g => beam(g, time));
     const L = [];
