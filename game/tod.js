@@ -134,16 +134,29 @@
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
-      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4,
+      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0,
     };
     held = { l: false, r: false, u: false, d: false };
   }
+  const LIVES = 3; // die this many times without reaching a new checkpoint and you start the level over
   function respawn() {
+    st.deaths = (st.deaths || 0) + 1;
+    if (st.deaths >= LIVES) return startOver();
     const cpx = CHECKPOINTS[st.cp];
     st.guards = st.guards.filter(g => !g.dog).map((g, i) => g.bum ? (g.state === 'gone' || g.state === 'lurk' ? g : Object.assign(newBum(), { at: g.at, pops: g.pops })) : ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
     Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1, dogT: 5 });
     held.l = held.r = held.u = held.d = false;
+    if (st.deaths === LIVES - 1) tip('lastlife', '<b>Last life!</b> Die again before the next checkpoint and you start over');
     saveRun();
+  }
+  function startOver() {
+    const keep = { tries: st.tries + 1, earned: st.earned, tips: st.tips };
+    reset(); Object.assign(st, keep, { done: true });
+    saveRun();
+    const box = document.createElement('div'); box.className = 'tod-end';
+    box.innerHTML = `<div class="tod-card"><h2 style="color:#e0201b">3 STRIKES</h2><p>Caught 3 times in a row. Back to the start of the alley.</p><p style="font-size:13px">Fabric rolls you already got today won't pay again until tomorrow.</p><button class="p" data-e="go">Start over</button></div>`;
+    box.addEventListener('click', e => { if (!e.target.dataset.e) return; box.remove(); if (st) { st.done = false; st.miaT = 1; saveRun(); } });
+    root.appendChild(box);
   }
 
   // ---------- saving and tokens ----------
@@ -151,14 +164,14 @@
   const call = (fn, ...a) => { try { return Promise.resolve(api[fn] ? api[fn](...a) : null).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   function saveRun() {
     if (!st || st.done) return;
-    call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned });
+    call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned, deaths: st.deaths });
   }
   function restore(s) {
     const cp = Math.max(0, Math.min(CHECKPOINTS.length - 1, s.cp | 0)), cpx = CHECKPOINTS[cp];
     (s.rolls || []).forEach(i => { if (st.rolls[i]) st.rolls[i].got = true; });
     st.guards.forEach((g, i) => { if (GUARDS[i] && GUARDS[i].b < cpx) g.state = 'gone'; });
     const bm = st.guards.find(g => g.bum); if (bm) { bm.at = DUMPS.findIndex(d => d > cpx + 200); if (bm.at < 0) bm.state = 'gone'; }
-    Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, inv: 1.2 });
+    Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, deaths: Math.min(LIVES - 1, s.deaths | 0), inv: 1.2 });
     st.miaT = 1; st.tips.move = 1;
   }
   function gotRoll(i, r) {
@@ -529,7 +542,7 @@
     st.rolls.forEach((r, ri) => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); gotRoll(ri, r);
       if (st.hides < 1 && ++st.rollsToHide >= 3) { st.hides = 1; st.rollsToHide = 0; pop(st.x, GROUND - 230, 'HIDE READY', '#c8f031', 26); } } });
     st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40 && lane(b, 32)) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
-    CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); saveRun(); } });
+    CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); st.deaths = 0; saveRun(); } });
 
     // guards
     let seeing = false;
@@ -845,6 +858,9 @@
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
     bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
+    const left = LIVES - (st.deaths || 0);
+    cx.fillStyle = '#fff'; cx.fillText('LIVES', mx - 8, top + 24); cx.textAlign = 'left';
+    for (let i = 0; i < LIVES; i++) { cx.fillStyle = i < left ? (left === 1 ? '#e0201b' : '#c8f031') : '#ffffff33'; cx.save(); cx.font = '18px sans-serif'; cx.fillText('\u2665', mx + i * 22, top + 25); cx.restore(); }
     cx.restore();
     const span = FINISH_X - CHECKPOINTS[0], p = Math.min(1, (st.x - CHECKPOINTS[0]) / span), by = v.barY;
     cx.fillStyle = '#ffffff22'; cx.fillRect(20, by, W - 40, 4); cx.fillStyle = '#c8f031'; cx.fillRect(20, by, (W - 40) * p, 4);
