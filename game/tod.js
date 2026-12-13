@@ -30,6 +30,8 @@
   const ROLLS = [[860, 8], [1300, 8], [1985, 8], [2480, 8], [2900, 8], [3620, 60], [4250, 95], [4880, 30], [5450, 110], [6150, 25]];
   const BOLTS = [[1610, 8], [2700, 8], [4420, 112], [5620, 50]];
   const BEAM = 270, HP_MAX = 100;
+  // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
+  const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
   const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
@@ -596,15 +598,21 @@
       g.x += g.dir * (g.state === 'sus' ? 40 : 70) * dt;
       if ((g.x < g.a && g.dir < 0) || (g.x > g.b && g.dir > 0)) g.pause = 1.3;
       g.turnRoll -= dt;
-      if (g.turnRoll <= 0) { g.turnRoll = 2; if (Math.random() < 0.3) g.pause = 0.9; }
+      if (g.turnRoll <= 0) {
+        g.turnRoll = 1.6 + Math.random() * 0.8;
+        const close = Math.abs(st.x - g.x) < 320 && (st.x - g.x) * g.dir < 0 && !st.hidden; // you're behind him
+        if (Math.random() < (close ? 0.4 : 0.3)) g.pause = close ? 0.45 : 0.9; // a pause ends with him turning around
+      }
     }
-    const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM && Math.abs(dz) < 42;
+    const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM && Math.abs(dz) < coneZ(g, dist);
     let rate = 0;
     if (!st.hidden && st.superT < 0) {
       if (inBeam) rate = st.mode === 'walk' ? 1.7 : st.mode === 'air' ? 2.6 : st.mode === 'sneak' ? 0.6 : 1.0;
-      else if (dist < 80 && Math.abs(dz) < 40) rate = st.mode === 'walk' ? 0.3 : 0;
+      // he hears footsteps close by, even behind him or off to the side of the floor
+      else if (dist < 170 && Math.abs(dz) < (inDock(g) ? 130 : 40)) rate = st.mode === 'air' ? 1.2 : st.mode === 'walk' ? (dist < 90 ? 0.9 : 0.55) : 0;
       if (inBeam && dist < 70) rate = 3;
     }
+    if (g.state === 'sus' && inDock(g)) g.z += Math.sign(dz) * Math.min(Math.abs(dz), 45 * dt); // a suspicious guard steps toward the noise
     if (rate) {
       saw(); st.meter = Math.min(1, st.meter + rate * dt);
       if (st.meter > 0.45 && g.state === 'patrol') { g.state = 'sus'; pop(g.x, GROUND - 200, '?', '#ffd21f', 34); if (!inFront) { g.dir *= -1; g.pause = 0; } }
@@ -644,6 +652,11 @@
     gr.addColorStop(0, `rgba(255,240,170,${0.42 * flick})`); gr.addColorStop(1, 'rgba(255,240,170,0.04)');
     cx.fillStyle = gr; cx.beginPath(); cx.moveTo(hx, hy - 4); cx.lineTo(ex, GROUND - 60); cx.lineTo(ex, GROUND + 8); cx.lineTo(hx, hy + 4); cx.closePath(); cx.fill();
     cx.fillStyle = `rgba(255,240,170,${0.16 * flick})`; cx.beginPath(); cx.ellipse(g.x + g.dir * (BEAM - 60), GROUND + 2, 70, 9, 0, 0, Math.PI * 2); cx.fill();
+    if (inDock(g)) { // floor fan: shows how far up and down the floor he can see
+      const fz = coneZ(g, BEAM), fg = cx.createLinearGradient(hx, 0, ex, 0);
+      fg.addColorStop(0, `rgba(255,240,170,${0.26 * flick})`); fg.addColorStop(1, "rgba(255,240,170,0.05)");
+      cx.fillStyle = fg; cx.beginPath(); cx.moveTo(g.x + g.dir * 20, GROUND - 6); cx.lineTo(ex, GROUND - fz); cx.lineTo(ex, GROUND + fz); cx.lineTo(g.x + g.dir * 20, GROUND + 6); cx.closePath(); cx.fill();
+    }
   }
   function label(text, x, y, color, size) {
     cx.save(); cx.font = `400 ${size}px Anton, Impact, sans-serif`; cx.textAlign = 'center'; cx.fillStyle = color; cx.fillText(text, x, y); cx.restore();
