@@ -88,6 +88,7 @@
   const WORDS = ['POW!', 'WHAM!', 'BAM!', 'THWACK!'];
 
   let root, cv, cx, img = {}, raf = 0, last = 0, W = 0, H = 0, dpr = 1, base = 'game/';
+  let rot = false; // game turned sideways on an upright phone
   let st, held, btn = {}, paused = false, api = {}, easy = false, dmgK = 1, seeK = 1; // modes: easy = practice (much less damage, slow to spot you, no starting over), medium = in between, hard = full
 
   const css = `
@@ -356,6 +357,7 @@
     const steer = e => {
       const r = stick.getBoundingClientRect(), R = r.width * 0.36, now = performance.now();
       let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      if (rot) [dx, dy] = [dy, -dx]; // screen is turned: the player's right is the screen's down
       const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
       knob.style.transform = `translate(${dx}px,${dy}px)`;
       if (!held || !st) return;
@@ -523,9 +525,15 @@
   function resize() {
     if (!root) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // phones that stay upright (rotation lock, or apps like Instagram that won't turn): turn the game sideways ourselves
+    const iw = window.innerWidth, ih = window.innerHeight, touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    rot = touch && ih > iw;
+    root.classList.toggle('rot', rot);
+    if (rot) Object.assign(root.style, { inset: 'auto', top: '0px', left: '0px', width: ih + 'px', height: iw + 'px', transformOrigin: 'top left', transform: `translateX(${iw}px) rotate(90deg)` });
+    else Object.assign(root.style, { inset: '', top: '', left: '', width: '', height: '', transformOrigin: '', transform: '' });
     W = root.clientWidth; H = root.clientHeight;
-    paused = H > W && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); // phones held upright
-    root.classList.toggle('portrait', paused);
+    paused = false;
+    root.classList.toggle('portrait', false);
     if (paused && held) held.l = held.r = held.u = held.d = false;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
