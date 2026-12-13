@@ -93,6 +93,7 @@
 .tod-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;z-index:2}
 .tod-x{width:40px;height:40px;border-radius:50%;border:1px solid #fff3;background:#0008;color:#fff;font:700 18px Inter,sans-serif;cursor:pointer;flex:none}
 .tod-title{flex:1;text-align:center;font:400 18px Anton,Impact,sans-serif;letter-spacing:.06em;margin-right:50px}
+.tod-mus{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:3;width:38px;height:38px;font-size:18px}
 .tod-tip{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));z-index:2;background:#0b0b0bdd;border:1px solid #c8f03166;color:#fff;border-radius:999px;padding:8px 16px;font:600 14px Inter,sans-serif;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s;opacity:0;pointer-events:none}
 .tod-tip b{color:#c8f031}
 .tod-pad{position:absolute;left:0;right:0;bottom:0;padding:0 14px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;z-index:2;pointer-events:none}
@@ -222,6 +223,28 @@
   }
 
   // ---------- setup ----------
+  // ---------- music: two beats that take turns (random one first, then back and forth) ----------
+  const TRACKS = ['track1.mp3', 'track2.mp3'];
+  let mus = null, musIdx = 0, musOn = true;
+  try { musOn = localStorage.getItem('tod_music') !== 'off'; } catch (_) {}
+  function musicPlay() {
+    if (!mus || !musOn) return;
+    const p = mus.play(); if (p && p.catch) p.catch(() => { if (root) root.addEventListener('pointerdown', musicPlay, { once: true }); }); // phones need a tap first
+  }
+  function musicStart() {
+    musicStop();
+    musIdx = Math.random() < 0.5 ? 0 : 1;
+    mus = new Audio(base + TRACKS[musIdx]); mus.volume = 0.45; mus.preload = 'auto';
+    mus.addEventListener('ended', () => { if (!mus) return; musIdx = 1 - musIdx; mus.src = base + TRACKS[musIdx]; musicPlay(); }); // next song
+    musicPlay();
+  }
+  function musicStop() { if (mus) { mus.pause(); mus.src = ''; mus = null; } }
+  function musicToggle() {
+    musOn = !musOn; try { localStorage.setItem('tod_music', musOn ? 'on' : 'off'); } catch (_) {}
+    const b = root && root.querySelector('[data-k=music]'); if (b) { b.textContent = musOn ? '\u266B' : '\u266B\u0338'; b.setAttribute('aria-label', musOn ? 'Turn music off' : 'Turn music on'); b.style.opacity = musOn ? 1 : 0.5; }
+    if (musOn) musicPlay(); else if (mus) mus.pause();
+  }
+
   async function start(path, opts) {
     if (root) return;
     base = path || base; api = opts || {};
@@ -234,12 +257,15 @@
 <div><div class="tod-col"><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
 <div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>TURN YOUR PHONE SIDEWAYS</b><p>Threads of Deception is played in landscape, with both thumbs on the controls.</p></div>
+<button class="tod-x tod-mus" data-k="music" aria-label="Turn music off">\u266B</button>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
     ['hide', 'atk', 'super'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
     bind();
+    if (!musOn) { musOn = true; musicToggle(); musOn = false; } // show the music button as off
+    musicStart(); // started right from the Play tap so phones allow the sound
     try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); }
     catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
     img.e_hide_dark = shade(img.e_hide);
@@ -263,6 +289,7 @@
     return c;
   }
   function stop() {
+    musicStop();
     if (raf) saveRun();
     cancelAnimationFrame(raf); raf = 0; document.removeEventListener('visibilitychange', vis);
     window.removeEventListener('resize', resize); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
@@ -270,7 +297,7 @@
     document.documentElement.style.overflow = '';
     call('onExit');
   }
-  function vis() { if (document.hidden && raf) saveRun(); }
+  function vis() { if (document.hidden && raf) saveRun(); if (mus) { if (document.hidden) mus.pause(); else musicPlay(); } }
   function comic(done) {
     const box = document.createElement('div'); box.className = 'tod-comic';
     let i = 0, timer;
@@ -326,6 +353,7 @@
   }
   function press(k, on) {
     if (k === 'exit') { if (!on) stop(); return; }
+    if (k === 'music') { if (!on) musicToggle(); return; }
     if (!st) return;
     if (k === 'l' || k === 'r' || k === 'u' || k === 'd') { held[k] = on; return; }
     if (k === 'hide') { if (on) hideOrDodge(); return; }
