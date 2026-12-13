@@ -41,7 +41,7 @@
   const BUM_S = 1.45; // dumpster + pop-out drawn bigger so he's his full size when he jumps out
   // guard dogs: burst out of the loading-dock doors every so often while you're in the dock
   const DOG_DOORS = [3560, 4040, 4520, 5000, 5480, 5960], DOG_MAX = 3;
-  const dogGap = () => 7 + Math.random() * 6; // seconds between dogs
+  const dogGap = () => 8 + Math.random() * 6; // seconds between dogs
   const WORK_SEE = ['That\'s him! The designer!', 'It\'s the guy whose designs we copied!', 'Don\'t let him reach the boss!', 'He knows! Stop him!', 'Hey! You can\'t be in here!'];
   // ---- longer level (Dec 13): the alley, dock and sewing floor each got one more stretch ----
   // everything above was placed for a 3+3+2 layout; slide the dock and factory parts over, then fill the new stretches
@@ -162,7 +162,7 @@
   function newBum() {
     return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 5 });
   }
-  function newGuard(g) { if (g.mq) return Object.assign(newGuard(Object.assign({}, g, { mq: 0 })), { mq: true, state: 'still', hp: 4, pt: 0, alive: Math.random() < 0.55, trig: 80 + Math.random() * 180 }); if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function newGuard(g) { if (g.mq) return Object.assign(newGuard(Object.assign({}, g, { mq: 0 })), { mq: true, state: 'still', hp: 4, pt: 0, alive: Math.random() < 0.45, trig: 80 + Math.random() * 180 }); if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -394,7 +394,7 @@
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
-    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < 0.4) {
+    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < 0.36) {
       pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = 0; g.flurry = Math.max(g.flurry, 1); g.vx = dir * 60; return; // blocks, then punches right back
     }
     g.hp -= dmg; g.vx = dir * 140;
@@ -637,13 +637,13 @@
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
-            st.hp -= g.dog ? 15 : g.atk === 'swing' ? 24 : 14; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.hp -= g.dog ? 13 : g.atk === 'swing' ? 22 : 13; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
             st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.85 : 0.12; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
           // punches come in random bursts of 1-4 with tiny gaps, then an unpredictable pause
           if (g.atk === 'punch' && g.flurry > 0) { g.flurry--; g.cd = 0.18 + Math.random() * 0.12; }
-          else g.cd = 0.36 + Math.random() * 0.5;
+          else g.cd = 0.4 + Math.random() * 0.55;
         }
         return;
       }
@@ -661,7 +661,7 @@
           if (g.atk === 'punch') g.flurry = (Math.random() * 3) | 0; // 0-2 extra punches follow
         }
         if (g.atk === 'swing') g.whiff = 0;
-        g.wind = g.dog ? 0.28 + Math.random() * 0.2 : g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
+        g.wind = g.dog ? 0.32 + Math.random() * 0.22 : g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
       }
       if (g.dog && dist > 800) { g.state = 'flee'; }
       else if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
@@ -685,7 +685,7 @@
     const inFront = dx * g.dir > 0, inBeam = inFront && dist < BEAM && Math.abs(dz) < coneZ(g, dist);
     let rate = 0;
     if (!st.hidden && st.superT < 0) {
-      if (inBeam) rate = st.mode === 'walk' ? 2.0 : st.mode === 'air' ? 2.9 : st.mode === 'sneak' ? 0.6 : 1.0;
+      if (inBeam) rate = st.mode === 'walk' ? 1.85 : st.mode === 'air' ? 2.75 : st.mode === 'sneak' ? 0.6 : 1.0;
       // he hears footsteps close by, even behind him or off to the side of the floor
       else if (dist < 170 && Math.abs(dz) < (inDock(g) ? 130 : 40)) rate = st.mode === 'air' ? 1.2 : st.mode === 'walk' ? (dist < 90 ? 0.9 : 0.55) : 0;
       if (inBeam && dist < 70) rate = 3;
@@ -843,7 +843,7 @@
         if (g.wait <= 0) { // POP!
           g.state = 'pop'; g.pt = 0; g.pops++; g.x = dx0; g.z = 3; g.dir = st.x >= dx0 ? 1 : -1; g.wait = -1;
           g.say = pick(BUM_LINES); g.sayT = 2.4; st.shake = 0.35; st.meter = Math.min(0.95, st.meter + 0.25);
-          g.fight = Math.random() < 0.75; tip('bum', 'Watch out for the dumpsters. Somebody <b>lives</b> in there');
+          g.fight = Math.random() < 0.7; tip('bum', 'Watch out for the dumpsters. Somebody <b>lives</b> in there');
         }
       } else if (d > 270) { g.wait = -1; g.at = DUMPS.findIndex(x => x > st.x + 300); } // you got past: he moves to a dumpster up ahead
       return;
