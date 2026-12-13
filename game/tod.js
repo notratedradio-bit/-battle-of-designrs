@@ -34,10 +34,13 @@
   const DUMPS = [760, 1720, 2430], BUM_LINES = ['Hey! Get off my house!', 'Hey, watch yourself!', 'Hey! What are y\'all doing?!', 'This is MY alley!', 'Who\'s out there?!', 'Keep it down, I\'m sleeping!'],
     BUM_FIGHT = ['You want some?!', 'Get outta here!', 'Come on then!'], BUM_QUIT = ['Alright, alright! Keep walking!', 'Fine! Just stay off my stuff!', 'Ow! I\'m going back to bed!'];
   const BUM_S = 1.45; // dumpster + pop-out drawn bigger so he's his full size when he jumps out
+  // guard dogs: burst out of the loading-dock doors every so often while you're in the dock
+  const DOG_DOORS = [3560, 4040, 4520, 5000, 5480, 5960], DOG_MAX = 2;
+  const dogGap = () => 9 + Math.random() * 8; // seconds between dogs
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -131,14 +134,14 @@
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
-      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0,
+      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4,
     };
     held = { l: false, r: false, u: false, d: false };
   }
   function respawn() {
     const cpx = CHECKPOINTS[st.cp];
-    st.guards = st.guards.map((g, i) => g.bum ? (g.state === 'gone' || g.state === 'lurk' ? g : Object.assign(newBum(), { at: g.at, pops: g.pops })) : ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
-    Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1 });
+    st.guards = st.guards.filter(g => !g.dog).map((g, i) => g.bum ? (g.state === 'gone' || g.state === 'lurk' ? g : Object.assign(newBum(), { at: g.at, pops: g.pops })) : ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
+    Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1, dogT: 5 });
     held.l = held.r = held.u = held.d = false;
     saveRun();
   }
@@ -334,19 +337,21 @@
     tip('fight', st.x < RAMP ? 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches' : 'He saw you! <b>ATTACK</b>. Step up or down to dodge his punches');
   }
   function knockOut(g, dir, push) {
+    if (g.dog) { g.state = 'flee'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.6; g.dir = dir; pop(g.x, GROUND - 120, 'AROOO!', '#ffd21f', 24); st.kos++; addPower(6); return; }
     if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
-    if (!unblockable && g.state === 'alert' && g.dir === -dir && Math.random() < 0.33) {
+    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < 0.33) {
       pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = 0; g.flurry = Math.max(g.flurry, 1); g.vx = dir * 60; return; // blocks, then punches right back
     }
     g.hp -= dmg; g.vx = dir * 140;
     g.heat = (g.heat || 0) + 1;
-    const tough = g.armor > 0 || (g.wind > 0 && Math.random() < 0.35);
+    const tough = !g.dog && (g.armor > 0 || (g.wind > 0 && Math.random() < 0.35));
     if (g.heat >= 3 && !tough) { g.armor = 1.0; g.heat = 0; }
     if (tough) pop(g.x, GROUND - 170, 'TOUGH!', '#ff9f43', 22); // took the hit without flinching
+    else if (g.dog) { g.hurt = 0.3; g.wind = 0; g.cd = 0.5; pop(g.x, GROUND - 110, 'YELP!', '#ffd21f', 24); }
     else { g.hurt = 0.22; g.wind = 0; g.cd = 0; g.flurry = 1; pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); } // flinches, then counters
     st.shake = 0.18;
     addPower(5);
@@ -362,7 +367,7 @@
     if (bp) { st.back = [st.x, st.z]; st.x = bp[0]; st.z = Math.max(0, bp[1] - 12); } // step in behind it
     st.hidden = true; st.hides--; st.rollsToHide = 0; held.l = held.r = held.u = held.d = false;
     // the guards lose track of you
-    st.guards.forEach(g => { if (g.state === 'alert' && Math.abs(g.x - st.x) < 900) { g.state = 'sus'; g.wind = 0; g.flurry = 0; pop(g.x, GROUND - 200, 'Where\'d he go?', '#ffd21f', 22); } });
+    st.guards.forEach(g => { if (g.state === 'alert' && Math.abs(g.x - st.x) < 900) { g.state = 'sus'; g.wind = 0; g.flurry = 0; if (!g.dog) pop(g.x, GROUND - 200, 'Where\'d he go?', '#ffd21f', 22); } });
     st.meter = Math.min(st.meter, 0.6);
     tip('hidden', 'Hidden! Your health refills while you stay here. Collect <b>3 fabric rolls</b> to earn another hide');
   }
@@ -528,7 +533,9 @@
 
     // guards
     let seeing = false;
+    spawnDogs(dt);
     st.guards.forEach(g => updGuard(g, dt, () => { seeing = true; }));
+    if (st.guards.length > 14) st.guards = st.guards.filter(g => !(g.dog && g.state === 'gone'));
     if (st.guards.some(g => g.state === 'alert')) st.meter = 1;
     else { if (!seeing) st.meter = Math.max(0, st.meter - dt * 0.35); if (st.meter >= 1) st.meter = 0.99; }
     if (st.guards.some(g => active(g) && Math.abs(g.x - st.x) < 480)) tip('guard', 'Avoid the light. Get <b>behind</b> a guard and tap <b>ATTACK</b>');
@@ -555,6 +562,7 @@
     g.hurt = Math.max(0, g.hurt - dt); g.armor = Math.max(0, (g.armor || 0) - dt); g.heat = Math.max(0, (g.heat || 0) - dt * 0.8);
     if (g.state === 'tied' || g.state === 'gone') return;
     if (g.bum && g.state !== 'alert') return updBum(g, dt);
+    if (g.dog && g.state !== 'alert') return updDog(g, dt);
     if (g.state === 'ko') {
       g.wake -= dt;
       if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
@@ -571,7 +579,7 @@
       if (g.wind > 0) {
         g.wind -= dt;
         if (g.wind <= 0) {
-          g.atkT = 0.3;
+          g.atkT = g.dog ? 0.4 : 0.3; if (g.dog) g.vx = g.dir * 420;
           const reach = g.atk === 'swing' ? 115 : 95, dodged = !lane(g, 30) || (g.atk === 'punch' && st.ducking) || (!st.grounded && (g.atk === 'punch' ? st.y > 50 : st.y > 70));
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
@@ -586,21 +594,23 @@
         }
         return;
       }
-      if (dist > 70) g.x += g.dir * (dist > 200 ? 225 : 170) * dt;
+      if (dist > 70) g.x += g.dir * (g.dog ? (dist > 200 ? 330 : 240) : dist > 200 ? 225 : 170) * dt;
       else if (dist < 40) g.x -= g.dir * 90 * dt;
       const justClose = dist < 110 && (g.lastDist || 999) >= 110;
       g.lastDist = dist;
       if (justClose && g.cd > 0 && Math.random() < 0.45) g.cd = 0; // sometimes jabs the moment you step in
       if (dist < 110 && g.cd <= 0 && Math.abs(dz) < 30) {
-        if (g.flurry > 0) g.atk = 'punch';
+        if (g.dog) { g.atk = 'punch'; g.flurry = 0; g.lunge = 1; }
+        else if (g.flurry > 0) g.atk = 'punch';
         else {
           g.atk = g.whiff >= 3 || (st.ducking && Math.random() < 0.45) || Math.random() < 0.22 ? 'swing' : 'punch';
           if (g.atk === 'punch') g.flurry = (Math.random() * 3) | 0; // 0-2 extra punches follow
         }
         if (g.atk === 'swing') g.whiff = 0;
-        g.wind = g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
+        g.wind = g.dog ? 0.35 + Math.random() * 0.25 : g.atk === 'swing' ? 0.6 : 0.14 + Math.random() * 0.16; // a short warning before each punch
       }
-      if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
+      if (g.dog && dist > 800) { g.state = 'flee'; }
+      else if (g.bum && dist > 520) { g.state = 'retreat'; g.say = 'Yeah, keep running!'; g.sayT = 2; }
       else if (dist > 1400) { g.state = 'patrol'; g.hp = Math.max(g.hp, 1); }
       return;
     }
@@ -632,6 +642,50 @@
     } else if (g.state === 'sus' && st.meter < 0.2) g.state = 'patrol';
   }
 
+  function spawnDogs(dt) {
+    if (st.x < DOCK_X - 60 || st.x > FINISH_X - 250 || st.hidden || st.dead || st.done) return;
+    st.dogT -= dt; if (st.dogT > 0) return;
+    st.dogT = dogGap();
+    if (st.guards.filter(g => g.dog && g.state !== 'gone').length >= DOG_MAX) return;
+    const doors = DOG_DOORS.filter(d => Math.abs(d - st.x) > 180 && Math.abs(d - st.x) < 720);
+    if (!doors.length) return;
+    const n = Math.random() < 0.3 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const d = pick(doors), dog = Object.assign(newGuard({ a: 0, b: 0, x: d + i * 40, dir: st.x > d ? 1 : -1, z: 2 }), { dog: true, state: 'burst', pt: -i * 0.35, hp: 2 });
+      st.guards.push(dog);
+    }
+    st.meter = Math.min(0.95, st.meter + 0.3); st.shake = 0.2;
+    tip('dogs', 'Guard dogs! <b>Punch</b> them twice, or step <b>up or down</b> when they lunge');
+  }
+  function updDog(g, dt) {
+    if (g.state === 'burst') { // barks at the door, then charges
+      g.pt += dt; g.dir = st.x >= g.x ? 1 : -1;
+      if (g.pt > 0 && !g.barked) { g.barked = 1; pop(g.x, GROUND - 120, 'WOOF! WOOF!', '#ff9f43', 26); }
+      if (g.pt > 0.75) { g.state = 'alert'; g.cd = 0.5; }
+      return;
+    }
+    if (g.state === 'flee' || g.state === 'sus' || g.state === 'patrol') { // runs off the way he came
+      g.state = 'flee'; g.x += g.dir * 380 * dt; g.z = Math.max(0, g.z - 60 * dt);
+      if (Math.abs(g.x - st.cam - 400) > 900) g.state = 'gone';
+    }
+  }
+  function drawDog(g, time) {
+    const flip = g.dir < 0;
+    if (g.state === 'gone') return;
+    if (g.state === 'burst') { if (g.pt >= 0) spr(img.d_bark, g.x, flip, { a: Math.min(1, g.pt * 6 + 0.2) }); return; }
+    let im = img.d_ready, y = 0;
+    const run = g.state === 'flee' || (g.state === 'alert' && Math.abs(g.x - st.x) > 90 && !g.wind && !g.hurt);
+    if (g.state === 'alert' && g.atkT > 0) { im = img.d_pounce; y = -18; }
+    else if (g.hurt) im = img.d_ready;
+    else if (g.wind > 0) im = Math.floor(time * 8) % 2 ? img.d_bark : img.d_ready;
+    else if (run) { im = Math.floor(time * 9) % 2 ? img.d_pounce : img.d_ready; y = im === img.d_pounce ? -10 : 0; }
+    spr(im, g.x, flip, { y, a: g.hurt && Math.floor(time * 30) % 2 ? 0.5 : 1 });
+    if (g.state === 'alert') {
+      if (g.wind > 0) label('!', g.x, GROUND - 105, '#e0201b', 24);
+      cx.fillStyle = '#0009'; cx.fillRect(g.x - 20, GROUND - 98, 40, 5);
+      cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 20, GROUND - 98, 40 * Math.max(0, g.hp) / 2, 5);
+    }
+  }
   function updBum(g, dt) {
     const dx0 = DUMPS[g.at];
     if (g.state === 'lurk') {
@@ -731,6 +785,7 @@
   }
   function drawGuard(g, time) {
     if (g.bum) { if (g.state !== 'lurk' && g.state !== 'gone') drawBum(g, time); return; }
+    if (g.dog) return drawDog(g, time);
     const flip = g.dir < 0;
     if (g.sayT > 0 && active(g)) bubble(g.x, GROUND - 215, g.say);
     if (g.state === 'gone') return;

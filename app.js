@@ -1217,7 +1217,7 @@ function playTOD(btn) {
   const go = () => window.TOD.start('game/', todApi());
   if (window.TOD) return go();
   if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
-  const s = document.createElement('script'); s.src = 'game/tod.js?v=20';
+  const s = document.createElement('script'); s.src = 'game/tod.js?v=21';
   s.onload = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } go(); };
   s.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } toast('Could not load the game. Check your connection.'); };
   document.head.appendChild(s);
