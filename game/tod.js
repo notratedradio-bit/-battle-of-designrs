@@ -93,7 +93,7 @@
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad1v2.jpg', 'ad2.jpg', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad1v2.jpg', 'ad2.jpg', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -937,7 +937,9 @@
     if (g.atkT > 0) im = img.q_punch;
     else if (g.hurt) { im = img.q_brace; a = Math.floor(time * 30) % 2 ? 0.5 : 1; }
     else if (g.wind > 0) im = img.q_aggro;
-    spr(im, g.x, flip, { a });
+    const walking = !g.hurt && !(g.atkT > 0) && !(g.wind > 0) && Math.abs(st.x - g.x) > 72; // stiff, creepy walk toward Ethan
+    if (walking) spr(img['q_walk' + (((Math.floor(g.x / 15) * g.dir) % 8 + 8) % 8)], g.x, flip, { y: 7 });
+    else spr(im, g.x, flip, { a });
     if (g.wind > 0) label('!', g.x, GROUND - 185, '#e0201b', 26);
     cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 176, 52, 6);
     cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 176, 52 * Math.max(0, g.hp) / 4, 6);
