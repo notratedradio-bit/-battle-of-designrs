@@ -77,7 +77,8 @@
   const DOOR_X = SEW_X - 100; // sits on the room's right-hand door
   // two doors: dock -> back room (left door of the room), back room -> factory (right door)
   const DOOR_STOP = 112, DOOR_Z = 40; // Ethan stops this far left of a closed door (it blocks the whole floor, no way around); doors stand on this floor lane
-  const DOORS = [ROOM_X + 110, DOOR_X], DOOR_SIGN = [['PRIVATE', 'KEEP OUT'], ['VENEER HOUSE', 'STAFF ONLY']];
+  const DOORS = [], // doors taken out (Dec 13): you walk straight from the dock into the back room, then into the factory
+    DOORS_OFF = [ROOM_X + 110, DOOR_X], DOOR_SIGN = [['PRIVATE', 'KEEP OUT'], ['VENEER HOUSE', 'STAFF ONLY']];
   { // the back room was added between the dock and the factory: slide everything in the factory over by one stretch
     const SH = x => x >= ROOM_X ? x + TILE : x;
     PROPS.forEach(p => { p[0] = SH(p[0]); }); ROLLS.forEach(r => { r[0] = SH(r[0]); }); BOLTS.forEach(b => { b[0] = SH(b[0]); });
@@ -685,9 +686,9 @@
     else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
     if (!st.grounded) st.mode = 'air';
     if (st.ducking) st.mode = 'duck';
-    const part = st.x >= SEW_X ? 2 : st.x >= DOORS[0] - 20 ? 3 : st.x >= DOCK_X ? 1 : 0; // 3 = the back room
+    const part = st.x >= SEW_X ? 2 : st.x >= ROOM_X ? 3 : st.x >= DOCK_X ? 1 : 0; // 3 = the back room
     st.maxPart = Math.max(st.maxPart || 0, part === 3 ? 1 : part); st.maxX = Math.max(st.maxX || 0, st.x); track(false);
-    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR', 'LEVEL 1 · THE BACK ROOM'][part] + (api.mode ? ' · ' + api.modeName.toUpperCase() : ''); if (part === 1) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
+    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR', 'LEVEL 1 · THE BACK ROOM'][part] + (api.mode ? ' · ' + api.modeName.toUpperCase() : ''); if (part === 1) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); else if (part === 2) pop(st.x + 120, GROUND - 230, 'VENEER HOUSE FACTORY', '#ffffff', 30); }
     st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
       if (st.x <= a - 30 || st.x >= b + 30) return;
@@ -1259,7 +1260,7 @@
     PROPS.forEach(p => { if (p[0] > st.cam - 200 && p[0] < st.cam + vw + 200) L.push([p[1], p[0], () => spr(img[p[2]], p[0], false)]); });
     if (st.miaT < 1) L.push([8, 300, () => { spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 }); if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.'); }]);
     { const mx = ROOM_X + 640; // Mia waits in the back room
-      if (mx > st.cam - 200 && mx < st.cam + vw + 200) L.push([40, mx, () => { spr(img.m_talk, mx, st.x < mx); if (st.x > ROOM_X + 120 && st.x < SEW_X && !st.doorOpen[1]) bubble(mx, GROUND - 178, 'Now we\'re about to go into the\nVeneer House warehouse. Be ready.'); }]); }
+      if (mx > st.cam - 200 && mx < st.cam + vw + 200) L.push([40, mx, () => { spr(img.m_talk, mx, st.x < mx); if (st.x > ROOM_X + 120 && st.x < SEW_X - 150) bubble(mx, GROUND - 178, 'Now we\'re about to go into the\nVeneer House warehouse. Be ready.'); }]); }
     L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
     DUMPS.forEach(dx => { if (dx > st.cam - 200 && dx < st.cam + vw + 200) L.push([2, dx, () => spr(img.b_dump, dx, false, { s: BUM_S })]); });
     st.guards.forEach(g => L.push([g.z - (active(g) ? 0 : 0.5), g.x, () => drawGuard(g, time)]));
