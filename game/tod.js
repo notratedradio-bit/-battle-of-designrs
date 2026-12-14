@@ -93,7 +93,7 @@
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad1v2.jpg', 'ad2.jpg', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad1v2.jpg', 'ad2.jpg', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -896,7 +896,10 @@
       else if (g.wind > 0) im = g.atk === 'swing' ? img.w_swing : img.w_stance;
       else if (g.hurt) { im = img.w_stance; a = Math.floor(time * 30) % 2 ? 0.45 : 1; y = 4; }
     }
-    if (g.state === 'alert' && g.hurt) { cx.save(); cx.translate(g.x, GROUND); cx.rotate((flip ? 1 : -1) * 0.12); cx.translate(-g.x, -GROUND); spr(im, g.x, flip, { a, y }); cx.restore(); }
+    // walking: 8-frame walk cycle (art faces right), stepped by distance so the feet don't slide
+    const walking = g.state === 'back' || (g.state === 'alert' && !g.hurt && !(g.atkT > 0) && !(g.wind > 0) && Math.abs(st.x - g.x) > 72);
+    if (walking) { const f = ((Math.floor(g.x / 15) * g.dir) % 8 + 8) % 8; spr(img['w_walk' + f], g.x, g.dir < 0, { y: 7 }); }
+    else if (g.state === 'alert' && g.hurt) { cx.save(); cx.translate(g.x, GROUND); cx.rotate((flip ? 1 : -1) * 0.12); cx.translate(-g.x, -GROUND); spr(im, g.x, flip, { a, y }); cx.restore(); }
     else spr(im, g.x, flip, { a, y });
     if (g.sayT > 0 && g.state !== 'sew') bubble(g.x, GROUND - 175, g.say);
     if (g.state === 'alert') {
