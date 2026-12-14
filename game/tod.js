@@ -76,6 +76,7 @@
   // steel door from the loading dock into the factory: Ethan has to open it
   const DOOR_X = SEW_X - 100; // sits on the room's right-hand door
   // two doors: dock -> back room (left door of the room), back room -> factory (right door)
+  const DOOR_STOP = 100; // Ethan stops this far left of a closed door (it blocks the whole floor, no way around)
   const DOORS = [ROOM_X + 110, DOOR_X], DOOR_SIGN = [['PRIVATE', 'KEEP OUT'], ['VENEER HOUSE', 'STAFF ONLY']];
   { // the back room was added between the dock and the factory: slide everything in the factory over by one stretch
     const SH = x => x >= ROOM_X ? x + TILE : x;
@@ -86,7 +87,7 @@
     CHECKPOINTS.push(ROOM_X + 140); CHECKPOINTS.sort((a, b) => a - b);
     PACKS.push([ROOM_X + 420, 70]); // a breather before the factory
   }
-  const nearDoor = () => fighting() ? -1 : DOORS.findIndex((x, i) => !st.doorOpen[i] && st.doorT[i] == null && Math.abs(st.x - (x - 30)) < 70);
+  const nearDoor = () => fighting() ? -1 : DOORS.findIndex((x, i) => !st.doorOpen[i] && st.doorT[i] == null && Math.abs(st.x - (x - DOOR_STOP)) < 60); // you have to walk right up to it
   const LAYOUT = 3; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
@@ -188,7 +189,7 @@
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
       guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
-      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0, doorOpen: [false, false], doorT: [null, null],
+      miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0, doorOpen: [false, false], doorT: [null, null], doorPass: [false, false], doorC: [null, null],
     };
     held = { l: false, r: false, u: false, d: false };
   }
@@ -233,7 +234,7 @@
     const cp = Math.max(0, Math.min(CHECKPOINTS.length - 1, s.cp | 0)), cpx = CHECKPOINTS[cp];
     (s.rolls || []).forEach(i => { if (st.rolls[i]) st.rolls[i].got = true; });
     st.guards.forEach((g, i) => { if (GUARDS[i] && GUARDS[i].b < cpx) g.state = 'gone'; });
-    DOORS.forEach((x, i) => { if (cpx > x) st.doorOpen[i] = true; });
+    DOORS.forEach((x, i) => { if (cpx > x) { st.doorOpen[i] = true; st.doorPass[i] = true; st.doorC[i] = 9; } });
     const bm = st.guards.find(g => g.bum); if (bm) { bm.at = DUMPS.findIndex(d => d > cpx + 200); if (bm.at < 0) bm.state = 'gone'; }
     Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, deaths: Math.min(LIVES - 1, s.deaths | 0), inv: 1.2 });
     st.miaT = 1; st.tips.move = 1;
@@ -312,7 +313,7 @@
     const at = { dock: DOCK_X + 80, sew: SEW_X + 80 }[api.startAt];
     if (at) { // jump straight to a later part of the level (practice)
       st.cp = CHECKPOINTS.filter(c => c <= at).length - 1;
-      Object.assign(st, { x: at, z: 60, miaT: 1, tips: { move: 1 }, doorOpen: DOORS.map(x => at > x), doorT: [null, null] });
+      Object.assign(st, { x: at, z: 60, miaT: 1, tips: { move: 1 }, doorOpen: DOORS.map(x => at > x), doorT: [null, null], doorPass: DOORS.map(x => at > x), doorC: DOORS.map(x => at > x ? 9 : null) });
       st.guards.forEach((g, i) => { if (g.bum || (GUARDS[i] && GUARDS[i].b < at)) g.state = 'gone'; });
       st.rolls.forEach(r => { if (r.x < at) r.got = true; }); st.got = 0;
       pop(at + 100, GROUND - 230, api.modeName.toUpperCase() + ' MODE', '#c8f031', 26);
@@ -695,7 +696,10 @@
     });
     DOORS.forEach((x, i) => {
       if (st.doorT[i] != null && !st.doorOpen[i]) { st.doorT[i] += dt; if (st.doorT[i] > 0.7) { st.doorOpen[i] = true; if (i === 1) pop(x + 60, GROUND - 230, 'VENEER HOUSE FACTORY', '#ffffff', 26); } }
-      if (!st.doorOpen[i] && st.x > x - 30) { st.x = x - 30; tip('door' + i, i ? 'The door into the factory. Tap <b>OPEN</b> to go inside' : 'A door. Tap <b>OPEN</b> to go through'); }
+      if (st.doorOpen[i] && !st.doorPass[i] && st.x > x + 130) { st.doorPass[i] = true; st.doorC[i] = 0; } // walked through: it swings shut behind you
+      if (st.doorC[i] != null) st.doorC[i] += dt;
+      if (st.doorPass[i] && st.x < x + 75) st.x = x + 75; // no going back
+      if (!st.doorOpen[i] && st.x > x - DOOR_STOP) { st.x = x - DOOR_STOP; tip('door' + i, i ? 'The door into the factory. Tap <b>OPEN</b> to go inside' : 'A door. Tap <b>OPEN</b> to go through'); }
     });
     // cover is solid: jump over it, or walk around it (▲ to go behind, ▼ in front in the dock)
     PROPS.forEach(p => {
@@ -1186,37 +1190,46 @@
       const lg = cx.createRadialGradient(bx, BB_TOP + h * 0.5, 10, bx, BB_TOP + h * 0.5, BB_W * 0.7); // a little light on it so it pops at night
       lg.addColorStop(0, 'rgba(255,240,200,.10)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(x - 40, BB_TOP - 20, BB_W + 80, h + 40);
     });
-    DOORS.forEach((dx, di) => { // side-view doors, like a platformer: closed it's a thin plank in the doorway,
-      // opening it swings toward you on its hinge until you see its whole face, standing open to the right
-      const open = st.doorOpen[di], dt0 = st.doorT[di];
-      if (dx < st.cam - 260 || dx > st.cam + vw + 260) return;
-      const dw = 118, dh = 250, t = 16, top = GROUND - dh;
-      const pr = open ? 1 : dt0 != null ? Math.min(1, dt0 / 0.7) : 0, ang = (1 - Math.pow(1 - pr, 3)) * Math.PI / 2;
-      const w = t + (dw - t) * Math.sin(ang), x0 = dx - t / 2; // the door's visible width grows as it turns to face you
-      // frame: header beam and the wall edge the door hangs on
-      { // the wall the door sits in, seen from the side: comes down from the ceiling to the top of the doorway
-        const wg = cx.createLinearGradient(dx - 30, 0, dx + 30, 0); wg.addColorStop(0, '#0d0e10'); wg.addColorStop(0.5, '#24272b'); wg.addColorStop(1, '#0d0e10');
-        cx.fillStyle = wg; cx.fillRect(dx - 30, 0, 60, top); cx.strokeStyle = '#000'; cx.lineWidth = 2; cx.strokeRect(dx - 30, -2, 60, top + 2);
-        cx.fillStyle = '#16181b'; cx.fillRect(dx - 30, top - 8, 60, 8); cx.fillRect(dx - 26, top, 10, dh); // door frame
+    DOORS.forEach((D, di) => { // a thick riveted steel wall section seen at an angle, with the door set into its side
+      if (D < st.cam - 320 || D > st.cam + vw + 320) return;
+      const KX = 0.78, KY = 0.34, ZB = 120, T = 40, X0 = D - 62, XS = X0 + T, TOP = 70; // depth runs up and to the right
+      const P = (x, y, z) => [x + z * KX, y - z * KY];
+      const poly = (pts, fill, stroke, lw) => { cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw || 2; cx.stroke(); } };
+      const rivet = (x, y) => { cx.fillStyle = '#9aa2aa'; cx.beginPath(); cx.arc(x, y, 2.2, 0, 7); cx.fill(); cx.fillStyle = '#2a2e33'; cx.beginPath(); cx.arc(x + 0.8, y + 0.8, 1.2, 0, 7); cx.fill(); };
+      // top cap and the angled side face (the door is in this face)
+      poly([P(X0, TOP, 0), P(XS, TOP, 0), P(XS, TOP, ZB), P(X0, TOP, ZB)], '#7b838b', '#111');
+      const sg = cx.createLinearGradient(XS, 0, XS + ZB * KX, 0); sg.addColorStop(0, '#5f666e'); sg.addColorStop(1, '#3e444a');
+      poly([P(XS, TOP, 0), P(XS, TOP, ZB), P(XS, GROUND, ZB), P(XS, GROUND, 0)], sg, '#111', 3);
+      // front face (facing you)
+      const fg = cx.createLinearGradient(X0, 0, XS, 0); fg.addColorStop(0, '#4b5158'); fg.addColorStop(1, '#6b737b');
+      poly([P(X0, TOP, 0), P(XS, TOP, 0), P(XS, GROUND, 0), P(X0, GROUND, 0)], fg, '#111', 3);
+      for (let y = TOP + 14; y < GROUND - 6; y += 34) { rivet(X0 + 8, y); rivet(XS - 8, y); }
+      cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = 1.5; for (let y = TOP + 80; y < GROUND; y += 90) { cx.beginPath(); cx.moveTo(X0, y); cx.lineTo(XS, y); cx.stroke(); }
+      // doorway in the side face
+      const Z1 = 14, Z2 = 104, HD = 238, YT = GROUND - HD, FR = 7;
+      poly([P(XS, YT - FR, Z1 - FR), P(XS, YT - FR, Z2 + FR), P(XS, GROUND, Z2 + FR), P(XS, GROUND, Z1 - FR)], '#2c3136', '#0b0b0b', 2); // frame
+      for (const z of [Z1 - 4, Z2 + 4]) for (let y = YT + 20; y < GROUND - 10; y += 40) rivet(...P(XS, y, z));
+      // how far the door is open (0 = shut, 1 = wide open): opens when you tap OPEN, swings shut after you walk through
+      const op = st.doorT[di] != null ? Math.min(1, st.doorT[di] / 0.7) : 0, cl = st.doorC[di] != null ? Math.min(1, st.doorC[di] / 0.6) : 0;
+      const e = t => 1 - Math.pow(1 - t, 3), amt = st.doorOpen[di] || op ? (st.doorPass[di] ? 1 - e(cl) : e(op)) : 0, ang = amt * Math.PI / 2;
+      if (amt > 0.01) poly([P(XS, YT, Z1), P(XS, YT, Z2), P(XS, GROUND, Z2), P(XS, GROUND, Z1)], '#07080a'); // dark doorway behind
+      // the door: hinged on the far edge of the doorway, swings out toward you and to the right
+      const DW = Z2 - Z1, fx = XS + DW * Math.sin(ang), fz = Z2 - DW * Math.cos(ang);
+      const q = [P(XS, YT, Z2), P(fx, YT, fz), P(fx, GROUND, fz), P(XS, GROUND, Z2)];
+      const dg = cx.createLinearGradient(q[1][0], 0, q[0][0], 0); dg.addColorStop(0, '#727a82'); dg.addColorStop(1, '#4f565d');
+      poly(q, dg, '#111', 3);
+      const L2 = (u, v) => { const x = XS + (fx - XS) * u, z = Z2 + (fz - Z2) * u; return P(x, YT + HD * v, z); }; // point on the door: u from hinge to free edge, v top to bottom
+      poly([L2(0.12, 0.06), L2(0.88, 0.06), L2(0.88, 0.44), L2(0.12, 0.44)], null, 'rgba(20,22,26,.8)', 2);
+      poly([L2(0.12, 0.52), L2(0.88, 0.52), L2(0.88, 0.94), L2(0.12, 0.94)], null, 'rgba(20,22,26,.8)', 2);
+      const [hx, hy] = L2(0.86, 0.5); cx.fillStyle = '#c9a43a'; cx.fillRect(hx - 3, hy - 9, 6, 18); cx.fillRect(hx - 9, hy - 3, 10, 5); // brass handle
+      if (amt > 0.6) { // the sign reads once the door faces you
+        const [sx, sy] = L2(0.5, 0.18), wdt = Math.abs(L2(1, 0.18)[0] - L2(0, 0.18)[0]) / DW;
+        cx.save(); cx.translate(sx, sy); cx.scale(Math.min(1, wdt), 1);
+        cx.fillStyle = '#0b0b0b'; cx.fillRect(-40, -14, 80, 28); cx.strokeStyle = '#c9a43a'; cx.lineWidth = 1.5; cx.strokeRect(-40, -14, 80, 28);
+        cx.fillStyle = '#e8d9a8'; cx.font = '400 11px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillText(DOOR_SIGN[di][0], 0, -5); cx.font = '400 7px Anton, Impact, sans-serif'; cx.fillText(DOOR_SIGN[di][1], 0, 7); cx.restore();
       }
-      const pg = cx.createLinearGradient(x0, 0, x0 + w, 0);
-      pg.addColorStop(0, '#4a5057'); pg.addColorStop(0.15, '#6a7178'); pg.addColorStop(1, '#3c4147');
-      cx.fillStyle = pg; cx.fillRect(x0, top, w, dh); cx.strokeStyle = '#111'; cx.lineWidth = 3; cx.strokeRect(x0, top, w, dh);
-      if (w > 40) { // the face: panels, handle, sign
-        const f = (w - t) / (dw - t), px = x0 + t * 0.5, pw = w - t;
-        cx.strokeStyle = 'rgba(20,22,26,.85)'; cx.lineWidth = 2;
-        cx.strokeRect(px + 10 * f, top + 20, pw - 20 * f, dh * 0.38); cx.strokeRect(px + 10 * f, top + dh * 0.5, pw - 20 * f, dh * 0.42);
-        cx.fillStyle = '#c9a43a'; cx.fillRect(x0 + w - 20 * f, top + dh * 0.5 - 4, 12 * f, 8); // handle on the free edge
-        if (f > 0.55) {
-          cx.save(); cx.translate(px + pw / 2, top + 49); cx.scale(f, 1);
-          cx.fillStyle = '#0b0b0b'; cx.fillRect(-44, -15, 88, 30); cx.strokeStyle = '#c9a43a'; cx.lineWidth = 1.5; cx.strokeRect(-44, -15, 88, 30);
-          cx.fillStyle = '#e8d9a8'; cx.font = '400 12px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-          cx.fillText(DOOR_SIGN[di][0], 0, -6); cx.font = '400 8px Anton, Impact, sans-serif'; cx.fillText(DOOR_SIGN[di][1], 0, 7); cx.restore();
-        }
-      } else { // edge-on: a sliver of the sign color so it reads as a door, plus the handle sticking out
-        cx.fillStyle = '#c9a43a'; cx.fillRect(x0 - 6, top + dh * 0.5 - 4, 6, 8);
-      }
-      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(x0 + w / 2, GROUND + 4, w / 2 + 6, 5, 0, 0, Math.PI * 2); cx.fill(); // floor shadow
+      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(X0 + 60, GROUND + 6, 90, 7, 0, 0, Math.PI * 2); cx.fill(); // floor shadow
     });
     st.guards.forEach(g => beam(g, time));
     const L = [];
