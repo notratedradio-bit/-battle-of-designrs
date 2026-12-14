@@ -76,7 +76,7 @@
   // steel door from the loading dock into the factory: Ethan has to open it
   const DOOR_X = SEW_X - 100; // sits on the room's right-hand door
   // two doors: dock -> back room (left door of the room), back room -> factory (right door)
-  const DOOR_STOP = 100; // Ethan stops this far left of a closed door (it blocks the whole floor, no way around)
+  const DOOR_STOP = 112, DOOR_Z = 40; // Ethan stops this far left of a closed door (it blocks the whole floor, no way around); doors stand on this floor lane
   const DOORS = [ROOM_X + 110, DOOR_X], DOOR_SIGN = [['PRIVATE', 'KEEP OUT'], ['VENEER HOUSE', 'STAFF ONLY']];
   { // the back room was added between the dock and the factory: slide everything in the factory over by one stretch
     const SH = x => x >= ROOM_X ? x + TILE : x;
@@ -696,9 +696,10 @@
     });
     DOORS.forEach((x, i) => {
       if (st.doorT[i] != null && !st.doorOpen[i]) { st.doorT[i] += dt; if (st.doorT[i] > 0.7) { st.doorOpen[i] = true; if (i === 1) pop(x + 60, GROUND - 230, 'VENEER HOUSE FACTORY', '#ffffff', 26); } }
-      if (st.doorOpen[i] && !st.doorPass[i] && st.x > x + 130) { st.doorPass[i] = true; st.doorC[i] = 0; } // walked through: it swings shut behind you
+      if (st.x > x - DOOR_STOP - 30 && st.x < x + 150 && !st.dead) st.z += (DOOR_Z - st.z) * Math.min(1, dt * 8); // line up with the doorway
+      if (st.doorOpen[i] && !st.doorPass[i] && st.x > x + 145) { st.doorPass[i] = true; st.doorC[i] = 0; } // walked through: it swings shut behind you
       if (st.doorC[i] != null) st.doorC[i] += dt;
-      if (st.doorPass[i] && st.x < x + 75) st.x = x + 75; // no going back
+      if (st.doorPass[i] && st.x < x + 105) st.x = x + 105; // no going back
       if (!st.doorOpen[i] && st.x > x - DOOR_STOP) { st.x = x - DOOR_STOP; tip('door' + i, i ? 'The door into the factory. Tap <b>OPEN</b> to go inside' : 'A door. Tap <b>OPEN</b> to go through'); }
     });
     // cover is solid: jump over it, or walk around it (▲ to go behind, ▼ in front in the dock)
@@ -1037,6 +1038,60 @@
     }
   }
 
+  // ---------- doors: a thick riveted steel wall facing you, door set into it, lit brick passage behind ----------
+  function drawDoor(D, di, front) {
+    const X0 = D - 72, X1 = D + 72, TOP = 40, DL = D - 44, DR = D + 44, HD = 236, YT = GROUND - HD, KX = 0.78, KY = 0.34, ZS = 30;
+    const poly = (pts, fill, stroke, lw) => { cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw || 2; cx.stroke(); } };
+    const rivet = (x, y) => { cx.fillStyle = '#a3abb3'; cx.beginPath(); cx.arc(x, y, 2.3, 0, 7); cx.fill(); cx.fillStyle = '#23272b'; cx.beginPath(); cx.arc(x + 0.8, y + 0.8, 1.1, 0, 7); cx.fill(); };
+    const e = t => 1 - Math.pow(1 - t, 3);
+    const op = st.doorT[di] != null ? Math.min(1, st.doorT[di] / 0.7) : 0, cl = st.doorC[di] != null ? Math.min(1, st.doorC[di] / 0.6) : 0;
+    const amt = st.doorOpen[di] || op ? (st.doorPass[di] ? 1 - e(cl) : e(op)) : 0; // 0 shut ... 1 wide open
+    if (!front) {
+      // side face and top of the wall block (depth goes up and to the right)
+      poly([[X1, TOP], [X1 + ZS * KX, TOP - ZS * KY], [X1 + ZS * KX, GROUND - ZS * KY], [X1, GROUND]], '#3d434a', '#111', 2);
+      poly([[X0, TOP], [X1, TOP], [X1 + ZS * KX, TOP - ZS * KY], [X0 + ZS * KX, TOP - ZS * KY]], '#7b838b', '#111', 2);
+      // the passage behind the doorway: warm light on brick
+      const ig = cx.createLinearGradient(0, YT, 0, GROUND); ig.addColorStop(0, '#6b5238'); ig.addColorStop(1, '#a5845c');
+      cx.fillStyle = amt > 0.01 ? ig : '#0a0b0d'; cx.fillRect(DL, YT, DR - DL, HD);
+      if (amt > 0.01) {
+        cx.strokeStyle = 'rgba(60,40,25,.45)'; cx.lineWidth = 1;
+        for (let y = YT + 12, r = 0; y < GROUND; y += 12, r++) { cx.beginPath(); cx.moveTo(DL, y); cx.lineTo(DR, y); cx.stroke(); for (let x = DL + (r % 2 ? 12 : 0); x < DR; x += 24) { cx.beginPath(); cx.moveTo(x, y - 12); cx.lineTo(x, y); cx.stroke(); } }
+        cx.save(); cx.globalAlpha = 0.28 * amt; const lg = cx.createLinearGradient(DL, 0, DR + 170, 0); lg.addColorStop(0, '#ffe2a8'); lg.addColorStop(1, 'rgba(255,226,168,0)');
+        cx.fillStyle = lg; poly([[DL, GROUND], [DR, GROUND], [DR + 170, GROUND + 70], [DL - 10, GROUND + 70]]); cx.fill(); cx.restore(); // light spilling onto the floor
+      }
+      return;
+    }
+    // front face with the doorway cut out (drawn over Ethan)
+    const fg = cx.createLinearGradient(X0, 0, X1, 0); fg.addColorStop(0, '#5a6168'); fg.addColorStop(0.5, '#6f777f'); fg.addColorStop(1, '#565d64');
+    cx.fillStyle = fg; cx.fillRect(X0, TOP, DL - X0, GROUND - TOP); cx.fillRect(DR, TOP, X1 - DR, GROUND - TOP); cx.fillRect(DL, TOP, DR - DL, YT - TOP);
+    cx.strokeStyle = '#111'; cx.lineWidth = 3; cx.strokeRect(X0, TOP, X1 - X0, GROUND - TOP);
+    cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = 1.5; for (const y of [TOP + 60, TOP + 170]) { cx.beginPath(); cx.moveTo(X0, y); cx.lineTo(X1, y); cx.stroke(); }
+    for (let y = TOP + 16; y < GROUND - 6; y += 34) { rivet(X0 + 9, y); rivet(X1 - 9, y); }
+    // inset door frame (thick, with its inner edge showing on the left)
+    cx.strokeStyle = '#25292e'; cx.lineWidth = 8; cx.strokeRect(DL - 4, YT - 4, DR - DL + 8, HD + 4);
+    poly([[DL, YT], [DL + 9, YT + 7], [DL + 9, GROUND], [DL, GROUND]], 'rgba(0,0,0,.45)');
+    for (let y = YT + 24; y < GROUND - 10; y += 46) { rivet(DL - 12, y); rivet(DR + 12, y); }
+    // the door: hinged on the right side of the doorway, swings out toward you
+    const ang = amt * 2.8, H = DR, DW = DR - DL, fx = H - DW * Math.cos(ang), grow = 1 + 0.12 * Math.sin(ang);
+    const q = [[H, YT], [fx, YT - HD * (grow - 1) * 0.55], [fx, GROUND + HD * (grow - 1) * 0.25], [H, GROUND]];
+    const back = Math.cos(ang) < 0, dg = cx.createLinearGradient(Math.min(fx, H), 0, Math.max(fx, H), 0);
+    dg.addColorStop(0, back ? '#7d858d' : '#6e767e'); dg.addColorStop(1, back ? '#5c636a' : '#4d545b');
+    poly(q, dg, '#111', 3);
+    const L2 = (u, v) => [H + (fx - H) * u, q[0][1] + (q[1][1] - q[0][1]) * u + (GROUND + (q[2][1] - GROUND) * u - (q[0][1] + (q[1][1] - q[0][1]) * u)) * v];
+    if (Math.abs(fx - H) > 14) {
+      poly([L2(0.14, 0.06), L2(0.86, 0.06), L2(0.86, 0.44), L2(0.14, 0.44)], null, 'rgba(20,22,26,.8)', 2);
+      poly([L2(0.14, 0.52), L2(0.86, 0.52), L2(0.86, 0.94), L2(0.14, 0.94)], null, 'rgba(20,22,26,.8)', 2);
+      const [hx, hy] = L2(0.86, 0.5); cx.fillStyle = '#c9a43a'; cx.fillRect(hx - 3, hy - 10, 6, 20); cx.fillRect(hx - (back ? 0 : 10), hy - 3, 10, 5); // brass handle
+      if (!back && Math.abs(fx - H) > DW * 0.6) {
+        const [sx, sy] = L2(0.5, 0.18), k = Math.abs(fx - H) / DW;
+        cx.save(); cx.translate(sx, sy); cx.scale(k, 1);
+        cx.fillStyle = '#0b0b0b'; cx.fillRect(-38, -13, 76, 26); cx.strokeStyle = '#c9a43a'; cx.lineWidth = 1.5; cx.strokeRect(-38, -13, 76, 26);
+        cx.fillStyle = '#e8d9a8'; cx.font = '400 11px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillText(DOOR_SIGN[di][0], 0, -5); cx.font = '400 7px Anton, Impact, sans-serif'; cx.fillText(DOOR_SIGN[di][1], 0, 7); cx.restore();
+      }
+    }
+  }
+
   // ---------- drawing ----------
   function spr(im, x, flip, opt) {
     opt = opt || {};
@@ -1190,47 +1245,7 @@
       const lg = cx.createRadialGradient(bx, BB_TOP + h * 0.5, 10, bx, BB_TOP + h * 0.5, BB_W * 0.7); // a little light on it so it pops at night
       lg.addColorStop(0, 'rgba(255,240,200,.10)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(x - 40, BB_TOP - 20, BB_W + 80, h + 40);
     });
-    DOORS.forEach((D, di) => { // a thick riveted steel wall section seen at an angle, with the door set into its side
-      if (D < st.cam - 320 || D > st.cam + vw + 320) return;
-      const KX = 0.78, KY = 0.34, ZB = 120, T = 40, X0 = D - 62, XS = X0 + T, TOP = 70; // depth runs up and to the right
-      const P = (x, y, z) => [x + z * KX, y - z * KY];
-      const poly = (pts, fill, stroke, lw) => { cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw || 2; cx.stroke(); } };
-      const rivet = (x, y) => { cx.fillStyle = '#9aa2aa'; cx.beginPath(); cx.arc(x, y, 2.2, 0, 7); cx.fill(); cx.fillStyle = '#2a2e33'; cx.beginPath(); cx.arc(x + 0.8, y + 0.8, 1.2, 0, 7); cx.fill(); };
-      // top cap and the angled side face (the door is in this face)
-      poly([P(X0, TOP, 0), P(XS, TOP, 0), P(XS, TOP, ZB), P(X0, TOP, ZB)], '#7b838b', '#111');
-      const sg = cx.createLinearGradient(XS, 0, XS + ZB * KX, 0); sg.addColorStop(0, '#5f666e'); sg.addColorStop(1, '#3e444a');
-      poly([P(XS, TOP, 0), P(XS, TOP, ZB), P(XS, GROUND, ZB), P(XS, GROUND, 0)], sg, '#111', 3);
-      // front face (facing you)
-      const fg = cx.createLinearGradient(X0, 0, XS, 0); fg.addColorStop(0, '#4b5158'); fg.addColorStop(1, '#6b737b');
-      poly([P(X0, TOP, 0), P(XS, TOP, 0), P(XS, GROUND, 0), P(X0, GROUND, 0)], fg, '#111', 3);
-      for (let y = TOP + 14; y < GROUND - 6; y += 34) { rivet(X0 + 8, y); rivet(XS - 8, y); }
-      cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = 1.5; for (let y = TOP + 80; y < GROUND; y += 90) { cx.beginPath(); cx.moveTo(X0, y); cx.lineTo(XS, y); cx.stroke(); }
-      // doorway in the side face
-      const Z1 = 14, Z2 = 104, HD = 238, YT = GROUND - HD, FR = 7;
-      poly([P(XS, YT - FR, Z1 - FR), P(XS, YT - FR, Z2 + FR), P(XS, GROUND, Z2 + FR), P(XS, GROUND, Z1 - FR)], '#2c3136', '#0b0b0b', 2); // frame
-      for (const z of [Z1 - 4, Z2 + 4]) for (let y = YT + 20; y < GROUND - 10; y += 40) rivet(...P(XS, y, z));
-      // how far the door is open (0 = shut, 1 = wide open): opens when you tap OPEN, swings shut after you walk through
-      const op = st.doorT[di] != null ? Math.min(1, st.doorT[di] / 0.7) : 0, cl = st.doorC[di] != null ? Math.min(1, st.doorC[di] / 0.6) : 0;
-      const e = t => 1 - Math.pow(1 - t, 3), amt = st.doorOpen[di] || op ? (st.doorPass[di] ? 1 - e(cl) : e(op)) : 0, ang = amt * Math.PI / 2;
-      if (amt > 0.01) poly([P(XS, YT, Z1), P(XS, YT, Z2), P(XS, GROUND, Z2), P(XS, GROUND, Z1)], '#07080a'); // dark doorway behind
-      // the door: hinged on the far edge of the doorway, swings out toward you and to the right
-      const DW = Z2 - Z1, fx = XS + DW * Math.sin(ang), fz = Z2 - DW * Math.cos(ang);
-      const q = [P(XS, YT, Z2), P(fx, YT, fz), P(fx, GROUND, fz), P(XS, GROUND, Z2)];
-      const dg = cx.createLinearGradient(q[1][0], 0, q[0][0], 0); dg.addColorStop(0, '#727a82'); dg.addColorStop(1, '#4f565d');
-      poly(q, dg, '#111', 3);
-      const L2 = (u, v) => { const x = XS + (fx - XS) * u, z = Z2 + (fz - Z2) * u; return P(x, YT + HD * v, z); }; // point on the door: u from hinge to free edge, v top to bottom
-      poly([L2(0.12, 0.06), L2(0.88, 0.06), L2(0.88, 0.44), L2(0.12, 0.44)], null, 'rgba(20,22,26,.8)', 2);
-      poly([L2(0.12, 0.52), L2(0.88, 0.52), L2(0.88, 0.94), L2(0.12, 0.94)], null, 'rgba(20,22,26,.8)', 2);
-      const [hx, hy] = L2(0.86, 0.5); cx.fillStyle = '#c9a43a'; cx.fillRect(hx - 3, hy - 9, 6, 18); cx.fillRect(hx - 9, hy - 3, 10, 5); // brass handle
-      if (amt > 0.6) { // the sign reads once the door faces you
-        const [sx, sy] = L2(0.5, 0.18), wdt = Math.abs(L2(1, 0.18)[0] - L2(0, 0.18)[0]) / DW;
-        cx.save(); cx.translate(sx, sy); cx.scale(Math.min(1, wdt), 1);
-        cx.fillStyle = '#0b0b0b'; cx.fillRect(-40, -14, 80, 28); cx.strokeStyle = '#c9a43a'; cx.lineWidth = 1.5; cx.strokeRect(-40, -14, 80, 28);
-        cx.fillStyle = '#e8d9a8'; cx.font = '400 11px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-        cx.fillText(DOOR_SIGN[di][0], 0, -5); cx.font = '400 7px Anton, Impact, sans-serif'; cx.fillText(DOOR_SIGN[di][1], 0, 7); cx.restore();
-      }
-      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(X0 + 60, GROUND + 6, 90, 7, 0, 0, Math.PI * 2); cx.fill(); // floor shadow
-    });
+    DOORS.forEach((D, di) => { if (D > st.cam - 320 && D < st.cam + vw + 320) at(DOOR_Z, D, () => drawDoor(D, di, false)); }); // wall side, doorway, door
     st.guards.forEach(g => beam(g, time));
     const L = [];
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
@@ -1254,6 +1269,7 @@
       if (st.hidden) label('HIDDEN', st.x, GROUND - 120, '#c8f031', 16);
     }]);
     L.sort((p, q) => p[0] - q[0]).forEach(([z, x, fn]) => at(z, x, fn));
+    DOORS.forEach((D, di) => { if (D > st.cam - 320 && D < st.cam + vw + 320) at(DOOR_Z, D, () => drawDoor(D, di, true)); }); // the wall's front face goes over Ethan, so he walks THROUGH the doorway
     if (st.superT >= 0) at(st.z, st.x, () => { // Mia flies in from off-screen
       const p = Math.min(1, st.superT / 0.35), from = st.cam - 200, to = st.x - 40;
       spr(img.mf_punch, from + (to - from) * (1 - Math.pow(1 - p, 3)), false, { s: 1.15 });
