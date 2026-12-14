@@ -1186,24 +1186,34 @@
       const lg = cx.createRadialGradient(bx, BB_TOP + h * 0.5, 10, bx, BB_TOP + h * 0.5, BB_W * 0.7); // a little light on it so it pops at night
       lg.addColorStop(0, 'rgba(255,240,200,.10)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(x - 40, BB_TOP - 20, BB_W + 80, h + 40);
     });
-    DOORS.forEach((dx, di) => { // the doors: steel, sign plate, swing open (get narrow) when opened
+    DOORS.forEach((dx, di) => { // the doors: steel, sign plate, swing open on their hinges
       const open = st.doorOpen[di], dt0 = st.doorT[di];
-      const dw = 120, dh = 250, top = GROUND - dh, k = open ? 0.12 : dt0 != null ? 1 - Math.min(1, dt0 / 0.7) * 0.88 : 1;
+      const dw = 120, dh = 250, top = GROUND - dh;
       if (dx > st.cam - 200 && dx < st.cam + vw + 200) {
         cx.fillStyle = '#1b1d20'; cx.fillRect(dx - dw / 2 - 14, top - 14, dw + 28, dh + 14); // frame
         if (open || dt0 != null) { const ig = cx.createLinearGradient(0, top, 0, GROUND); ig.addColorStop(0, '#3b3328'); ig.addColorStop(0.7, '#6b5a40'); ig.addColorStop(1, '#8a7452'); cx.fillStyle = ig; } else cx.fillStyle = '#0b0b0d';
         cx.fillRect(dx - dw / 2, top, dw, dh); // warm factory light inside when open
         if (open || dt0 != null) { const lg = cx.createLinearGradient(dx, 0, dx + 200, 0); lg.addColorStop(0, 'rgba(255,225,170,.18)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(dx - dw / 2, top, 260, dh); }
-        const pw = dw * k, px = dx - dw / 2; // the door panel, hinged on the left
-        const pg = cx.createLinearGradient(px, 0, px + pw, 0); pg.addColorStop(0, '#5d646b'); pg.addColorStop(1, '#3a3f45');
-        cx.fillStyle = pg; cx.fillRect(px, top, pw, dh); cx.strokeStyle = '#111'; cx.lineWidth = 3; cx.strokeRect(px, top, pw, dh);
-        if (k > 0.5) {
-          cx.strokeStyle = '#2a2e33'; cx.lineWidth = 2; cx.strokeRect(px + 14 * k, top + 20, pw - 28 * k, dh * 0.38); cx.strokeRect(px + 14 * k, top + dh * 0.5, pw - 28 * k, dh * 0.42);
-          cx.fillStyle = '#c9a43a'; cx.fillRect(px + pw - 22 * k, top + dh * 0.5 - 4, 14 * k, 8); // handle
-          cx.fillStyle = '#0b0b0b'; cx.fillRect(px + pw / 2 - 46 * k, top + 34, 92 * k, 30); cx.strokeStyle = '#c9a43a'; cx.strokeRect(px + pw / 2 - 46 * k, top + 34, 92 * k, 30);
-          cx.save(); cx.fillStyle = '#e8d9a8'; cx.font = '400 12px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-          cx.translate(px + pw / 2, top + 49); cx.scale(k, 1); cx.fillText(DOOR_SIGN[di][0], 0, -6); cx.font = '400 8px Anton, Impact, sans-serif'; cx.fillText(DOOR_SIGN[di][1], 0, 7); cx.restore();
-        }
+        // the door panel swings on its hinge (left edge) toward the camera, like a real door:
+        // it turns edge-on, then you see its back side sticking out, its far edge bigger because it's closer
+        const pr = open ? 1 : dt0 != null ? Math.min(1, dt0 / 0.7) : 0, ang = (1 - Math.pow(1 - pr, 3)) * 2.1; // ease out, ends ~120 degrees
+        const c = Math.cos(ang), sn = Math.sin(ang), hx = dx - dw / 2, fx = hx + dw * c, grow = dh * 0.14 * sn;
+        const P = (u, v) => { const yt = top - grow * u, yb = GROUND + grow * 0.5 * u; return [hx + (fx - hx) * u, yt + (yb - yt) * v]; };
+        const poly = (pts) => { cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); };
+        const rect = (u0, v0, u1, v1) => poly([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]);
+        const front = c > 0, shade = 0.55 + 0.45 * Math.abs(c);
+        const col = (r, g, b) => `rgb(${Math.round(r * shade)},${Math.round(g * shade)},${Math.round(b * shade)})`;
+        rect(0, 0, 1, 1); cx.fillStyle = front ? col(93, 100, 107) : col(70, 76, 82); cx.fill(); cx.strokeStyle = '#111'; cx.lineWidth = 3; cx.stroke();
+        if (Math.abs(c) > 0.12) {
+          cx.strokeStyle = 'rgba(20,22,26,.85)'; cx.lineWidth = 2; rect(0.12, 0.08, 0.88, 0.45); cx.stroke(); rect(0.12, 0.5, 0.88, 0.92); cx.stroke();
+          rect(0.8, 0.485, 0.92, 0.52); cx.fillStyle = '#c9a43a'; cx.fill(); // handle (both sides)
+          if (front && c > 0.35) { // sign plate on the front
+            const [sx, sy] = P(0.5, 0.19); cx.save(); cx.translate(sx, sy); cx.scale(c, 1);
+            cx.fillStyle = '#0b0b0b'; cx.fillRect(-46, -15, 92, 30); cx.strokeStyle = '#c9a43a'; cx.lineWidth = 1.5; cx.strokeRect(-46, -15, 92, 30);
+            cx.fillStyle = '#e8d9a8'; cx.font = '400 12px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+            cx.fillText(DOOR_SIGN[di][0], 0, -6); cx.font = '400 8px Anton, Impact, sans-serif'; cx.fillText(DOOR_SIGN[di][1], 0, 7); cx.restore();
+          }
+        } else { cx.strokeStyle = '#2a2e33'; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(...P(0, 0)); cx.lineTo(...P(0, 1)); cx.stroke(); } // edge-on: just the door's thickness
       }
     });
     st.guards.forEach(g => beam(g, time));
