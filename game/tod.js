@@ -2,7 +2,7 @@
 // TOD.start(basePath) opens the game full-screen over the page; TOD.stop() closes it.
 (function () {
   'use strict';
-  const WH = 540, TILE = 1080, TILES = 11, ALLEY_T = 4, DOCK_T = 4, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T, SEW_X = TILE * (ALLEY_T + DOCK_T);
+  const WH = 540, TILE = 1080, TILES = 12, ALLEY_T = 4, DOCK_T = 4, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T, ROOM_X = TILE * (ALLEY_T + DOCK_T), SEW_X = ROOM_X + TILE; // ROOM = the back room where Mia waits
   const GRAV = 1900, JUMP_V = 760, ZK = 0.0028, LANE = 26;
   // how far down the floor you can walk: a thin strip in the alley, the whole floor in the loading dock
   const RAMP = DOCK_X - 170, ALLEY_Z = 8;
@@ -74,13 +74,22 @@
   // health packs: walk over one when you're hurt to get health back
   const PACKS = [[600, 8], [1700, 8], [2600, 8], [3500, 8], [4800, 80], [5700, 30], [6700, 100], [7700, 50], [8350, 90], [9100, 60], [9900, 100], [10700, 30], [11400, 70]], PACK_HP = 40;
   // steel door from the loading dock into the factory: Ethan has to open it
-  const DOOR_X = SEW_X - 20;
+  const DOOR_X = SEW_X - 100; // sits on the room's right-hand door
+  { // the back room was added between the dock and the factory: slide everything in the factory over by one stretch
+    const SH = x => x >= ROOM_X ? x + TILE : x;
+    PROPS.forEach(p => { p[0] = SH(p[0]); }); ROLLS.forEach(r => { r[0] = SH(r[0]); }); BOLTS.forEach(b => { b[0] = SH(b[0]); });
+    PACKS.forEach(k => { k[0] = SH(k[0]); }); BILLBOARDS.forEach(b => { b[0] = SH(b[0]); });
+    GUARDS.forEach(g => { g.a = SH(g.a); g.b = SH(g.b); g.x = SH(g.x); });
+    for (let i = 0; i < CHECKPOINTS.length; i++) CHECKPOINTS[i] = SH(CHECKPOINTS[i]);
+    CHECKPOINTS.push(ROOM_X + 140); CHECKPOINTS.sort((a, b) => a - b);
+    PACKS.push([ROOM_X + 420, 70]); // a breather before the factory
+  }
   const nearDoor = () => !st.doorOpen && st.doorT == null && Math.abs(st.x - (DOOR_X - 30)) < 70 && !fighting();
-  const LAYOUT = 2; // saved runs from an older layout start fresh
+  const LAYOUT = 3; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'sew.jpg', 'bb_frame.webp', 'ad1v2.jpg', 'ad2.jpg', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad1v2.jpg', 'ad2.jpg', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -673,9 +682,9 @@
     else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
     if (!st.grounded) st.mode = 'air';
     if (st.ducking) st.mode = 'duck';
-    const part = st.x >= SEW_X ? 2 : st.x >= DOCK_X ? 1 : 0;
-    st.maxPart = Math.max(st.maxPart || 0, part); st.maxX = Math.max(st.maxX || 0, st.x); track(false);
-    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR'][part] + (api.mode ? ' · ' + api.modeName.toUpperCase() : ''); if (part === 2) {} else if (part) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
+    const part = st.x >= SEW_X ? 2 : st.x >= ROOM_X ? 3 : st.x >= DOCK_X ? 1 : 0; // 3 = the back room
+    st.maxPart = Math.max(st.maxPart || 0, part === 3 ? 1 : part); st.maxX = Math.max(st.maxX || 0, st.x); track(false);
+    if (part !== st.part) { st.part = part; root.querySelector('#tod-title').textContent = ['LEVEL 1 · THE ALLEY', 'LEVEL 1 · THE LOADING DOCK', 'LEVEL 1 · THE SEWING FLOOR', 'LEVEL 1 · THE BACK ROOM'][part] + (api.mode ? ' · ' + api.modeName.toUpperCase() : ''); if (part === 1) pop(st.x + 120, GROUND - 230, 'THE LOADING DOCK', '#ffffff', 30); }
     st.z = Math.max(zMin(st.x), Math.min(zMax(st.x), st.z));
     if (st.z < FORK_Z) FORK.forEach(([a, b]) => {
       if (st.x <= a - 30 || st.x >= b + 30) return;
@@ -921,7 +930,7 @@
     cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 176, 52 * Math.max(0, g.hp) / 4, 6);
   }
   function spawnDogs(dt) {
-    if (st.x < DOCK_X - 60 || st.x > SEW_X - 220 || st.hidden || st.dead || st.done) return;
+    if (st.x < DOCK_X - 60 || st.x > ROOM_X - 220 || st.hidden || st.dead || st.done) return;
     st.dogT -= dt; if (st.dogT > 0) return;
     st.dogT = dogGap() * cdK;
     if (st.guards.filter(g => g.dog && g.state !== 'gone').length >= DOG_MAX) return;
@@ -1143,8 +1152,8 @@
     for (let t = 0; t < TILES; t++) {
       const x0 = t * TILE; if (x0 > st.cam + vw || x0 + TILE < st.cam) continue;
       cx.save();
-      const bg = t < ALLEY_T ? img.alley : t < ALLEY_T + DOCK_T ? img.dock : img.sew;
-      if (bg === img.sew) cx.drawImage(bg, x0, 0, TILE, WH); // never mirrored: the signs would read backwards
+      const bg = t < ALLEY_T ? img.alley : t < ALLEY_T + DOCK_T ? img.dock : t === ALLEY_T + DOCK_T ? img.room : img.sew;
+      if (bg === img.sew || bg === img.room) cx.drawImage(bg, x0, 0, TILE, WH); // never mirrored: the signs would read backwards
       else if (t % 2) { cx.translate(x0 + TILE, 0); cx.scale(-1, 1); cx.drawImage(bg, 0, 0, TILE, WH); } else cx.drawImage(bg, x0, 0, TILE, WH);
       cx.restore();
     }
@@ -1152,10 +1161,13 @@
       const sg = cx.createLinearGradient(DOCK_X - 110, 0, DOCK_X + 110, 0);
       sg.addColorStop(0, 'rgba(5,5,8,0)'); sg.addColorStop(0.5, 'rgba(5,5,8,.92)'); sg.addColorStop(1, 'rgba(5,5,8,0)');
       cx.fillStyle = sg; cx.fillRect(DOCK_X - 110, 0, 220, WH);
-      const s2 = cx.createLinearGradient(SEW_X - 110, 0, SEW_X + 110, 0); // doorway from the dock into the factory
+      const s2 = cx.createLinearGradient(ROOM_X - 110, 0, ROOM_X + 110, 0); // doorway from the dock into the back room
       s2.addColorStop(0, 'rgba(5,5,8,0)'); s2.addColorStop(0.5, 'rgba(5,5,8,.92)'); s2.addColorStop(1, 'rgba(5,5,8,0)');
-      cx.fillStyle = s2; cx.fillRect(SEW_X - 110, 0, 220, WH);
-      for (let t = ALLEY_T + DOCK_T + 1; t < TILES; t++) { // brick pillar between repeats of the factory wall
+      cx.fillStyle = s2; cx.fillRect(ROOM_X - 110, 0, 220, WH);
+      const s3 = cx.createLinearGradient(SEW_X - 60, 0, SEW_X + 140, 0); // thick wall between the back room and the factory
+      s3.addColorStop(0, 'rgba(5,5,8,0)'); s3.addColorStop(0.35, 'rgba(5,5,8,.95)'); s3.addColorStop(0.6, 'rgba(5,5,8,.95)'); s3.addColorStop(1, 'rgba(5,5,8,0)');
+      cx.fillStyle = s3; cx.fillRect(SEW_X - 60, 0, 200, WH);
+      for (let t = ALLEY_T + DOCK_T + 2; t < TILES; t++) { // brick pillar between repeats of the factory wall
         const px = t * TILE, pg = cx.createLinearGradient(px - 40, 0, px + 40, 0);
         pg.addColorStop(0, 'rgba(20,12,10,0)'); pg.addColorStop(0.3, 'rgba(38,20,16,1)'); pg.addColorStop(0.7, 'rgba(38,20,16,1)'); pg.addColorStop(1, 'rgba(20,12,10,0)');
         cx.fillStyle = pg; cx.fillRect(px - 40, 0, 80, GROUND + 6);
@@ -1201,6 +1213,8 @@
       cx.fillStyle = '#e0201b'; cx.fillRect(k.x - 4, y + 5, 8, 18); cx.fillRect(k.x - 10, y + 10, 20, 8); cx.restore(); }]); });
     PROPS.forEach(p => { if (p[0] > st.cam - 200 && p[0] < st.cam + vw + 200) L.push([p[1], p[0], () => spr(img[p[2]], p[0], false)]); });
     if (st.miaT < 1) L.push([8, 300, () => { spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 }); if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.'); }]);
+    { const mx = ROOM_X + 640; // Mia waits in the back room
+      if (mx > st.cam - 200 && mx < st.cam + vw + 200) L.push([40, mx, () => { spr(img.m_talk, mx, st.x < mx); if (st.x > ROOM_X + 120 && st.x < SEW_X && !st.doorOpen) bubble(mx, GROUND - 178, 'Now we\'re about to go into the\nVeneer House warehouse. Be ready.'); }]); }
     L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
     DUMPS.forEach(dx => { if (dx > st.cam - 200 && dx < st.cam + vw + 200) L.push([2, dx, () => spr(img.b_dump, dx, false, { s: BUM_S })]); });
     st.guards.forEach(g => L.push([g.z - (active(g) ? 0 : 0.5), g.x, () => drawGuard(g, time)]));
