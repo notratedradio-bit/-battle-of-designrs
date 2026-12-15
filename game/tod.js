@@ -268,7 +268,7 @@
     root.appendChild(box);
   }
 
-  // ---------- saving and tokens ----------
+  // ---------- saving ----------
   // api (from the app): signedIn, load(), save(run|null), roll(i), finish({ghost,secs,tries}), onExit()
   const call = (fn, ...a) => { try { return Promise.resolve(api[fn] ? api[fn](...a) : null).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   // ---------- play stats (the app sends them anonymously; the owner's own plays are skipped there) ----------
@@ -278,7 +278,7 @@
     const now = performance.now(); if (!force && now - lastTrack < 15000) return; lastTrack = now;
     call('track', Object.assign({ pid: playId, mode: api.modeName || 'hard', secs: Math.round(st.time), part: st.maxPart || 0, furthest: Math.round(st.maxX || 0), deaths: st.deathsAll || 0, tries: st.tries || 1, finished: false, stars: 0 }, extra || {}));
   }
-  const practice = () => easy || !!api.startAt; // practice runs don't save or pay tokens
+  const practice = () => easy || !!api.startAt; // practice runs don't save
   function saveRun() {
     if (!st || st.done || practice()) return;
     call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned, deaths: st.deaths, v: LAYOUT });
@@ -292,16 +292,7 @@
     Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, deaths: Math.min(LIVES - 1, s.deaths | 0), inv: 1.2 });
     st.miaT = 1; st.tips.move = 1;
   }
-  function gotRoll(i, r) {
-    if (practice()) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); return; }
-    if (!api.signedIn) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); tip('signin', '<b>Sign in</b> to the app to earn \u25ce 3 tokens per fabric roll'); return; }
-    call('roll', i).then(res => {
-      if (!st || !res) return;
-      if (res.earns === false) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); tip('designer', 'Designer accounts don\'t earn tokens. Only viewers do'); return; }
-      if (res.got > 0) { st.earned += res.got; pop(r.x, GROUND - 100, `+${res.got} \u25ce`, '#c8f031', 22); }
-      else { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); if (res.repeat) tip('repeat', 'You already got this roll today. Each roll pays <b>once a day</b>'); else tip('cap', 'Daily max reached: <b>\u25ce 50</b> from the game today. Come back tomorrow'); }
-    });
-  }
+  function gotRoll(i, r) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); }
 
   // ---------- setup ----------
   // ---------- music: two beats that take turns (random one first, then back and forth) ----------
@@ -1325,7 +1316,7 @@
     cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
     cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
     if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
-    if (api.signedIn && st.earned) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
+    if (false) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
     bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
@@ -1452,39 +1443,27 @@
     const all = st.got === ROLLS.length, stars = 1 + (all ? 1 : 0) + (all && ghost ? 1 : 0);
     track(true, { finished: true, stars, part: 2 }); sfx('win');
     const starRow = n => [0, 1, 2].map(j => `<i class="${j < n ? 'on' : ''}">\u2605</i>`).join('');
-    const tok = practice() ? '<div class="tod-tok">Practice run: no tokens.</div>' : !api.signedIn ? '<div class="tod-tok">Sign in to the app to earn tokens from the game.</div>'
-      : `<div class="tod-tok" id="tod-tok">Saving your run…</div>`;
     const box = document.createElement('div'); box.className = 'tod-end';
     box.innerHTML = `<div class="tod-card"><h2>LEVEL 1 CLEAR</h2><div class="tod-stars" id="tod-stars" aria-label="${stars} of 3 stars">${starRow(stars)}</div>
 <p style="color:#fff;margin:0 0 6px"><b>You beat Level 1 in ${st.tries} ${st.tries === 1 ? 'try' : 'tries'}.</b></p>
 ${(() => {
   const c = todayChallenge(), done = !practice() && c.test(st), first = done && store.get('daily', -1) !== dayNum();
-  if (first) { store.set('daily', dayNum()); if (api.bonus) call('bonus', 20); }
+  if (first) store.set('daily', dayNum());
   const key = 'best_' + (api.modeName || 'hard'), b = store.get(key, null), secs = Math.round(st.time);
   const nb = !practice() && (!b || secs < b.time), nd = !practice() && (!b || (st.deathsAll || 0) < b.deaths);
   if (!practice()) store.set(key, { time: b ? Math.min(b.time, secs) : secs, deaths: b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0), stars: Math.max(b ? b.stars : 0, stars) });
   const bt = b ? Math.min(b.time, secs) : secs, fmt = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   const allSk = st.sketchesFound.length === SKETCHES.length;
-  return `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:${done ? '#c8f031' : '#b5b5b5'}">${done ? '\u2714' : '\u2716'} Daily challenge</b> <span style="color:#d0d0d0">${c.text}</span>${first && api.bonus ? ' <b style="font-size:14px;font-family:Inter,sans-serif">+\u25ce 20</b>' : ''}<br>
+  return `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:${done ? '#c8f031' : '#b5b5b5'}">${done ? '\u2714' : '\u2716'} Daily challenge</b> <span style="color:#d0d0d0">${c.text}</span>${first ? ' <b style="font-size:14px;font-family:Inter,sans-serif;color:#c8f031">DONE!</b>' : ''}<br>
 <span style="color:#b5b5b5;font-size:12px">${practice() ? 'Practice run: bests and challenges don\'t count.' : `Best time ${fmt(bt)}${nb && b ? ' \u2014 NEW BEST!' : ''} \u00b7 Fewest deaths ${b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0)}${nd && b && !nb ? ' \u2014 NEW BEST!' : ''}`} \u00b7 Sketches ${st.sketchesFound.length}/${SKETCHES.length}</span></div>
 ${allSk ? '<div class="tod-tok" style="text-align:left;background:#ffffff10;border-color:#ffffff40"><b style="font-size:15px;font-family:Inter,sans-serif;color:#fff">\u270E All 6 stolen sketches found</b><br><span style="color:#d0d0d0;font-size:13px">Ethan lays them out on the floor. They\'re not just designs, they\'re the whole next Veneer House collection, line for line. Mia: "They didn\'t steal a hoodie. They stole your whole season." To be continued in Level 2.</span></div>' : ''}`;
 })()}
 <p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
-${tok}
 <div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div class="wide"><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
 <p style="font-size:13px;margin:0">\u2605 Finish · \u2605 Every fabric roll · \u2605 Never spotted. The story opening comes next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
     box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'exit') stop(); else { reset(); last = performance.now(); } });
     root.appendChild(box);
-    if (practice()) return;
-    if (!api.signedIn) { call('save', null); return; }
-    call('finish', { ghost, secs: Math.round(st.time), tries: st.tries }).then(r => {
-      const el = box.querySelector('#tod-tok'); if (!el) return;
-      if (!r) { el.textContent = 'Could not reach the app to save this clear.'; return; }
-      if (r.earns === false) { el.textContent = 'Designer accounts don\'t earn tokens. Only viewers do.'; return; }
-      if (r.stars !== stars) { const sr = box.querySelector('#tod-stars'); sr.innerHTML = starRow(r.stars); sr.setAttribute('aria-label', `${r.stars} of 3 stars`); }
-      const run = st ? st.earned : 0;
-      el.innerHTML = `<b>+\u25ce ${run + (r.bonus || 0)}</b> this run${r.bonus ? ` (incl. \u25ce ${r.bonus} 3-star bonus)` : ''}<br><span style="color:#b5b5b5;font-size:13px">\u25ce ${r.today} of ${r.cap} from the game today</span>`;
-    });
+    if (!practice()) call('save', null); // clear the saved run
   }
 
   window.TOD = { start, stop, _st: () => st };

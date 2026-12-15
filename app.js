@@ -1195,7 +1195,7 @@ function viewGames() {
   <h2 style="font-size:32px">THREADS OF DECEPTION</h2>
   <p class="body" style="margin:0">Veneer House stole Ethan's designs. Sneak through Santee Alley with Mia to get them back. Stay out of the light.</p>
   <p class="small" style="margin:0">Sneak past the guards or fight them. Take them down from behind, tie them up, and save Mia's Super Punch for when you're cornered.</p>
-  <p class="small" style="margin:0"><b class="tlime">◎ 3 per fabric roll</b> (once a day each), <b class="tlime">◎ 25</b> for 3 stars, up to <b class="tlime">◎ 50 a day</b>. Your run saves at every checkpoint.${S.user ? '' : ' <a href="#/me">Sign in</a> to earn tokens.'}</p>
+  <p class="small" style="margin:0"><b class="tlime">Free to play.</b> Everything is unlocked. Your run saves at every checkpoint.</p>
   <p class="small" style="margin:0">We keep anonymous play stats (time played, how far you got) to improve the game.</p>
   <p class="small" style="margin:0">📱 Turn your phone sideways to play.</p>
   <button class="btn full" onclick="playTOD(this)">▶ Play Level 1</button>
@@ -1224,7 +1224,7 @@ function playTOD(btn) {
   const go = () => window.TOD.start('game/', Object.assign(todApi(), { track: todTrack }));
   if (window.TOD) return go();
   if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
-  const s = document.createElement('script'); s.src = 'game/tod.js?v=51';
+  const s = document.createElement('script'); s.src = 'game/tod.js?v=52';
   s.onload = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } go(); };
   s.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } toast('Could not load the game. Check your connection.'); };
   document.head.appendChild(s);
