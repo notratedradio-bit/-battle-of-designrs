@@ -89,6 +89,55 @@
     PACKS.push([ROOM_X + 420, 70]); // a breather before the factory
   }
   const nearDoor = () => fighting() ? -1 : DOORS.findIndex((x, i) => !st.doorOpen[i] && st.doorT[i] == null && Math.abs(st.x - (x - DOOR_STOP)) < 60); // you have to walk right up to it
+  // weapons: pick one up, it replaces whatever you held. uses = hits/throws before it breaks or runs out
+  const WEAPON = {
+    bat: { name: 'FABRIC BAT', uses: 3, reach: 115, dmg: 2, len: 0.36, tip: 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard' },
+    whip: { name: 'TAPE WHIP', uses: 6, reach: 200, dmg: 1.2, len: 0.32, tip: 'Measuring tape whip! Hits from <b>far away</b>' },
+    pipe: { name: 'STEEL PIPE', uses: 3, reach: 120, dmg: 3.5, len: 0.55, tip: 'Steel pipe! Slow, but it hits <b>really hard</b>' },
+    arm: { name: 'MANNEQUIN ARM', uses: 4, reach: 120, dmg: 2.5, len: 0.38, tip: 'A mannequin arm! Swing it like a club' },
+    spool: { name: 'SPOOLS', uses: 5, reach: 0, dmg: 1.6, len: 0.26, tip: 'Thread spools! <b>ATTACK</b> throws one' },
+  };
+  const WPICKS = [[1250, 8, 'whip'], [2950, 8, 'spool'], [4850, 95, 'pipe'], [6650, 30, 'spool'], [8100, 70, 'whip'], [9900, 80, 'spool'], [10750, 40, 'pipe'], [11500, 100, 'whip']];
+  // Ethan's stolen design sketches, hidden in hard-to-reach spots. Found ones stay found on this device (across runs).
+  const SKETCHES = [[1880, 8], [3480, 8], [5320, 0], [7350, 120], [9480, 0], [11320, 120]];
+  // security cameras on the wall: a sweeping light; stand in it too long and every guard nearby comes running
+  const CAMS = [5300, 7000, 9300, 10500];
+  // spool throwers: these workers stay back and throw thread spools at you
+  const THROWERS = 2;
+  // a different challenge each day
+  const CHALLENGES = [
+    { id: 'ghostalley', text: 'Get through the alley without being spotted', test: s => s.ghostAlley },
+    { id: 'speed', text: 'Beat Level 1 in under 7 minutes', test: s => s.time < 420 },
+    { id: 'kos', text: 'Knock out 12 enemies in one run', test: s => s.kos >= 12 },
+    { id: 'ties', text: 'Tie up 5 guards or workers', test: s => s.ties >= 5 },
+    { id: 'rolls', text: 'Grab every fabric roll', test: s => s.got >= ROLLS.length },
+    { id: 'nodeath', text: 'Beat Level 1 without dying', test: s => !s.deathsAll },
+    { id: 'mq', text: 'Break 3 mannequins', test: s => (s.mqBroken || 0) >= 3 },
+  ];
+  const dayNum = () => Math.floor((Date.now() - 8 * 3600e3) / 86400e3);
+  const todayChallenge = () => CHALLENGES[dayNum() % CHALLENGES.length];
+  const store = { get(k, d) { try { const v = localStorage.getItem('tod_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem('tod_' + k, JSON.stringify(v)); } catch (_) {} } };
+  // hoodie colors for Ethan (Expensive Paradise). The game swaps his red hoodie for the color picked.
+  const OUTFITS = { classic: null, nocturnal: [26, 26, 30], midnight: [36, 64, 150], paradise: [176, 230, 40], blush: [232, 120, 170] };
+  function dressEthan(name) {
+    const col = OUTFITS[name]; if (!col) return;
+    Object.keys(img).forEach(k => {
+      if (!/^(e_|f_)/.test(k)) return;
+      const im = img[k], c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      let d; try { d = x.getImageData(0, 0, c.width, c.height); } catch (_) { return; }
+      const a = d.data;
+      for (let i = 0; i < a.length; i += 4) {
+        const r = a[i], g = a[i + 1], b = a[i + 2]; if (a[i + 3] < 10) continue;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+        if (r === mx && sat > 0.45 && mx > 60 && g < r * 0.55 && b < r * 0.6) { // the red of the hoodie
+          const l = mx / 255, k2 = col[0] + col[1] + col[2] < 120 ? 0.6 + l * 1.6 : l * 1.25;
+          a[i] = Math.min(255, col[0] * k2); a[i + 1] = Math.min(255, col[1] * k2); a[i + 2] = Math.min(255, col[2] * k2);
+        }
+      }
+      x.putImageData(d, 0, 0); img[k] = c;
+    });
+  }
   const LAYOUT = 3; // saved runs from an older layout start fresh
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
@@ -180,6 +229,9 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(src)); i.src = base + src; });
 
   // ---------- state ----------
+  function markThrowers(list) { // every 3rd factory worker, up to THROWERS, throws spools instead of fighting up close
+    let n = 0, k = 0; list.forEach(g => { if (g.worker) { if (k % 3 === 1 && n < THROWERS) { g.thrower = true; n++; } k++; } }); return list;
+  }
   function newBum() {
     return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 5 });
   }
@@ -188,7 +240,7 @@
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
-      guards: [...GUARDS.map(newGuard), newBum()], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false })), z: 8,
+      guards: markThrowers([...GUARDS.map(newGuard), newBum()]), rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false, w: 'bat' })).concat(WPICKS.map(([x, z, w]) => ({ x, z, got: false, w }))), shots: [], eshots: [], wtype: 'bat', sketchesFound: store.get('sketches', []), ghostAlley: true, mqBroken: 0, cams: CAMS.map(() => ({ cd: 0 })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0, doorOpen: [false, false], doorT: [null, null], doorPass: [false, false], doorC: [null, null],
     };
@@ -301,14 +353,14 @@
     bind();
     if (!musOn) { musOn = true; musicToggle(); musOn = false; } // show the music button as off
     musicStart(); audio(); // started right from the Play tap so phones allow the sound
-    try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); }
+    try { const list = await Promise.all(IMGS.map(load)); IMGS.forEach((n, i) => { img[n.split('.')[0]] = list[i]; }); dressEthan(api.outfit); }
     catch (e) { root.querySelector('.tod-load').textContent = 'Could not load the game. Check your connection and try again.'; return; }
     img.e_hide_dark = shade(img.e_hide);
     root.querySelector('.tod-load').remove();
     let saved = await call('load');
     if (!root) return;
     reset(); resize();
-    const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
+    const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); setTimeout(() => { if (st && !practice()) { const c = todayChallenge(); pop(st.x + 140, GROUND - 240, 'DAILY CHALLENGE', '#ffd21f', 22); st.tips.daily = 0; tip('daily', '<b>Today\'s challenge:</b> ' + c.text + (store.get('daily', -1) === dayNum() ? ' (done today \u2714)' : '')); } }, 4200); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
     const fresh = () => { call('save', null); reset(); comic(go); };
     if (saved && (saved.v !== LAYOUT || easy)) saved = null;
     const at = { dock: DOCK_X + 80, sew: SEW_X + 80 }[api.startAt];
@@ -501,6 +553,8 @@
       'WOOF! WOOF!': 'bark', 'YELP!': 'yelp', 'AROOO!': 'howl', 'GRRR!': 'growl', 'CRACK!': 'crack', 'CREAK…': 'creak', 'CLICK…': 'door' };
     if (map[t]) return sfx(map[t]);
     if (/HEALTH$/.test(t)) return sfx('heal');
+    if (/ x\d+$/.test(t)) return sfx('pickup');
+    if (/BROKE$/.test(t)) return sfx('block');
     if (/\u25ce|◎/.test(t)) return sfx('pickup');
   }
   function addPower(n) { const was = st.power; st.power = Math.min(100, st.power + n); if (was < 100 && st.power >= 100) tip('super', '<b>SUPER PUNCH</b> is ready! Save it for when you\'re cornered'); }
@@ -510,14 +564,15 @@
     if (!quiet) {
       if (!st.warned) { st.warned = true; g.say = 'Hey! You\'re not supposed to be here.\nThis is private property of Veneer House!'; g.sayT = 3.2; g.cd = 1.3; }
       else pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 34);
-      st.spotted++; st.shake = 0.3;
+      st.spotted++; st.shake = 0.3; if (st.x < DOCK_X) st.ghostAlley = false;
     }
     st.guards.forEach(o => { if (o !== g && (o.state === 'patrol' || o.state === 'sus') && Math.abs(o.x - g.x) < 600) { o.state = 'alert'; o.cd = 1.2; } });
     tip('fight', st.x < RAMP ? 'He saw you! <b>ATTACK</b>. Duck (joystick <b>down</b>) under his punches' : 'He saw you! <b>ATTACK</b>. Step up or down to dodge his punches');
   }
   function knockOut(g, dir, push) {
     sfx('ko');
-    if (g.mq) { g.state = 'broken'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.7; g.fall = dir; st.kos++; addPower(8); pop(g.x, GROUND - 150, 'CRACK!', '#e8b36a', 28); return; }
+    if (g.mq) { st.mqBroken = (st.mqBroken || 0) + 1; st.bolts.push({ x: g.x + dir * 40, z: g.z, got: false, w: 'arm' });
+      g.state = 'broken'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.7; g.fall = dir; st.kos++; addPower(8); pop(g.x, GROUND - 150, 'CRACK!', '#e8b36a', 28); return; }
     if (g.dog) { g.state = 'flee'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.6; g.dir = dir; pop(g.x, GROUND - 120, 'AROOO!', '#ffd21f', 24); st.kos++; addPower(6); return; }
     if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
@@ -578,7 +633,11 @@
     }
     const tie = tieTarget();
     if (tie) { st.act = 'tie'; st.actT = 0; st.face = tie.x > st.x ? 1 : -1; tie.state = 'tied'; st.ties++; addPower(6); pop(tie.x, GROUND - 120, 'TIED UP', '#c8f031', 22); return; }
-    if (st.weapon > 0) { st.act = 'swing'; st.weapon--; }
+    if (st.weapon > 0 && st.wtype === 'spool') { // throw a spool
+      st.act = 'throw'; st.weapon--; st.actT = 0; st.comboT = 0; st.hit = true;
+      st.shots.push({ x: st.x + st.face * 40, y: GROUND - 120, z: st.z, vx: st.face * 620, t: 0 }); sfx('whoosh'); return;
+    }
+    if (st.weapon > 0) { st.act = 'swing'; st.weapon--; if (!st.weapon) pop(st.x, GROUND - 200, WEAPON[st.wtype].name + ' BROKE', '#b5b5b5', 18); }
     else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; st.act = st.combo === 2 ? 'kick' : 'punch'; }
     st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
   }
@@ -645,14 +704,27 @@
 
     if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
 
+    st.eshots = st.eshots.filter(sh => {
+      sh.t += dt; sh.x += sh.vx * dt; if (sh.t > 1.6) return false;
+      if (!st.dead && st.inv <= 0 && Math.abs(sh.x - st.x) < 30 && Math.abs(sh.z - st.z) < 30 && !(st.y > 40) && !st.ducking && !st.hidden) {
+        st.hp -= 9 * dmgK; st.inv = 0.4; pop(st.x, GROUND - 170, 'OOF!', '#ff6a4d', 22); return false; }
+      return true;
+    });
+    st.shots = st.shots.filter(sh => {
+      sh.t += dt; sh.x += sh.vx * dt; if (sh.t > 1.2) return false;
+      const g = st.guards.find(g => active(g) && Math.abs(g.x - sh.x) < 40 && Math.abs(g.z - sh.z) < 40);
+      if (g) { hitGuard(g, WEAPON.spool.dmg, Math.sign(sh.vx), true); return false; }
+      return true;
+    });
     // Ethan
     st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
     if (st.act) {
       st.actT += dt;
-      const len = { lowpunch: 0.24, punch: 0.26, kick: 0.34, swing: 0.36, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
+      const len = { lowpunch: 0.24, punch: 0.26, kick: 0.34, swing: WEAPON[st.wtype].len, throw: 0.26, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
       if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
-        const reach = { punch: 90, lowpunch: 85, kick: 110, swing: 115, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, swing: 2, airkick: 2 }[st.act];
+        const W = WEAPON[st.wtype], reach = { punch: 90, lowpunch: 85, kick: 110, swing: W.reach, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, swing: W.dmg, airkick: 2 }[st.act];
+        if (st.act === 'swing' && st.wtype === 'pipe') st.shake = 0.12;
         st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 44) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); });
       }
       if (st.actT >= len || (st.act === 'airkick' && st.grounded && st.actT > 0.15)) st.act = null;
@@ -728,7 +800,21 @@
     st.packs.forEach(k => { if (!k.got && st.hp < HP_MAX && Math.abs(k.x - st.x) < 40 && lane(k, 32)) { k.got = true; const add = Math.min(PACK_HP, HP_MAX - st.hp); st.hp += add; pop(k.x, GROUND - 100, `+${Math.round(add)} HEALTH`, '#ff6b6b', 22); tip('pack', 'Health packs refill your health. Grab them when you\'re hurt'); } });
     st.rolls.forEach((r, ri) => { if (!r.got && Math.abs(r.x - st.x) < 40 && lane(r, 32)) { r.got = true; st.got++; addPower(5); gotRoll(ri, r);
       if (st.hides < 1 && ++st.rollsToHide >= 3) { st.hides = 1; st.rollsToHide = 0; pop(st.x, GROUND - 230, 'HIDE READY', '#c8f031', 26); } } });
-    st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40 && lane(b, 32)) { b.got = true; st.weapon = 3; pop(b.x, GROUND - 120, 'FABRIC BAT x3', '#f4e3b0', 20); tip('bat', 'Fabric bat! Your next 3 <b>ATTACKS</b> hit twice as hard'); } });
+    CAMS.forEach((cxp, i) => { // security cameras
+      const c = st.cams[i]; c.cd = Math.max(0, c.cd - dt);
+      const spot = cxp + Math.sin(st.time * 0.9 + i * 1.7) * 180;
+      if (!st.hidden && !st.dead && Math.abs(st.x - spot) < 55 && c.cd <= 0) {
+        st.meter = Math.min(1, st.meter + dt * 1.4 * seeK);
+        tip('cam', 'Security camera! Stay out of its <b>sweeping light</b>');
+        if (st.meter >= 1) { c.cd = 6; pop(cxp, GROUND - 260, 'CAMERA! ALARM!', '#e0201b', 26); sfx('alarm'); st.guards.forEach(g => { if ((g.state === 'patrol' || g.state === 'sus' || (g.worker && g.state === 'sew')) && Math.abs(g.x - st.x) < 900) { if (g.worker) { g.state = 'look'; g.pt = 0; } else alertGuard(g, true); } }); st.spotted++; }
+      }
+    });
+    SKETCHES.forEach(([kx, kz], i) => { if (!st.sketchesFound.includes(i) && Math.abs(kx - st.x) < 36 && Math.abs(kz - st.z) < 26) {
+      st.sketchesFound = st.sketchesFound.concat(i); store.set('sketches', st.sketchesFound);
+      pop(kx, GROUND - 130, `SKETCH ${st.sketchesFound.length}/${SKETCHES.length}`, '#ffffff', 24); sfx('heal');
+      tip('sketch', st.sketchesFound.length === SKETCHES.length ? 'You found <b>all</b> of Ethan\'s stolen sketches! Beat the level to see what they show' : 'One of Ethan\'s <b>stolen sketches</b>! Find them all. They stay found even if you start over');
+    } });
+    st.bolts.forEach(b => { if (!b.got && Math.abs(b.x - st.x) < 40 && lane(b, 32)) { b.got = true; const W = WEAPON[b.w]; st.wtype = b.w; st.weapon = W.uses; pop(b.x, GROUND - 120, W.name + ' x' + W.uses, '#f4e3b0', 20); tip('w_' + b.w, W.tip); } });
     CHECKPOINTS.forEach((c, i) => { if (i > st.cp && st.x >= c) { st.cp = i; pop(c, GROUND - 210, 'CHECKPOINT', '#c8f031', 22); st.deaths = 0; saveRun(); } });
 
     // guards
@@ -748,7 +834,7 @@
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
     const dr = nearDoor() >= 0;
-    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? 'SWING' : 'ATTACK';
+    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? (st.wtype === 'spool' ? 'THROW' : 'SWING') : 'ATTACK';
     btn.atk.classList.toggle('ready', !!(td || tie || dr));
     btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
 
@@ -773,6 +859,7 @@
     }
     const dx = st.x - g.x, dist = Math.abs(dx);
     const dz = st.z - g.z;
+    if (g.state === 'alert' && g.thrower && !g.hurt) { g.dir = dx >= 0 ? 1 : -1; g.z += Math.sign(st.z - g.z) * Math.min(Math.abs(st.z - g.z), 80 * dt); if (dist > 900) g.state = 'back'; else throwerAct(g, dt, dist, dx); return; }
     if (g.state === 'alert') {
       g.dir = dx >= 0 ? 1 : -1;
       if (!g.hurt && g.wind <= 0) g.z += Math.sign(dz) * Math.min(Math.abs(dz), 170 * dt);
@@ -849,6 +936,14 @@
     } else if (g.state === 'sus' && st.meter < 0.2) g.state = 'patrol';
   }
 
+  function throwerAct(g, dt, dist, dx) { // keeps its distance and throws spools
+    const want = 260;
+    if (dist < want - 40) g.x -= Math.sign(dx) * 150 * dt; else if (dist > want + 140) g.x += Math.sign(dx) * 150 * dt;
+    g.cd -= dt;
+    if (g.cd <= 0 && dist < 520) { g.cd = (1.6 + Math.random()) * cdK; g.atkT = 0.3; g.atk = 'punch';
+      st.eshots.push({ x: g.x + g.dir * 30, y: GROUND - 120, z: g.z, vx: g.dir * 420, t: 0 }); sfx('whoosh'); }
+    if (g.atkT > 0) g.atkT -= dt;
+  }
   function updWorker(g, dt) {
     const dx = st.x - g.x, dist = Math.abs(dx), dz = Math.abs(st.z - g.z), front = dx * g.dir > 0;
     if (g.state === 'sew') {
@@ -906,7 +1001,7 @@
       else if (g.hurt) { im = img.w_stance; a = Math.floor(time * 30) % 2 ? 0.45 : 1; y = 4; }
     }
     // walking: 8-frame walk cycle (art faces right), stepped by distance so the feet don't slide
-    const walking = g.state === 'back' || (g.state === 'alert' && !g.hurt && !(g.atkT > 0) && !(g.wind > 0) && Math.abs(st.x - g.x) > 72);
+    const dd = Math.abs(st.x - g.x), walking = g.state === 'back' || (g.state === 'alert' && !g.hurt && !(g.atkT > 0) && !(g.wind > 0) && (g.thrower ? dd < 220 || dd > 400 : dd > 72));
     if (walking) { const f = ((Math.floor(g.x / 15) * g.dir) % 8 + 8) % 8; spr(img['w_walk' + f], g.x, g.dir < 0, { y: 7 }); }
     else if (g.state === 'alert' && g.hurt) { cx.save(); cx.translate(g.x, GROUND); cx.rotate((flip ? 1 : -1) * 0.12); cx.translate(-g.x, -GROUND); spr(im, g.x, flip, { a, y }); cx.restore(); }
     else spr(im, g.x, flip, { a, y });
@@ -1178,7 +1273,12 @@
     if (st.dead) return spr(img.f_down, st.x, flip, { y: 4 });
     const a = st.inv > 0 && st.act !== 'duck' && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
     if (st.act === 'lowpunch') { cx.save(); cx.translate(st.x, GROUND); cx.scale(1, 0.72); cx.translate(-st.x, -GROUND); spr(img.f_punch, st.x, flip, { a }); cx.restore(); return; }
-    const A = { punch: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
+    const A = { punch: img.f_punch, throw: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: st.wtype === 'whip' ? img.f_punch : img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
+    if (st.act === 'swing' && st.wtype === 'whip') { // the tape lashes out
+      const k = Math.min(1, st.actT / 0.14), len = 190 * k, y0 = GROUND - 128;
+      cx.save(); cx.strokeStyle = '#e8c33a'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(st.x + st.face * 30, y0);
+      cx.quadraticCurveTo(st.x + st.face * (30 + len * 0.5), y0 - 26 * Math.sin(st.actT * 30), st.x + st.face * (30 + len), y0 + 6); cx.stroke(); cx.restore();
+    }
     if (A) return spr(A, st.x, flip, { a });
     if (st.mode === 'duck') return spr(img.f_duck, st.x, flip, { a });
     if (st.mode === 'air') return spr(img.e_sneak, st.x, flip, { a });
@@ -1191,6 +1291,22 @@
     if (st.mode === 'sneak') return spr(img.e_sneak, st.x, flip, { a });
     if (st.mode === 'fight') return spr(img.f_stance, st.x, flip, { a, y: Math.sin(time * 5) * 1.5 });
     spr(img.e_stand, st.x, flip, { a, y: Math.sin(time * 2) * 0.8 });
+  }
+  function drawSpool(x, y, r) {
+    cx.save(); cx.translate(x, y); cx.rotate(r || 0);
+    cx.fillStyle = '#8a5a2b'; cx.fillRect(-9, -13, 18, 4); cx.fillRect(-9, 9, 18, 4);
+    cx.fillStyle = '#d12a24'; cx.fillRect(-7, -9, 14, 18); cx.strokeStyle = '#2b1a12'; cx.lineWidth = 2; cx.strokeRect(-9, -13, 18, 26);
+    cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 1; for (let i = -6; i < 9; i += 4) { cx.beginPath(); cx.moveTo(-7, i); cx.lineTo(7, i + 2); cx.stroke(); }
+    cx.restore();
+  }
+  function drawPickup(w, x, time) { // weapons lying on the floor, glowing a little
+    const y = GROUND - 16 + Math.sin(time * 3 + x) * 3;
+    cx.save(); cx.shadowColor = '#f4e3b0'; cx.shadowBlur = 14;
+    if (w === 'spool') { drawSpool(x - 14, y - 2, 0); drawSpool(x + 8, y - 4, 0.3); }
+    else if (w === 'whip') { cx.strokeStyle = '#e8c33a'; cx.lineWidth = 6; cx.beginPath(); cx.arc(x, y - 6, 14, 0, Math.PI * 1.8); cx.stroke(); cx.strokeStyle = '#2b2116'; cx.lineWidth = 1.5; for (let a = 0; a < 5.6; a += 0.5) { cx.beginPath(); cx.moveTo(x + Math.cos(a) * 11, y - 6 + Math.sin(a) * 11); cx.lineTo(x + Math.cos(a) * 17, y - 6 + Math.sin(a) * 17); cx.stroke(); } cx.fillStyle = '#e8c33a'; cx.fillRect(x + 10, y - 2, 22, 6); }
+    else if (w === 'pipe') { cx.translate(x, y); cx.rotate(-0.15); const g2 = cx.createLinearGradient(0, -6, 0, 6); g2.addColorStop(0, '#9aa2aa'); g2.addColorStop(1, '#4a5057'); cx.fillStyle = g2; cx.fillRect(-36, -6, 72, 12); cx.strokeStyle = '#1b1d20'; cx.lineWidth = 2; cx.strokeRect(-36, -6, 72, 12); cx.fillStyle = '#5a6168'; cx.fillRect(-40, -8, 8, 16); }
+    else if (w === 'arm') { cx.translate(x, y); cx.rotate(-0.2); cx.fillStyle = '#c99556'; cx.strokeStyle = '#2b1a12'; cx.lineWidth = 2; cx.beginPath(); if (cx.roundRect) cx.roundRect(-34, -6, 44, 12, 6); else cx.rect(-34, -6, 44, 12); cx.fill(); cx.stroke(); cx.beginPath(); cx.arc(14, 0, 7, 0, 7); cx.fillStyle = '#555'; cx.fill(); cx.stroke(); cx.fillStyle = '#c99556'; cx.beginPath(); cx.ellipse(28, 0, 9, 7, 0, 0, 7); cx.fill(); cx.stroke(); }
+    cx.restore();
   }
   function drawBolt(x, time) {
     cx.save(); cx.translate(x, GROUND - 14 + Math.sin(time * 3) * 3); cx.rotate(-0.25);
@@ -1207,7 +1323,8 @@
     cx.fillStyle = '#fff'; cx.fillText('SUPER', x0, top + 24); bar(x0 + 58, top + 19, 104, st.power / 100, st.power >= 100 ? '#ffffff' : '#9aa3ad');
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
     cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
-    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`BAT x${st.weapon}`, x0 + 136, top + 48); }
+    cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
+    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
     if (api.signedIn && st.earned) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
@@ -1261,10 +1378,28 @@
       lg.addColorStop(0, 'rgba(255,240,200,.10)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); cx.fillStyle = lg; cx.fillRect(x - 40, BB_TOP - 20, BB_W + 80, h + 40);
     });
     DOORS.forEach((D, di) => { if (D > st.cam - 320 && D < st.cam + vw + 320) at(DOOR_Z, D, () => drawDoor(D, di, false)); }); // wall side, doorway, door
+    CAMS.forEach((cxp, i) => { if (cxp < st.cam - 300 || cxp > st.cam + vw + 300) return; // camera box + its sweeping light
+      const spot = cxp + Math.sin(st.time * 0.9 + i * 1.7) * 180, cy = 150, on = st.cams[i].cd <= 0;
+      cx.save(); cx.globalAlpha = on ? 0.16 : 0.06; cx.fillStyle = st.meter > 0.5 && Math.abs(st.x - spot) < 55 ? '#ff4040' : '#fff3c4';
+      cx.beginPath(); cx.moveTo(cxp - 8, cy + 8); cx.lineTo(spot - 58, GROUND + 30); cx.lineTo(spot + 58, GROUND + 30); cx.lineTo(cxp + 8, cy + 8); cx.closePath(); cx.fill();
+      cx.globalAlpha = on ? 0.3 : 0.1; cx.beginPath(); cx.ellipse(spot, GROUND + 30, 58, 12, 0, 0, 7); cx.fill(); cx.restore();
+      cx.save(); cx.translate(cxp, cy); cx.rotate(Math.atan2(GROUND - cy, spot - cxp) - Math.PI / 2);
+      cx.fillStyle = '#2a2e33'; cx.fillRect(-12, -18, 24, 30); cx.fillStyle = '#111'; cx.fillRect(-7, 10, 14, 8);
+      cx.fillStyle = on ? (Math.floor(time * 3) % 2 ? '#e0201b' : '#6a0f0d') : '#333'; cx.beginPath(); cx.arc(7, -12, 3, 0, 7); cx.fill(); cx.restore();
+      cx.fillStyle = '#1b1d20'; cx.fillRect(cxp - 3, cy - 40, 6, 26);
+    });
     st.guards.forEach(g => beam(g, time));
     const L = [];
+    SKETCHES.forEach(([kx, kz], i) => { if (!st.sketchesFound.includes(i)) L.push([kz, kx, () => { // a sketch page on the floor
+      const y = GROUND - 10 + Math.sin(time * 2.5 + kx) * 2;
+      cx.save(); cx.translate(kx, y); cx.rotate(-0.12); cx.shadowColor = '#ffffff'; cx.shadowBlur = 12 + Math.sin(time * 4) * 5;
+      cx.fillStyle = '#f2ecd9'; cx.fillRect(-16, -20, 32, 22); cx.shadowBlur = 0; cx.strokeStyle = '#2b2116'; cx.lineWidth = 1.5; cx.strokeRect(-16, -20, 32, 22);
+      cx.strokeStyle = '#555'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-8, -15); cx.lineTo(-10, -3); cx.lineTo(6, -3); cx.lineTo(4, -15); cx.closePath(); cx.moveTo(-8, -15); cx.lineTo(-2, -12); cx.lineTo(4, -15); cx.stroke();
+      cx.restore(); }]); });
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
-    st.bolts.forEach(b => { if (!b.got) L.push([b.z, b.x, () => drawBolt(b.x, time)]); });
+    st.bolts.forEach(b => { if (!b.got) L.push([b.z, b.x, () => b.w === 'bat' ? drawBolt(b.x, time) : drawPickup(b.w, b.x, time)]); });
+    st.shots.forEach(sh => L.push([sh.z, sh.x, () => drawSpool(sh.x, sh.y, sh.t * 18)]));
+    st.eshots.forEach(sh => L.push([sh.z, sh.x, () => drawSpool(sh.x, sh.y, -sh.t * 18)]));
     st.packs.forEach(k => { if (!k.got) L.push([k.z, k.x, () => { // white case with a red cross, glowing
       const y = GROUND - 44 + Math.sin(time * 3 + k.x) * 4;
       cx.save(); cx.translate(k.x, y + 14); cx.scale(1.35, 1.35); cx.translate(-k.x, -(y + 14)); cx.shadowColor = '#ff4d4d'; cx.shadowBlur = 16 + Math.sin(time * 5) * 6;
@@ -1322,6 +1457,18 @@
     const box = document.createElement('div'); box.className = 'tod-end';
     box.innerHTML = `<div class="tod-card"><h2>LEVEL 1 CLEAR</h2><div class="tod-stars" id="tod-stars" aria-label="${stars} of 3 stars">${starRow(stars)}</div>
 <p style="color:#fff;margin:0 0 6px"><b>You beat Level 1 in ${st.tries} ${st.tries === 1 ? 'try' : 'tries'}.</b></p>
+${(() => {
+  const c = todayChallenge(), done = !practice() && c.test(st), first = done && store.get('daily', -1) !== dayNum();
+  if (first) { store.set('daily', dayNum()); if (api.bonus) call('bonus', 20); }
+  const key = 'best_' + (api.modeName || 'hard'), b = store.get(key, null), secs = Math.round(st.time);
+  const nb = !practice() && (!b || secs < b.time), nd = !practice() && (!b || (st.deathsAll || 0) < b.deaths);
+  if (!practice()) store.set(key, { time: b ? Math.min(b.time, secs) : secs, deaths: b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0), stars: Math.max(b ? b.stars : 0, stars) });
+  const bt = b ? Math.min(b.time, secs) : secs, fmt = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  const allSk = st.sketchesFound.length === SKETCHES.length;
+  return `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:${done ? '#c8f031' : '#b5b5b5'}">${done ? '\u2714' : '\u2716'} Daily challenge</b> <span style="color:#d0d0d0">${c.text}</span>${first && api.bonus ? ' <b style="font-size:14px;font-family:Inter,sans-serif">+\u25ce 20</b>' : ''}<br>
+<span style="color:#b5b5b5;font-size:12px">${practice() ? 'Practice run: bests and challenges don\'t count.' : `Best time ${fmt(bt)}${nb && b ? ' \u2014 NEW BEST!' : ''} \u00b7 Fewest deaths ${b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0)}${nd && b && !nb ? ' \u2014 NEW BEST!' : ''}`} \u00b7 Sketches ${st.sketchesFound.length}/${SKETCHES.length}</span></div>
+${allSk ? '<div class="tod-tok" style="text-align:left;background:#ffffff10;border-color:#ffffff40"><b style="font-size:15px;font-family:Inter,sans-serif;color:#fff">\u270E All 6 stolen sketches found</b><br><span style="color:#d0d0d0;font-size:13px">Ethan lays them out on the floor. They\'re not just designs, they\'re the whole next Veneer House collection, line for line. Mia: "They didn\'t steal a hoodie. They stole your whole season." To be continued in Level 2.</span></div>' : ''}`;
+})()}
 <p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
 ${tok}
 <div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div class="wide"><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
