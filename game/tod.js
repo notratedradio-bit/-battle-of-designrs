@@ -447,7 +447,7 @@
   const fighting = () => st.guards.some(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320);
   const behind = g => (st.x - g.x) * g.dir < 0;
   const takedownTarget = () => st.guards.find(g => (g.state === 'patrol' || g.state === 'sus' || (g.worker && g.state === 'sew')) && Math.abs(g.x - st.x) < 66 && lane(g, 30) && behind(g) && !g.hurt);
-  const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && !g.worker && Math.abs(g.x - st.x) < 125 && lane(g, 34));
+  const tieTarget = () => !fighting() && st.guards.find(g => g.state === 'ko' && Math.abs(g.x - st.x) < 125 && lane(g, 34));
   function pop(x, y, text, color, size) { st.fx.push({ x, y: y + st.z, text, color: color || '#ffd21f', size: size || 30, t: 0 }); sfxFor(text); }
 
   // ---------- sound effects: made in code (Web Audio), no files ----------
@@ -521,7 +521,7 @@
     if (g.dog) { g.state = 'flee'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.6; g.dir = dir; pop(g.x, GROUND - 120, 'AROOO!', '#ffd21f', 24); st.kos++; addPower(6); return; }
     if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
     g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
-    if (g.worker) { pop(g.x, GROUND - 120, 'OUT COLD!', '#ffd21f', 22); return; }
+    if (g.worker) { pop(g.x, GROUND - 120, 'KNOCKED OUT!', '#ffd21f', 22); tip('tieworker', 'Knocked out workers <b>wake up</b>. Stand over him and tap <b>TIE UP</b>'); return; }
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
@@ -764,11 +764,11 @@
     if (g.state === 'tied' || g.state === 'gone') return;
     if (g.bum && g.state !== 'alert') return updBum(g, dt);
     if (g.dog && g.state !== 'alert') return updDog(g, dt);
-    if (g.worker && g.state !== 'alert') return updWorker(g, dt);
+    if (g.worker && g.state !== 'alert' && g.state !== 'ko') return updWorker(g, dt); // knocked out: wakes up unless you tie him up
     if (g.mq && g.state !== 'alert') return updMq(g, dt);
     if (g.state === 'ko') {
       g.wake -= dt;
-      if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - 200, 'GRRR!', '#e0201b', 26); }
+      if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - (g.worker ? 170 : 200), g.worker ? 'YOU AGAIN?!' : 'GRRR!', '#e0201b', 26); }
       return;
     }
     const dx = st.x - g.x, dist = Math.abs(dx);
@@ -850,7 +850,6 @@
   }
 
   function updWorker(g, dt) {
-    if (g.state === 'ko') return; // workers stay down, no tying needed
     const dx = st.x - g.x, dist = Math.abs(dx), dz = Math.abs(st.z - g.z), front = dx * g.dir > 0;
     if (g.state === 'sew') {
       if (st.hidden || st.dead) return;
@@ -881,8 +880,18 @@
     const flip = g.dir > 0; // the worker art faces left
     if (g.state === 'gone') return;
     if (g.state === 'ko' || g.state === 'tied') {
-      const im = img.w_stance, w = im.width / 2, h = im.height / 2;
-      cx.save(); cx.translate(g.x, GROUND - w / 2 + 6); cx.rotate((g.vx >= 0 ? 1 : -1) * Math.PI / 2); cx.drawImage(im, -w / 2, -h / 2, w, h); cx.restore();
+      const im = img.w_stance, w = im.width / 2, h = im.height / 2, side = g.vx >= 0 ? 1 : -1;
+      cx.save(); cx.translate(g.x, GROUND - w / 2 + 6); cx.rotate(side * Math.PI / 2); cx.drawImage(im, -w / 2, -h / 2, w, h); cx.restore();
+      if (g.state === 'tied') { // wrapped up in red fabric
+        cx.save(); cx.lineCap = 'round';
+        for (const [u, t] of [[-0.3, 0.25], [-0.05, -0.2], [0.18, 0.3], [0.36, -0.15]]) {
+          const bx = g.x + side * h * u, by = GROUND - w / 2 + 6;
+          cx.strokeStyle = '#6a0f0d'; cx.lineWidth = 10; cx.beginPath(); cx.moveTo(bx - 5 + t * 10, by - w * 0.24); cx.lineTo(bx + 5 - t * 10, by + w * 0.26); cx.stroke();
+          cx.strokeStyle = '#d12a24'; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(bx - 5 + t * 10, by - w * 0.24); cx.lineTo(bx + 5 - t * 10, by + w * 0.26); cx.stroke();
+        }
+        cx.restore(); return;
+      }
+      if (g.wake < 2.5) label('!', g.x + side * h * 0.42, GROUND - w - 4, '#e0201b', 22); // about to wake up
       for (let i = 0; i < 3; i++) { const a = time * 3 + i * 2.1; label('\u2605', g.x + (g.vx >= 0 ? 1 : -1) * h * 0.42 + Math.cos(a) * 18, GROUND - w + 8 + Math.sin(a) * 6, '#ffd21f', 14); }
       return;
     }
