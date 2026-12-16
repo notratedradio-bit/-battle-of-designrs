@@ -255,7 +255,7 @@
   function newBum() {
     return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 5 });
   }
-  function newBoss() { return Object.assign(newGuard({ a: BOSS_X, b: BOSS_X, x: BOSS_X, z: 50, dir: -1 }), { boss: true, state: 'wait', hp: BOSS_HP, specT: 4, sp: null, sum: 0 }); }
+  function newBoss() { return Object.assign(newGuard({ a: BOSS_X, b: BOSS_X, x: BOSS_X, z: 50, dir: -1 }), { boss: true, state: 'wait', hp: BOSS_HP * (api.modeName === 'hard' ? 1.2 : 1), specT: 4, sp: null, sum: 0 }); }
   function newMinion(x, thrower) { const g = Object.assign(newGuard({ worker: 1, a: x, b: x, x, z: 20 + Math.random() * 90, dir: x < st.x ? 1 : -1 }), { state: 'alert', cd: 1, minion: true }); if (thrower) g.thrower = true; return g; }
   function newGuard(g) { if (g.mq) return Object.assign(newGuard(Object.assign({}, g, { mq: 0 })), { mq: true, state: 'still', hp: 4, pt: 0, alive: Math.random() < 0.45, trig: 80 + Math.random() * 180 }); if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
@@ -349,7 +349,7 @@
     playId = (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2)); lastTrack = 0;
     const mode = api.mode || (api.easy ? 'easy' : 'hard'); easy = mode === 'easy';
     // how hard each mode is: damage you take, how fast they spot you, time between their attacks, warning before a hit, how often they block, how hard you hit
-    const M = { easy: [0.15, 0.45, 2.0, 1.8, 0.08, 2.2], medium: [0.45, 0.7, 1.4, 1.35, 0.2, 1.5], hard: [0.85, 0.95, 1.1, 1.15, 0.3, 1.15] }[mode] || [0.85, 0.95, 1.1, 1.15, 0.3, 1.15];
+    const M = { easy: [0.15, 0.45, 2.0, 1.8, 0.08, 2.2], medium: [0.45, 0.7, 1.4, 1.35, 0.2, 1.5], hard: [1.0, 1.08, 0.95, 1.0, 0.36, 1.0] }[mode] || [1.0, 1.08, 0.95, 1.0, 0.36, 1.0]; // hard bumped up a notch (Dec 15)
     [dmgK, seeK, cdK, windK, blockP, heroK] = M;
     api.modeName = mode;
     if (!document.getElementById('tod-css')) { const s = document.createElement('style'); s.id = 'tod-css'; s.textContent = css; document.head.appendChild(s); }
@@ -693,7 +693,7 @@
     else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; st.act = st.combo === 2 ? 'kick' : 'punch'; }
     st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
   }
-  const SPIN_CD = () => easy ? 4 : 6;
+  const SPIN_CD = () => easy ? 4 : api.modeName === 'hard' ? 7 : 6;
   function spinAttack() { // knock back everyone around you
     if (st.act || (st.spinCd || 0) > 0 || st.hidden || !st.grounded) return;
     st.act = 'spin'; st.actT = 0; st.hit = false; st.spinCd = SPIN_CD(); st.inv = Math.max(st.inv, 0.45); sfx('whoosh');
@@ -933,7 +933,7 @@
     return true;
   }
   function bossAct(g, dt) { // returns true while a special move is running
-    const dist = Math.abs(st.x - g.x), frac = g.hp / BOSS_HP;
+    const dist = Math.abs(st.x - g.x), frac = g.hp / (BOSS_HP * (api.modeName === 'hard' ? 1.2 : 1));
     // calls for help at 60% and 30%
     if (g.sum < 1 && frac <= 0.6) { g.sum = 1; st.guards.push(newMinion(ARENA_L + 10, false), newMinion(ARENA_R - 10, false)); g.say = 'Get him!'; g.sayT = 1.8; pop(g.x, GROUND - 250, 'BACKUP!', '#e0201b', 28); sfx('alarm'); }
     if (g.sum < 2 && frac <= 0.3) { g.sum = 2; st.guards.push(newMinion(ARENA_L + 10, true), newMinion(ARENA_R - 10, false)); g.say = 'Somebody stop him!'; g.sayT = 1.8; pop(g.x, GROUND - 250, 'MORE BACKUP!', '#e0201b', 28); sfx('alarm'); }
@@ -1508,7 +1508,7 @@
     const bg = st.boss.phase === 'fight' && st.guards.find(g => g.boss);
     if (bg && bg.state === 'alert') { const bw = Math.min(360, W - 160), bx = (W - bw) / 2, yy = v.barY - 72;
       cx.save(); cx.font = '400 15px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText('VENEER HOUSE MANAGER', W / 2, yy - 8);
-      cx.fillStyle = '#000a'; cx.fillRect(bx - 2, yy - 2, bw + 4, 14); cx.fillStyle = '#e0201b'; cx.fillRect(bx, yy, bw * Math.max(0, bg.hp / BOSS_HP), 10); cx.restore(); }
+      cx.fillStyle = '#000a'; cx.fillRect(bx - 2, yy - 2, bw + 4, 14); cx.fillStyle = '#e0201b'; cx.fillRect(bx, yy, bw * Math.max(0, bg.hp / (BOSS_HP * (api.modeName === 'hard' ? 1.2 : 1))), 10); cx.restore(); }
     const span = FINISH_X - CHECKPOINTS[0], p = Math.min(1, (st.x - CHECKPOINTS[0]) / span), by = v.barY;
     cx.fillStyle = '#ffffff22'; cx.fillRect(20, by, W - 40, 4); cx.fillStyle = '#c8f031'; cx.fillRect(20, by, (W - 40) * p, 4);
     CHECKPOINTS.slice(1).forEach(c => { cx.fillStyle = '#fff'; cx.fillRect(20 + (W - 40) * (c - CHECKPOINTS[0]) / span - 1, by - 3, 3, 10); });
