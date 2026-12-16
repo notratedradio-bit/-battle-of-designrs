@@ -145,7 +145,7 @@
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['k_stand.webp', 'k_folder.webp', 'k_point.webp', 'k_swing.webp', 'k_charge.webp', 'k_slam.webp', 'k_hurt.webp', 'k_ko.webp', 'k_fists.webp', 'k_walk0.webp', 'k_walk1.webp', 'k_walk2.webp', 'k_walk3.webp', 'k_walk4.webp', 'k_walk5.webp', 'k_walk6.webp', 'k_walk7.webp', 'alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -1320,25 +1320,26 @@
   }
   function drawFolder(x, y) { cx.save(); cx.fillStyle = '#d8b56a'; cx.strokeStyle = '#3a2a12'; cx.lineWidth = 2; cx.fillRect(x - 15, y - 11, 30, 22); cx.strokeRect(x - 15, y - 11, 30, 22);
     cx.fillStyle = '#f4efe2'; cx.fillRect(x - 11, y - 15, 22, 5); cx.restore(); }
-  function drawBoss(g, time) {
-    const flip = g.dir < 0, o = { s: BOSS_S };
-    if (g.state === 'beaten') { spr(img.gf_ko, g.x, flip, { s: BOSS_S, y: 8 }); if (g.sayT > 0) bubble(g.x, GROUND - 110, g.say); return; }
-    let im = img.gf_stance;
-    if (g.state === 'wait') im = img.gf_stance;
-    else if (g.hurt) im = img.gf_hurt;
-    else if (g.sp) im = g.sp.type === 'slam' ? img.gf_swing : (g.sp.t < 0.75 * windK ? img.gf_stance : img.gf_punch);
-    else if (g.wind > 0) im = g.atk === 'swing' ? img.gf_swing : img.gf_stance;
-    else if (g.atkT > 0) im = g.atk === 'swing' ? img.gf_swing : img.gf_punch;
-    if (g.sp && g.sp.t < 0.75 * windK) { cx.save(); cx.globalAlpha = 0.35 + Math.sin(time * 30) * 0.25; cx.fillStyle = '#e0201b'; cx.beginPath(); cx.ellipse(g.x, GROUND + 4, 70, 12, 0, 0, 7); cx.fill(); cx.restore();
+  function drawBoss(g, time) { // the Veneer House manager (Jay's art, Dec 15)
+    const flip = g.dir < 0, B = st.boss, wu = 0.75 * windK;
+    const moved = Math.abs(g.x - (g.lx == null ? g.x : g.lx)) > 0.4; g.lx = g.x;
+    if (g.state === 'beaten') { spr(img.k_ko, g.x, flip, { y: 4 }); if (g.sayT > 0) bubble(g.x, GROUND - 120, g.say); return; }
+    let im = img.k_fists;
+    if (g.state === 'wait' || (B.phase === 'intro' && B.t < 2.2)) im = img.k_folder;
+    else if (B.phase === 'intro') im = B.t < 3.0 ? img.k_stand : B.t < 4.4 ? img.k_point : img.k_fists;
+    else if (g.hurt) im = img.k_hurt;
+    else if (g.sp) im = g.sp.type === 'slam' ? (g.sp.t < wu ? img.k_stand : img.k_slam) : (g.sp.t < wu ? img.k_point : img.k_charge);
+    else if (g.atkT > 0) im = img.k_swing;
+    else if (g.wind > 0) im = img.k_stand;
+    else if (moved) im = img['k_walk' + (((Math.floor(g.x / 24) * g.dir) % 8 + 8) % 8)];
+    if (g.sp && g.sp.t < wu) { cx.save(); cx.globalAlpha = 0.35 + Math.sin(time * 30) * 0.25; cx.fillStyle = '#e0201b'; cx.beginPath(); cx.ellipse(g.x, GROUND + 4, 80, 13, 0, 0, 7); cx.fill(); cx.restore();
       label('!!', g.x, GROUND - 250, '#e0201b', 32); }
-    if (g.sp && g.sp.type === 'charge' && g.sp.t >= 0.75 * windK) { cx.save(); cx.strokeStyle = '#ffffff88'; cx.lineWidth = 4; for (let i = 0; i < 4; i++) { const yy = GROUND - 40 - i * 40; cx.beginPath(); cx.moveTo(g.x - g.dir * 60, yy); cx.lineTo(g.x - g.dir * (130 + i * 15), yy); cx.stroke(); } cx.restore(); }
-    spr(im, g.x, flip, o);
-    if (st.boss.phase === 'wait' || (st.boss.phase === 'intro' && st.boss.fold < 1)) { // he's holding the designs
-      const f = st.boss.fold || 0, hx = g.x + g.dir * 34, mx = st.boss.mqx - 30;
-      drawFolder(hx + (mx - hx) * f, GROUND - 120 - Math.sin(f * Math.PI) * 30);
-    }
-    if (!(g.sayT > 0) && g.state === 'wait') label('MANAGER', g.x, GROUND - 228, '#ffffff', 16);
-    if (g.sayT > 0) bubble(g.x, GROUND - 240, g.say);
+    if (g.sp && g.sp.type === 'charge' && g.sp.t >= wu) { cx.save(); cx.strokeStyle = '#ffffff88'; cx.lineWidth = 4; for (let i = 0; i < 4; i++) { const yy = GROUND - 40 - i * 40; cx.beginPath(); cx.moveTo(g.x - g.dir * 80, yy); cx.lineTo(g.x - g.dir * (150 + i * 15), yy); cx.stroke(); } cx.restore(); }
+    spr(im, g.x, flip);
+    if (B.phase === 'intro' && B.t >= 2.2 && B.fold < 1) { // the designs go from his hand to the mannequin
+      const f = B.fold, hx = g.x + 50, mx = B.mqx - 30; drawFolder(hx + (mx - hx) * f, GROUND - 125 - Math.sin(f * Math.PI) * 30); }
+    if (!(g.sayT > 0) && g.state === 'wait') label('MANAGER', g.x, GROUND - 236, '#ffffff', 16);
+    if (g.sayT > 0) bubble(g.x, GROUND - 236, g.say);
   }
   function drawGuard(g, time) {
     if (g.boss) return drawBoss(g, time);
