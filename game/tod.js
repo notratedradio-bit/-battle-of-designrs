@@ -136,7 +136,9 @@
     ['interns', 'Free all 3 interns', 200, s => s.interns.every(v => v.s !== 'tied')],
     ['full', '100%: every roll, sketch and intern', 1000, s => s.got === ROLLS.length && s.sketchesFound.length === SKETCHES.length && s.interns.every(v => v.s !== 'tied')]];
   const DAILY_COINS = 100, STREAK_DAYS = 7, STREAK_COINS = 500, CONTINUE_COINS = 500; // 500 coins = 5 tokens
-  const coins = () => api.coins ? api.coins() : store.get('coins', 0);
+  const SERVER = () => !!api.claimCoins; // inside the app, signed in: coins are paid by the server and turn into store tokens
+  const goalsDone = () => SERVER() ? ((api.wallet && api.wallet.goals) || []) : store.get('goals', []);
+  const coins = () => SERVER() ? ((api.wallet && api.wallet.coins) || 0) : (api.coins ? api.coins() : store.get('coins', 0));
   const addCoins = n => { if (api.addCoins) api.addCoins(n); else store.set('coins', coins() + n); };
   const dayNum = () => Math.floor((Date.now() - 8 * 3600e3) / 86400e3);
   const todayChallenge = () => CHALLENGES[dayNum() % CHALLENGES.length];
@@ -411,7 +413,7 @@
     let saved = await call('load');
     if (!root) return;
     reset(); resize();
-    const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); setTimeout(() => { if (st && !practice()) { const c = todayChallenge(), sk = streakDay(); st.tips.daily = 0; tip('daily', (sk ? '<b>' + sk + '-day streak! +' + STREAK_COINS + ' coins.</b> ' : '') + '<b>Today:</b> ' + c.text + (store.get('daily', -1) === dayNum() ? ' \u2714' : ' (+' + DAILY_COINS + ' coins)')); } }, 4200); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
+    const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); setTimeout(() => { if (st && !practice()) { const c = todayChallenge(), sk = SERVER() ? null : streakDay(); if (SERVER() && api.streak) api.streak().then(r => { if (r && r.paid && st) { st.tips.streak = 0; tip('streak', '<b>' + r.streak + '-day streak! +' + r.paid + ' coins</b>'); } }); st.tips.daily = 0; tip('daily', (sk ? '<b>' + sk + '-day streak! +' + STREAK_COINS + ' coins.</b> ' : '') + '<b>Today:</b> ' + c.text + (store.get('daily', -1) === dayNum() ? ' \u2714' : ' (+' + DAILY_COINS + ' coins)')); } }, 4200); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
     const fresh = () => { call('save', null); reset(); comic(go); };
     if (saved && (saved.v !== LAYOUT || easy)) saved = null;
     const at = { dock: DOCK_X + 80, sew: SEW_X + 80 }[api.startAt];
@@ -438,14 +440,16 @@
   }
   let menuOpen = false;
   function askContinue() { // out of lives: spend coins (5 tokens) to keep going from the checkpoint, or start over
-    menuOpen = true; const have = coins(), can = have >= CONTINUE_COINS;
+    menuOpen = true; const srv = SERVER(), have = srv ? ((api.wallet && api.wallet.tokens) || 0) : coins(), can = srv ? have >= 5 : have >= CONTINUE_COINS;
     const m = document.createElement('div'); m.className = 'tod-menu';
     m.innerHTML = `<div class="card"><h3>OUT OF LIVES</h3><p style="margin:0 0 10px;color:#d0d0d0;text-align:center">Keep going from the last checkpoint?</p>
-      <button data-m="cont"${can ? '' : ' disabled style="opacity:.45"'}>Continue \u00b7 5 tokens (${CONTINUE_COINS} coins)</button>
-      <p style="margin:6px 0 0;color:#b5b5b5;font-size:12px;text-align:center">You have ${have.toLocaleString()} coins${can ? '' : '. Earn more by beating goals'}</p>
+      <button data-m="cont"${can ? '' : ' disabled style="opacity:.45"'}>Continue \u00b7 5 tokens${srv ? '' : ` (${CONTINUE_COINS} coins)`}</button>
+      <p style="margin:6px 0 0;color:#b5b5b5;font-size:12px;text-align:center">You have ${have.toLocaleString()} ${srv ? 'tokens' : 'coins'}${can ? '' : srv ? '. Earn tokens in the app and by beating goals' : '. Earn more by beating goals'}</p>
       <button data-m="over" class="q">Start over</button></div>`;
     m.addEventListener('click', e => { const c = e.target.dataset.m; if (!c || e.target.disabled) return; menuOpen = false; m.remove();
-      if (c === 'cont') { addCoins(-CONTINUE_COINS); st.deaths = LIVES - 2; respawn(); pop(st.x, GROUND - 230, 'CONTINUE!', '#c8f031', 30); } else startOver(); });
+      const goOn = () => { st.deaths = LIVES - 2; respawn(); pop(st.x, GROUND - 230, 'CONTINUE!', '#c8f031', 30); };
+      if (c === 'cont') { if (!srv) { addCoins(-CONTINUE_COINS); goOn(); return; }
+        api.continueRun().then(ok => { if (ok) goOn(); else { askContinue(); } }); } else startOver(); });
     root.appendChild(m);
   }
   function openMenu() {
@@ -457,8 +461,8 @@
       <div class="row"><span>Fabric rolls</span><b>${st.got}/${ROLLS.length}</b></div>
       <div class="row"><span>Sketches</span><b>${st.sketchesFound.length}/${SKETCHES.length}</b></div>
       <div class="row"><span>Interns freed</span><b>${fN}/3</b></div>
-      <div class="row"><span>Coins</span><b>${coins().toLocaleString()}</b></div>
-      <div class="row"><span>Coin goals done</span><b>${store.get('goals', []).length}/${COIN_GOALS.length}</b></div>
+      <div class="row"><span>${SERVER() ? 'Store tokens' : 'Coins'}</span><b>${(SERVER() ? ((api.wallet && api.wallet.tokens) || 0) : coins()).toLocaleString()}</b></div>
+      <div class="row"><span>Coin goals done</span><b>${goalsDone().length}/${COIN_GOALS.length}</b></div>
       <div class="row"><span>${nx ? 'Next move: ' + nx[2] : 'All moves learned'}</span></div><div class="xp"><i style="width:${Math.round(k * 100)}%"></i></div>
       <button data-m="go">Resume</button><button data-m="quit" class="q">Save &amp; quit</button></div>`;
     m.addEventListener('click', e => { const c = e.target.dataset.m; if (c === 'go') { menuOpen = false; m.remove(); } else if (c === 'quit') { menuOpen = false; m.remove(); stop(); } });
@@ -1855,11 +1859,19 @@
 <p style="color:#fff;margin:0 0 6px"><b>You beat Level 1 in ${st.tries} ${st.tries === 1 ? 'try' : 'tries'}.</b></p>
 ${(() => {
   const c = todayChallenge(), done = !practice() && c.test(st), first = done && store.get('daily', -1) !== dayNum();
-  if (first) { store.set('daily', dayNum()); addCoins(DAILY_COINS); }
-  const doneG = store.get('goals', []), newG = practice() ? [] : COIN_GOALS.filter(g => !doneG.includes(g[0]) && g[3](st));
-  if (newG.length) { store.set('goals', doneG.concat(newG.map(g => g[0]))); addCoins(newG.reduce((a, g) => a + g[2], 0)); }
+  const srv = SERVER();
+  if (first) { store.set('daily', dayNum()); if (!srv) addCoins(DAILY_COINS); }
+  const doneG = goalsDone(), newG = practice() ? [] : COIN_GOALS.filter(g => !doneG.includes(g[0]) && g[3](st));
+  if (newG.length && !srv) { store.set('goals', doneG.concat(newG.map(g => g[0]))); addCoins(newG.reduce((a, g) => a + g[2], 0)); }
+  if (srv && !practice()) setTimeout(() => api.claimCoins({ goals: newG.map(g => g[0]), daily: done, secs: Math.round(st.time) }).then(r => {
+    const el = document.getElementById('tod-coins'); if (!el) return;
+    if (!r || r.error) { el.innerHTML = '<b style="font-size:15px;font-family:Inter,sans-serif;color:#ffd21f">\u25ce Coins</b><br><span style="color:#b5b5b5;font-size:13px">' + (r && r.error === 'too fast' ? 'Coins were just paid. Play again in a minute.' : 'Couldn\'t save coins this time.') + '</span>'; return; }
+    const paid = COIN_GOALS.filter(g => r.goals.includes(g[0])), rows = (r.daily ? [['', 'Daily challenge', r.daily]] : []).concat(paid);
+    el.innerHTML = '<b style="font-size:15px;font-family:Inter,sans-serif;color:#ffd21f">\u25ce Coins</b>' + (rows.length ? rows.map(g => '<br><span style="color:#d0d0d0;font-size:13px">+' + g[2] + ' \u00b7 ' + g[1] + '</span>').join('') : '<br><span style="color:#b5b5b5;font-size:13px">No new goals this run. Check the goals in the pause menu.</span>')
+      + '<br><span style="color:#fff;font-size:13px">' + (r.tokens ? '<b style="color:#c8f031">+' + r.tokens + ' store tokens</b> \u00b7 ' : '') + 'You have <b style="color:#ffd21f">\u25ce ' + (r.balance || 0).toLocaleString() + '</b> tokens' + (r.pending >= 10 ? ' (' + r.pending + ' coins wait for tomorrow)' : '') + '</span>';
+  }), 50);
   const coinRows = (first ? [['', 'Daily challenge', DAILY_COINS]] : []).concat(newG);
-  const coinBox = `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:#ffd21f">\u25ce Coins</b>${coinRows.length ? coinRows.map(g => `<br><span style="color:#d0d0d0;font-size:13px">+${g[2]} \u00b7 ${g[1]}</span>`).join('') : `<br><span style="color:#b5b5b5;font-size:13px">${practice() ? 'Practice runs don\'t earn coins.' : 'No new goals this run. Check the goals in the pause menu.'}</span>`}<br><span style="color:#fff;font-size:13px">You have <b style="color:#ffd21f">${coins().toLocaleString()}</b> coins</span></div>`;
+  const coinBox = srv && !practice() ? '<div class="tod-tok" id="tod-coins" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:#ffd21f">\u25ce Coins</b><br><span style="color:#b5b5b5;font-size:13px">Saving your coins\u2026</span></div>' : `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:#ffd21f">\u25ce Coins</b>${coinRows.length ? coinRows.map(g => `<br><span style="color:#d0d0d0;font-size:13px">+${g[2]} \u00b7 ${g[1]}</span>`).join('') : `<br><span style="color:#b5b5b5;font-size:13px">${practice() ? 'Practice runs don\'t earn coins.' : 'No new goals this run. Check the goals in the pause menu.'}</span>`}<br><span style="color:#fff;font-size:13px">You have <b style="color:#ffd21f">${coins().toLocaleString()}</b> coins</span></div>`;
   const key = 'best_' + (api.modeName || 'hard'), b = store.get(key, null), secs = Math.round(st.time);
   const nb = !practice() && (!b || secs < b.time), nd = !practice() && (!b || (st.deathsAll || 0) < b.deaths);
   if (!practice()) store.set(key, { time: b ? Math.min(b.time, secs) : secs, deaths: b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0), stars: Math.max(b ? b.stars : 0, stars) });
