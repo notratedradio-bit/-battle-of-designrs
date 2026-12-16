@@ -96,8 +96,9 @@
     pipe: { name: 'STEEL PIPE', uses: 3, reach: 120, dmg: 3.5, len: 0.55, tip: 'Steel pipe! Slow, but it hits <b>really hard</b>' },
     arm: { name: 'MANNEQUIN ARM', uses: 4, reach: 120, dmg: 2.5, len: 0.38, tip: 'A mannequin arm! Swing it like a club' },
     spool: { name: 'SPOOLS', uses: 5, reach: 0, dmg: 1.6, len: 0.26, tip: 'Thread spools! <b>ATTACK</b> throws one' },
+    tag: { name: 'TAG GUN', uses: 8, reach: 0, dmg: 0.5, len: 0.2, tip: 'Price tag gun! <b>SHOOT</b> to stun enemies for a few seconds' },
   };
-  const WPICKS = [[1250, 8, 'whip'], [2950, 8, 'spool'], [4850, 95, 'pipe'], [6650, 30, 'spool'], [8100, 70, 'whip'], [9900, 80, 'spool'], [10750, 40, 'pipe'], [11500, 100, 'whip']];
+  const WPICKS = [[1250, 8, 'whip'], [2950, 8, 'spool'], [4850, 95, 'pipe'], [6650, 30, 'spool'], [8100, 70, 'whip'], [9900, 80, 'spool'], [10750, 40, 'pipe'], [11500, 100, 'whip'], [5100, 60, 'tag'], [9550, 70, 'tag'], [12700, 60, 'tag']];
   // Ethan's stolen design sketches, hidden in hard-to-reach spots. Found ones stay found on this device (across runs).
   const SKETCHES = [[1880, 8], [3480, 8], [5320, 0], [7350, 120], [9480, 0], [11320, 120]];
   // security cameras on the wall: a sweeping light; stand in it too long and every guard nearby comes running
@@ -184,6 +185,7 @@
 .tod-b.off{opacity:.4}.tod-b.dir.gone{display:none}.tod-pad>.tod-dpad.flat{grid-template-rows:auto}.tod-dpad.flat [data-k=l],.tod-dpad.flat [data-k=r]{grid-row:1}.tod-b.gone{display:none}
 .tod-b.super{width:84px;height:56px;border-radius:16px;background:linear-gradient(#f4f4f4,#9aa3ad);color:#0b0b0b;border-color:#fff;font-size:14px;animation:todpulse 0.9s infinite;display:none}
 .tod-b.super.show{display:flex}
+.tod-b.spin{width:64px;height:52px;border-radius:14px;font-size:20px;flex-direction:column;gap:0;display:none;border-color:#9fd0ff}.tod-b.spin span{font-size:11px}.tod-b.spin.show{display:flex}
 @keyframes todpulse{0%{box-shadow:0 0 0 0 #c8f03199}100%{box-shadow:0 0 0 14px #c8f03100}}
 .tod-comic{position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
 .tod-comic img{max-width:100%;max-height:70vh;border:3px solid #fff;border-radius:6px;box-shadow:0 10px 40px #000;animation:todin .45s ease-out}
@@ -342,14 +344,14 @@
 <div class="tod-tip" id="tod-tip"></div>
 <div class="tod-pad"><div class="tod-stick" aria-label="Joystick: move"><div class="tod-knob"></div></div>
 <div><div class="tod-col"><button class="tod-b sm gone" data-k="hide" aria-label="Hide">${IC.hide}<span>HIDE</span></button></div>
-<div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
+<div class="tod-col"><button class="tod-b super" data-k="super" aria-label="Super Punch">SUPER<br>PUNCH</button><button class="tod-b spin" data-k="spin" aria-label="Spin attack">\u21BB<span>SPIN</span></button><button class="tod-b big" data-k="atk" aria-label="Attack">${IC.fist}<span>ATTACK</span></button></div></div></div>
 <div class="tod-rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><b>TURN YOUR PHONE SIDEWAYS</b><p>Threads of Deception is played in landscape, with both thumbs on the controls.</p></div>
 <button class="tod-x tod-mus" data-k="music" aria-label="Turn sound off">\u266B</button>
 <div class="tod-load">Loading…</div>`;
     document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
-    ['hide', 'atk', 'super'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
+    ['hide', 'atk', 'super', 'spin'].forEach(k => { btn[k] = root.querySelector(`[data-k="${k}"]`); });
     bind();
     if (!musOn) { musOn = true; musicToggle(); musOn = false; } // show the music button as off
     musicStart(); audio(); // started right from the Play tap so phones allow the sound
@@ -458,6 +460,7 @@
     if (!on || st.done || st.dead) return;
     if (k === 'atk') attack();
     if (k === 'super') superPunch();
+    if (k === 'spin') spinAttack();
   }
   function kd(e) {
     if (!st) return;
@@ -472,6 +475,7 @@
     else if (['e', 'h'].includes(k)) press('hide', true);
     else if (['f', 'j', 'enter'].includes(k)) press('atk', true);
     else if (k === 'q') press('super', true);
+    else if (k === 'r') press('spin', true);
     else if (k === 'escape') stop();
     else return;
     e.preventDefault();
@@ -637,13 +641,19 @@
     }
     const tie = tieTarget();
     if (tie) { st.act = 'tie'; st.actT = 0; st.face = tie.x > st.x ? 1 : -1; tie.state = 'tied'; st.ties++; addPower(6); pop(tie.x, GROUND - 120, 'TIED UP', '#c8f031', 22); return; }
-    if (st.weapon > 0 && st.wtype === 'spool') { // throw a spool
-      st.act = 'throw'; st.weapon--; st.actT = 0; st.comboT = 0; st.hit = true;
-      st.shots.push({ x: st.x + st.face * 40, y: GROUND - 120, z: st.z, vx: st.face * 620, t: 0 }); sfx('whoosh'); return;
+    if (st.weapon > 0 && (st.wtype === 'spool' || st.wtype === 'tag')) { // throw a spool / shoot a price tag
+      const tg = st.wtype === 'tag'; st.act = 'throw'; st.weapon--; st.actT = 0; st.comboT = 0; st.hit = true;
+      st.shots.push({ x: st.x + st.face * 40, y: GROUND - (tg ? 128 : 120), z: st.z, vx: st.face * (tg ? 950 : 620), t: 0, tag: tg }); sfx(tg ? 'crack' : 'whoosh');
+      if (!st.weapon) pop(st.x, GROUND - 200, tg ? 'OUT OF TAGS' : 'OUT OF SPOOLS', '#b5b5b5', 18); return;
     }
     if (st.weapon > 0) { st.act = 'swing'; st.weapon--; if (!st.weapon) pop(st.x, GROUND - 200, WEAPON[st.wtype].name + ' BROKE', '#b5b5b5', 18); }
     else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; st.act = st.combo === 2 ? 'kick' : 'punch'; }
     st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
+  }
+  const SPIN_CD = () => easy ? 4 : 6;
+  function spinAttack() { // knock back everyone around you
+    if (st.act || (st.spinCd || 0) > 0 || st.hidden || !st.grounded) return;
+    st.act = 'spin'; st.actT = 0; st.hit = false; st.spinCd = SPIN_CD(); st.inv = Math.max(st.inv, 0.45); sfx('whoosh');
   }
   function superPunch() {
     if (st.power < 100 || st.superT >= 0) return;
@@ -718,20 +728,23 @@
     st.shots = st.shots.filter(sh => {
       sh.t += dt; sh.x += sh.vx * dt; if (sh.t > 1.2) return false;
       const g = st.guards.find(g => active(g) && Math.abs(g.x - sh.x) < 40 && Math.abs(g.z - sh.z) < 40);
-      if (g) { hitGuard(g, WEAPON.spool.dmg, Math.sign(sh.vx), true); return false; }
+      if (g) { if (sh.tag) { hitGuard(g, WEAPON.tag.dmg, Math.sign(sh.vx), true); if (g.state === 'alert' || g.state === 'patrol' || g.state === 'sus') { g.hurt = g.boss ? 0.8 : 2.2; g.wind = 0; g.sp = null; g.stun = g.hurt; pop(g.x, GROUND - 200, 'TAGGED!', '#ffffff', 24); } } else hitGuard(g, WEAPON.spool.dmg, Math.sign(sh.vx), true); return false; }
       return true;
     });
     // Ethan
-    st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
+    st.spinCd = Math.max(0, (st.spinCd || 0) - dt); st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
     if (st.act) {
       st.actT += dt;
-      const len = { lowpunch: 0.24, punch: 0.26, kick: 0.34, swing: WEAPON[st.wtype].len, throw: 0.26, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
+      const len = { lowpunch: 0.24, punch: 0.26, kick: 0.34, swing: WEAPON[st.wtype].len, throw: 0.26, spin: 0.5, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
       if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
         const W = WEAPON[st.wtype], reach = { punch: 90, lowpunch: 85, kick: 110, swing: W.reach, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, swing: W.dmg, airkick: 2 }[st.act];
         if (st.act === 'swing' && st.wtype === 'pipe') st.shake = 0.12;
         st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 44) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); });
       }
+      if (st.act === 'spin' && !st.hit && st.actT > 0.12) { st.hit = true; let n = 0; st.shake = 0.15;
+        st.guards.forEach(g => { if (active(g) && lane(g, 60) && Math.abs(g.x - st.x) < 165) { const d = g.x >= st.x ? 1 : -1; n++; hitGuard(g, 1.5, d, true); if (g.hp > 0) { g.vx = d * 420; g.hurt = Math.max(g.hurt, 0.5); g.wind = 0; if (g.sp && !g.boss) g.sp = null; } } });
+        if (n) pop(st.x, GROUND - 220, n > 1 ? 'SPIN x' + n + '!' : 'SPIN!', '#9fd0ff', 30); }
       if (st.actT >= len || (st.act === 'airkick' && st.grounded && st.actT > 0.15)) st.act = null;
     }
     const prevX = st.x;
@@ -841,9 +854,12 @@
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
     const dr = nearDoor() >= 0;
-    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? (st.wtype === 'spool' ? 'THROW' : 'SWING') : 'ATTACK';
+    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? (st.wtype === 'spool' ? 'THROW' : st.wtype === 'tag' ? 'SHOOT' : 'SWING') : 'ATTACK';
     btn.atk.classList.toggle('ready', !!(td || tie || dr));
     btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
+    const crowd = st.guards.filter(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320).length;
+    btn.spin.classList.toggle('show', crowd >= 1 && !(st.spinCd > 0));
+    if (crowd >= 2 && !(st.spinCd > 0)) tip('spin', 'Surrounded? Tap <b>SPIN</b> to knock back everyone around you');
 
     if (st.hp <= 0 && !st.dead) { st.dead = 1.6; st.act = null; st.hp = 0; pop(st.x, GROUND - 200, 'CAUGHT!', '#e0201b', 36); }
     camera(dt);
@@ -958,6 +974,10 @@
           else g.cd = (0.4 + Math.random() * 0.55) * cdK;
         }
         return;
+      }
+      if (!g.boss) { // take turns: only a couple attack at once, the rest circle and wait
+        const busy = st.guards.filter(o => o !== g && o.state === 'alert' && !o.thrower && (o.wind > 0 || o.atkT > 0) && Math.abs(o.x - st.x) < 260).length;
+        if (busy >= (easy ? 1 : 2)) { if (dist < 160) g.x -= g.dir * 90 * dt; else if (dist > 230) g.x += g.dir * 120 * dt; g.cd = Math.max(g.cd, 0.3); return; }
       }
       if (dist > 70) g.x += g.dir * (g.dog ? (dist > 200 ? 330 : 240) : dist > 200 ? 225 : 170) * dt;
       else if (dist < 40) g.x -= g.dir * 90 * dt;
@@ -1372,6 +1392,9 @@
     if (st.dead) return spr(img.f_down, st.x, flip, { y: 4 });
     const a = st.inv > 0 && st.act !== 'duck' && Math.floor(time * 20) % 2 === 0 ? 0.5 : 1;
     if (st.act === 'lowpunch') { cx.save(); cx.translate(st.x, GROUND); cx.scale(1, 0.72); cx.translate(-st.x, -GROUND); spr(img.f_punch, st.x, flip, { a }); cx.restore(); return; }
+    if (st.act === 'spin') { // spins around with a kick, a blue swoosh around him
+      const k = st.actT / 0.5; cx.save(); cx.globalAlpha = 0.6 * (1 - k); cx.strokeStyle = '#9fd0ff'; cx.lineWidth = 8; cx.beginPath(); cx.ellipse(st.x, GROUND - 70, 60 + k * 110, 22 + k * 30, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
+      return spr(img.f_kick, st.x, Math.floor(st.actT / 0.08) % 2 ? !flip : flip, { a }); }
     const A = { punch: img.f_punch, throw: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: st.wtype === 'whip' ? img.f_punch : img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
     if (st.act === 'swing' && st.wtype === 'whip') { // the tape lashes out
       const k = Math.min(1, st.actT / 0.14), len = 190 * k, y0 = GROUND - 128;
@@ -1398,12 +1421,19 @@
     cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 1; for (let i = -6; i < 9; i += 4) { cx.beginPath(); cx.moveTo(-7, i); cx.lineTo(7, i + 2); cx.stroke(); }
     cx.restore();
   }
+  function drawTag(x, y, r) { // a little white price tag on a plastic string
+    cx.save(); cx.translate(x, y); cx.rotate(r || 0); cx.fillStyle = '#ffffff'; cx.strokeStyle = '#111'; cx.lineWidth = 1.5;
+    cx.beginPath(); cx.moveTo(-10, -6); cx.lineTo(6, -6); cx.lineTo(12, 0); cx.lineTo(6, 6); cx.lineTo(-10, 6); cx.closePath(); cx.fill(); cx.stroke();
+    cx.fillStyle = '#e0201b'; cx.fillRect(-7, -2, 9, 4); cx.strokeStyle = '#c8f031'; cx.beginPath(); cx.moveTo(-10, 0); cx.lineTo(-18, 3); cx.stroke(); cx.restore();
+  }
   function drawPickup(w, x, time) { // weapons lying on the floor, glowing a little
     const y = GROUND - 16 + Math.sin(time * 3 + x) * 3;
     cx.save(); cx.shadowColor = '#f4e3b0'; cx.shadowBlur = 14;
     if (w === 'spool') { drawSpool(x - 14, y - 2, 0); drawSpool(x + 8, y - 4, 0.3); }
     else if (w === 'whip') { cx.strokeStyle = '#e8c33a'; cx.lineWidth = 6; cx.beginPath(); cx.arc(x, y - 6, 14, 0, Math.PI * 1.8); cx.stroke(); cx.strokeStyle = '#2b2116'; cx.lineWidth = 1.5; for (let a = 0; a < 5.6; a += 0.5) { cx.beginPath(); cx.moveTo(x + Math.cos(a) * 11, y - 6 + Math.sin(a) * 11); cx.lineTo(x + Math.cos(a) * 17, y - 6 + Math.sin(a) * 17); cx.stroke(); } cx.fillStyle = '#e8c33a'; cx.fillRect(x + 10, y - 2, 22, 6); }
     else if (w === 'pipe') { cx.translate(x, y); cx.rotate(-0.15); const g2 = cx.createLinearGradient(0, -6, 0, 6); g2.addColorStop(0, '#9aa2aa'); g2.addColorStop(1, '#4a5057'); cx.fillStyle = g2; cx.fillRect(-36, -6, 72, 12); cx.strokeStyle = '#1b1d20'; cx.lineWidth = 2; cx.strokeRect(-36, -6, 72, 12); cx.fillStyle = '#5a6168'; cx.fillRect(-40, -8, 8, 16); }
+    else if (w === 'tag') { cx.translate(x, y); cx.fillStyle = '#e8e8e8'; cx.strokeStyle = '#1b1d20'; cx.lineWidth = 2; cx.beginPath(); if (cx.roundRect) cx.roundRect(-22, -16, 40, 16, 5); else cx.rect(-22, -16, 40, 16); cx.fill(); cx.stroke();
+      cx.fillStyle = '#e0201b'; cx.fillRect(-14, 0, 10, 16); cx.strokeRect(-14, 0, 10, 16); cx.fillStyle = '#ff8a1f'; cx.fillRect(-2, 0, 6, 9); cx.fillStyle = '#555'; cx.fillRect(18, -12, 8, 6); drawTag(30, -9, 0); }
     else if (w === 'arm') { cx.translate(x, y); cx.rotate(-0.2); cx.fillStyle = '#c99556'; cx.strokeStyle = '#2b1a12'; cx.lineWidth = 2; cx.beginPath(); if (cx.roundRect) cx.roundRect(-34, -6, 44, 12, 6); else cx.rect(-34, -6, 44, 12); cx.fill(); cx.stroke(); cx.beginPath(); cx.arc(14, 0, 7, 0, 7); cx.fillStyle = '#555'; cx.fill(); cx.stroke(); cx.fillStyle = '#c99556'; cx.beginPath(); cx.ellipse(28, 0, 9, 7, 0, 0, 7); cx.fill(); cx.stroke(); }
     cx.restore();
   }
@@ -1423,7 +1453,7 @@
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
     cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
     cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
-    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
+    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
     if (false) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
@@ -1501,7 +1531,7 @@
       cx.restore(); }]); });
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
     st.bolts.forEach(b => { if (!b.got) L.push([b.z, b.x, () => b.w === 'bat' ? drawBolt(b.x, time) : drawPickup(b.w, b.x, time)]); });
-    st.shots.forEach(sh => L.push([sh.z, sh.x, () => drawSpool(sh.x, sh.y, sh.t * 18)]));
+    st.shots.forEach(sh => L.push([sh.z, sh.x, () => sh.tag ? drawTag(sh.x, sh.y, sh.t * 10) : drawSpool(sh.x, sh.y, sh.t * 18)]));
     st.eshots.forEach(sh => L.push([sh.z, sh.x, () => drawSpool(sh.x, sh.y, -sh.t * 18)]));
     st.packs.forEach(k => { if (!k.got) L.push([k.z, k.x, () => { // white case with a red cross, glowing
       const y = GROUND - 44 + Math.sin(time * 3 + k.x) * 4;
