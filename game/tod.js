@@ -169,6 +169,12 @@
 .tod canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tod-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;z-index:2}
 .tod-x,.tod-b{min-height:0;margin:0;padding:0;box-sizing:border-box} /* the host page's button styles must not stretch the game buttons */
+.tod-menu{position:absolute;inset:0;z-index:6;background:#000b;display:flex;align-items:center;justify-content:center}
+.tod-menu .card{background:#161616;border:1px solid #2a2a2a;border-radius:16px;padding:16px 18px;width:min(300px,86%);color:#fff;font:600 14px Inter,sans-serif}
+.tod-menu h3{margin:0 0 10px;font:400 26px Anton,Impact,sans-serif;text-align:center}
+.tod-menu .row{display:flex;justify-content:space-between;padding:5px 0;color:#d0d0d0}.tod-menu .row b{color:#c8f031}
+.tod-menu .xp{height:8px;background:#2a2a2a;border-radius:4px;overflow:hidden;margin:2px 0 12px}.tod-menu .xp i{display:block;height:100%;background:#9fd0ff}
+.tod-menu button{width:100%;min-height:46px;border:0;border-radius:12px;background:#c8f031;color:#0b0b0b;font:800 15px Inter,sans-serif;margin-top:6px;cursor:pointer}.tod-menu button.q{background:#2a2a2a;color:#fff}
 .tod-x{width:40px;height:40px;border-radius:50%;border:1px solid #fff3;background:#0008;color:#fff;font:700 18px Inter,sans-serif;cursor:pointer;flex:none}
 .tod-title{flex:1;text-align:center;font:400 18px Anton,Impact,sans-serif;letter-spacing:.06em;margin-right:50px}
 .tod-mus{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:3;width:38px;height:38px;font-size:18px}
@@ -326,7 +332,7 @@
     (s.fr || []).forEach(i => { if (st.interns[i]) st.interns[i].s = 'gone'; });
     st.miaT = 1; st.tips.move = 1;
   }
-  function gotRoll(i, r) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); }
+  function gotRoll(i, r) { pop(r.x, GROUND - 100, `${st.got}/${ROLLS.length}`, '#c8f031', 22); }
 
   // ---------- setup ----------
   // ---------- music: two beats that take turns (random one first, then back and forth) ----------
@@ -409,6 +415,21 @@
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
     const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(8,12,28,.62)'; x.fillRect(0, 0, c.width, c.height);
     return c;
+  }
+  let menuOpen = false;
+  function openMenu() {
+    if (!st || menuOpen) return; menuOpen = true; if (held) held.l = held.r = held.u = held.d = false;
+    const fN = st.interns.filter(v => v.s !== 'tied').length, nx = MOVES.find(m => !has(m[0]));
+    const prev = nx ? (MOVES[MOVES.indexOf(nx) - 1] || [0, 0])[1] : 0, k = nx ? Math.max(0, Math.min(1, (xp() - prev) / (nx[1] - prev))) : 1;
+    const m = document.createElement('div'); m.className = 'tod-menu';
+    m.innerHTML = `<div class="card"><h3>PAUSED</h3>
+      <div class="row"><span>Fabric rolls</span><b>${st.got}/${ROLLS.length}</b></div>
+      <div class="row"><span>Sketches</span><b>${st.sketchesFound.length}/${SKETCHES.length}</b></div>
+      <div class="row"><span>Interns freed</span><b>${fN}/3</b></div>
+      <div class="row"><span>${nx ? 'Next move: ' + nx[2] : 'All moves learned'}</span></div><div class="xp"><i style="width:${Math.round(k * 100)}%"></i></div>
+      <button data-m="go">Resume</button><button data-m="quit" class="q">Save &amp; quit</button></div>`;
+    m.addEventListener('click', e => { const c = e.target.dataset.m; if (c === 'go') { menuOpen = false; m.remove(); } else if (c === 'quit') { menuOpen = false; m.remove(); stop(); } });
+    root.appendChild(m);
   }
   function stop() {
     musicStop(); if (st && !st.done) track(true);
@@ -517,7 +538,7 @@
     });
   }
   function press(k, on) {
-    if (k === 'exit') { if (!on) stop(); return; }
+    if (k === 'exit') { if (!on) openMenu(); return; }
     if (k === 'music') { if (!on) musicToggle(); return; }
     if (!st) return;
     if (k === 'l' || k === 'r' || k === 'u' || k === 'd') { held[k] = on; return; }
@@ -756,10 +777,11 @@
   const has = m => { const d = MOVES.find(v => v[0] === m); return !d || xp() >= d[1]; };
   function learnMoves() {
     if (!st.learned) { st.learned = MOVES.filter(m => has(m[0])).map(m => m[0]); return; } // a loaded save: no fanfare for moves he already had
-    MOVES.forEach(([m, , name, how]) => { if (!st.learned.includes(m) && has(m)) {
+    if ((st.learnT || 0) > 0) return; // one announcement at a time
+    MOVES.some(([m, , name, how]) => { if (!st.learned.includes(m) && has(m)) { st.learnT = 2.6;
       st.learned.push(m); st.slow = Math.max(st.slow, 0.7); st.flash = Math.max(st.flash, 0.35); sfx('heal');
-      pop(st.cam + view().vw / 2, GROUND - 250, 'NEW MOVE: ' + name, '#c8f031', 34); st.tips['learn_' + m] = 0; tip('learn_' + m, '<b>' + name + ':</b> ' + how);
-    } });
+      pop(st.cam + view().vw / 2, GROUND - 260, 'NEW MOVE: ' + name, '#c8f031', 30); pop(st.cam + view().vw / 2, GROUND - 228, how.replace(/<[^>]+>/g, ''), '#ffffff', 16); return true;
+    } return false; });
   }
   const statusOk = g => !g.boss && active(g) && !g.thrown;
   function freeTarget() {
@@ -843,7 +865,7 @@
   function loop(now) {
     if (!st) return;
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (paused) { raf = requestAnimationFrame(loop); return; }
+    if (paused || menuOpen) { raf = requestAnimationFrame(loop); return; }
     if (st.slow > 0) { st.slow -= dt; dt *= 0.25; }
     update(dt); draw(now / 1000);
     raf = requestAnimationFrame(loop);
@@ -862,7 +884,7 @@
     st.fx.forEach(f => { f.t += dt; f.y -= dt * 40; }); st.fx = st.fx.filter(f => f.t < 0.9);
     if (st.dead) { st.dead -= dt; if (st.dead <= 0) respawn(); camera(dt); return; }
     if (bossScene(dt)) { camera(dt); return; }
-    learnMoves(); updInterns(dt); if (st.hudT > 0) st.hudT -= dt;
+    if (st.learnT > 0) st.learnT -= dt; learnMoves(); updInterns(dt);
 
     if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
 
@@ -1645,17 +1667,7 @@
     cx.save(); cx.font = '400 13px Anton, Impact, sans-serif'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
     cx.fillText('HEALTH', x0, top + 6); bar(x0 + 58, top + 1, 104, st.hp / HP_MAX, st.hp > 35 ? '#c8f031' : '#e0201b');
     cx.fillStyle = '#fff'; cx.fillText('SUPER', x0, top + 24); bar(x0 + 58, top + 19, 104, st.power / 100, st.power >= 100 ? '#ffffff' : '#9aa3ad');
-    const sig = [st.got, st.sketchesFound.length, st.interns.filter(v => v.s !== 'tied').length, (MOVES.find(m => !has(m[0])) || [''])[0], st.weapon ? st.wtype + st.weapon : ''].join('|');
-    if (sig !== st.hudSig) { if (st.hudSig != null) st.hudT = 3; st.hudSig = sig; }
-    const hudA = Math.max(0, Math.min(1, (st.hudT || 0) / 0.5));
-    if (hudA <= 0) { cx.globalAlpha = 1; } else { cx.globalAlpha = hudA;
-    cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
-    cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
-    { const fN = st.interns.filter(v => v.s !== 'tied').length; cx.fillStyle = fN === 3 ? '#c8f031' : '#ffd21f'; cx.fillText(`INTERNS ${fN}/3`, x0 + 168, top + 66); }
-    { const nx = MOVES.find(m => !has(m[0])); if (nx) { const prev = (MOVES[MOVES.indexOf(nx) - 1] || [0, 0])[1], k = Math.max(0, Math.min(1, (xp() - prev) / (nx[1] - prev)));
-      cx.fillStyle = '#9fd0ff'; cx.fillText('NEXT MOVE', x0, top + 84); bar(x0 + 74, top + 79, 88, k, '#9fd0ff'); cx.fillStyle = '#b5b5b5'; cx.font = '400 11px Anton, Impact, sans-serif'; cx.fillText(nx[2], x0 + 168, top + 84); cx.font = '400 13px Anton, Impact, sans-serif'; } }
-    cx.globalAlpha = 1; }
-    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS', mtape: 'TAPE', cloth: 'FABRIC' })[st.wtype]} x${st.weapon}`, x0, top + (hudA > 0 ? 102 : 44)); } // what you're holding always shows
+    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS', mtape: 'TAPE', cloth: 'FABRIC' })[st.wtype]} x${st.weapon}`, x0, top + 44); } // what you're holding always shows
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
     bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
