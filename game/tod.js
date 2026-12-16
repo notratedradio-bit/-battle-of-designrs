@@ -2,7 +2,7 @@
 // TOD.start(basePath) opens the game full-screen over the page; TOD.stop() closes it.
 (function () {
   'use strict';
-  const WH = 540, TILE = 1080, TILES = 12, ALLEY_T = 4, DOCK_T = 4, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T, ROOM_X = TILE * (ALLEY_T + DOCK_T), SEW_X = ROOM_X + TILE; // ROOM = the back room where Mia waits
+  const WH = 540, TILE = 1080, TILES = 13, ALLEY_T = 4, DOCK_T = 4, LEVEL_W = TILE * TILES, GROUND = 392, DOCK_X = TILE * ALLEY_T, ROOM_X = TILE * (ALLEY_T + DOCK_T), SEW_X = ROOM_X + TILE; // ROOM = the back room where Mia waits
   const GRAV = 1900, JUMP_V = 760, ZK = 0.0028, LANE = 26;
   // how far down the floor you can walk: a thin strip in the alley, the whole floor in the loading dock
   const RAMP = DOCK_X - 170, ALLEY_Z = 8;
@@ -85,8 +85,8 @@
     PACKS.forEach(k => { k[0] = SH(k[0]); }); BILLBOARDS.forEach(b => { b[0] = SH(b[0]); });
     GUARDS.forEach(g => { g.a = SH(g.a); g.b = SH(g.b); g.x = SH(g.x); });
     for (let i = 0; i < CHECKPOINTS.length; i++) CHECKPOINTS[i] = SH(CHECKPOINTS[i]);
-    CHECKPOINTS.push(ROOM_X + 140); CHECKPOINTS.sort((a, b) => a - b);
-    PACKS.push([ROOM_X + 420, 70]); // a breather before the factory
+    CHECKPOINTS.push(ROOM_X + 140, TILE * 12 + 60); CHECKPOINTS.sort((a, b) => a - b);
+    PACKS.push([ROOM_X + 420, 70], [TILE * 12 - 120, 60]); // a breather before the factory, and one before the boss
   }
   const nearDoor = () => fighting() ? -1 : DOORS.findIndex((x, i) => !st.doorOpen[i] && st.doorT[i] == null && Math.abs(st.x - (x - DOOR_STOP)) < 60); // you have to walk right up to it
   // weapons: pick one up, it replaces whatever you held. uses = hits/throws before it breaks or runs out
@@ -102,6 +102,9 @@
   const SKETCHES = [[1880, 8], [3480, 8], [5320, 0], [7350, 120], [9480, 0], [11320, 120]];
   // security cameras on the wall: a sweeping light; stand in it too long and every guard nearby comes running
   const CAMS = [5300, 7000, 9300, 10500];
+  // ---- the boss (Dec 15): the Veneer House manager has the designs. He hands them to a mannequin that runs off, then fights Ethan ----
+  const BOSS_X = TILE * 12 + 460, BOSS_TRIG = BOSS_X - 300, ARENA_L = TILE * 12 + 40, ARENA_R = TILE * 13 - 160, BOSS_HP = 30, BOSS_S = 1.28;
+  const BOSS_HIT = ['Is that all you got?!', 'You\'re not getting them back!', 'Get him!', 'Those designs are OURS now!'];
   // spool throwers: these workers stay back and throw thread spools at you
   const THROWERS = 2;
   // a different challenge each day
@@ -235,12 +238,14 @@
   function newBum() {
     return Object.assign(newGuard({ a: 0, b: 0, x: -9999, dir: -1, z: 8 }), { bum: true, state: 'lurk', at: (Math.random() * DUMPS.length) | 0, wait: -1, pops: 0, pt: 0, hp: 5 });
   }
+  function newBoss() { return Object.assign(newGuard({ a: BOSS_X, b: BOSS_X, x: BOSS_X, z: 50, dir: -1 }), { boss: true, state: 'wait', hp: BOSS_HP, specT: 4, sp: null, sum: 0 }); }
+  function newMinion(x, thrower) { const g = Object.assign(newGuard({ worker: 1, a: x, b: x, x, z: 20 + Math.random() * 90, dir: x < st.x ? 1 : -1 }), { state: 'alert', cd: 1, minion: true }); if (thrower) g.thrower = true; return g; }
   function newGuard(g) { if (g.mq) return Object.assign(newGuard(Object.assign({}, g, { mq: 0 })), { mq: true, state: 'still', hp: 4, pt: 0, alive: Math.random() < 0.45, trig: 80 + Math.random() * 180 }); if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
-      guards: markThrowers([...GUARDS.map(newGuard), newBum()]), rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false, w: 'bat' })).concat(WPICKS.map(([x, z, w]) => ({ x, z, got: false, w }))), shots: [], eshots: [], wtype: 'bat', sketchesFound: store.get('sketches', []), ghostAlley: true, mqBroken: 0, cams: CAMS.map(() => ({ cd: 0 })), z: 8,
+      guards: markThrowers([...GUARDS.map(newGuard), newBum(), newBoss()]), boss: { phase: 'wait', t: 0, mqx: BOSS_X + 95, fold: 0 }, waves: [], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false, w: 'bat' })).concat(WPICKS.map(([x, z, w]) => ({ x, z, got: false, w }))), shots: [], eshots: [], wtype: 'bat', sketchesFound: store.get('sketches', []), ghostAlley: true, mqBroken: 0, cams: CAMS.map(() => ({ cd: 0 })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0, doorOpen: [false, false], doorT: [null, null], doorPass: [false, false], doorC: [null, null],
     };
@@ -252,7 +257,11 @@
     if (st.deaths >= LIVES && !easy) return startOver();
     if (easy) st.deaths = Math.min(st.deaths, LIVES - 1);
     const cpx = CHECKPOINTS[st.cp];
-    st.guards = st.guards.filter(g => !g.dog).map((g, i) => g.bum ? (g.state === 'gone' || g.state === 'lurk' ? g : Object.assign(newBum(), { at: g.at, pops: g.pops })) : ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
+    const oldBoss = st.guards.find(g => g.boss);
+    st.guards = st.guards.filter(g => !g.dog && !g.boss && !g.minion).map((g, i) => g.bum ? (g.state === 'gone' || g.state === 'lurk' ? g : Object.assign(newBum(), { at: g.at, pops: g.pops })) : ((g.state === 'ko' || g.state === 'tied') && GUARDS[i].b < cpx) ? g : newGuard(GUARDS[i]));
+    if (oldBoss && oldBoss.state === 'beaten') st.guards.push(oldBoss);
+    else { const nb = newBoss(); st.guards.push(nb); if (st.boss.phase === 'fight') { nb.state = 'alert'; nb.cd = 1.5; nb.dir = -1; nb.say = 'Back for more?'; nb.sayT = 2.2; } }
+    st.waves = [];
     Object.assign(st, { x: cpx, z: cpx >= DOCK_X ? 60 : 8, y: 0, vy: 0, grounded: true, back: null, ducking: false, face: 1, hp: HP_MAX, meter: 0, act: null, vx: 0, hidden: false, sneak: false, dead: 0, inv: 1.2, fx: [], tries: st.tries + 1, dogT: 5 });
     held.l = held.r = held.u = held.d = false;
     if (st.deaths === LIVES - 1) tip('lastlife', '<b>Last life!</b> Die again before the next checkpoint and you start over');
@@ -566,7 +575,10 @@
       g.state = 'broken'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.7; g.fall = dir; st.kos++; addPower(8); pop(g.x, GROUND - 150, 'CRACK!', '#e8b36a', 28); return; }
     if (g.dog) { g.state = 'flee'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.6; g.dir = dir; pop(g.x, GROUND - 120, 'AROOO!', '#ffd21f', 24); st.kos++; addPower(6); return; }
     if (g.bum) { g.state = 'retreat'; g.hurt = 0; g.wind = 0; g.vx = dir * push * 0.5; g.say = pick(BUM_QUIT); g.sayT = 2.2; st.kos++; addPower(8); return; }
-    g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = 8; st.kos++;
+    if (g.boss) { g.state = 'beaten'; g.hurt = 0; g.wind = 0; g.sp = null; g.vx = dir * push * 0.6; st.kos++; st.waves = []; st.boss.phase = 'won'; st.boss.t = 0;
+      pop(g.x, GROUND - 240, 'MANAGER DOWN!', '#c8f031', 40); sfx('boom'); st.flash = 0.7; st.slow = 0.8; st.shake = 0.5; g.say = 'Heh... they\'re long gone.'; g.sayT = 3;
+      st.guards.forEach(o => { if (o.minion && active(o)) { o.state = 'ko'; o.wake = 999; } }); saveRun(); return; }
+    g.state = 'ko'; g.hurt = 0; g.wind = 0; g.vx = dir * push; g.wake = g.minion ? 40 : 8; st.kos++;
     if (g.worker) { pop(g.x, GROUND - 120, 'KNOCKED OUT!', '#ffd21f', 22); tip('tieworker', 'Knocked out workers <b>wake up</b>. Stand over him and tap <b>TIE UP</b>'); return; }
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
@@ -583,7 +595,8 @@
     else { g.hurt = 0.22; g.wind = 0; g.cd = 0; g.flurry = 1; pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); } // flinches, then counters
     st.shake = 0.18;
     addPower(5);
-    if (g.hp <= 0) knockOut(g, dir, 380); else alertGuard(g, true);
+    if (g.boss && g.hp > 0 && Math.random() < 0.18 && !(g.sayT > 0)) { g.say = pick(BOSS_HIT); g.sayT = 1.6; }
+    if (g.hp <= 0) knockOut(g, dir, 380); else if (!g.boss) alertGuard(g, true);
     tip('moves', 'Too many guards? Run behind cover and <b>HIDE</b> to get your health back');
   }
 
@@ -639,7 +652,7 @@
   function superImpact() {
     st.shake = 0.7; st.flash = 0.8;
     pop(st.x, GROUND - 230, 'SUPER PUNCH!', '#ffffff', 40);
-    st.guards.forEach(g => { if (active(g) && Math.abs(g.x - st.x) < 560) { g.hp = 0; knockOut(g, g.x >= st.x ? 1 : -1, 900); } });
+    st.guards.forEach(g => { if (active(g) && Math.abs(g.x - st.x) < 560) { if (g.boss) { g.hp -= 9; g.hurt = 0.5; g.sp = null; g.vx = (g.x >= st.x ? 1 : -1) * 300; pop(g.x, GROUND - 240, 'HE\'S STILL STANDING!', '#ff9f43', 24); if (g.hp <= 0) knockOut(g, g.x >= st.x ? 1 : -1, 600); return; } g.hp = 0; knockOut(g, g.x >= st.x ? 1 : -1, 900); } });
   }
 
   // ---------- loop ----------
@@ -681,7 +694,7 @@
   }
   function camera(dt) {
     const { vw } = view();
-    const target = Math.max(0, Math.min(LEVEL_W - vw, st.x - vw * 0.4));
+    const target = Math.max(0, Math.min(LEVEL_W - vw, st.boss.phase === 'intro' ? (st.x + BOSS_X) / 2 - vw / 2 + 40 : st.x - vw * 0.4));
     st.cam += (target - st.cam) * Math.min(1, dt * 6);
   }
 
@@ -692,6 +705,7 @@
     st.shake = Math.max(0, st.shake - dt); st.flash = Math.max(0, st.flash - dt * 2.5);
     st.fx.forEach(f => { f.t += dt; f.y -= dt * 40; }); st.fx = st.fx.filter(f => f.t < 0.9);
     if (st.dead) { st.dead -= dt; if (st.dead <= 0) respawn(); camera(dt); return; }
+    if (bossScene(dt)) { camera(dt); return; }
 
     if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
 
@@ -785,6 +799,7 @@
       if (dir && !st.tips.solid) tip('solid', 'You can\'t get past him. <b>Take him down</b> or fight him');
     });
     st.x = Math.max(60, Math.min(LEVEL_W - 60, st.x));
+    if (st.boss.phase === 'fight') st.x = Math.max(ARENA_L, Math.min(ARENA_R, st.x)); // no running away from the manager
     if (st.x > 330) st.miaT = Math.min(1, st.miaT + dt * 2);
 
     // pickups and checkpoints
@@ -812,6 +827,7 @@
     let seeing = false;
     spawnDogs(dt);
     st.guards.forEach(g => updGuard(g, dt, () => { seeing = true; }));
+    updWaves(dt);
     if (st.guards.length > 14) st.guards = st.guards.filter(g => !(g.dog && g.state === 'gone'));
     if (st.guards.some(g => g.state === 'alert')) st.meter = 1;
     else { if (!seeing) st.meter = Math.max(0, st.meter - dt * 0.35); if (st.meter >= 1) st.meter = 0.99; }
@@ -834,11 +850,79 @@
     if (st.x >= FINISH_X && !st.dead) finish();
   }
 
+  function bossScene(dt) {
+    const B = st.boss, g = st.guards.find(o => o.boss);
+    if (B.phase === 'won') B.t += dt;
+    if (B.phase === 'wait' && st.x >= BOSS_TRIG && !st.dead) { // walk in: the cutscene starts
+      B.phase = 'intro'; B.t = 0; st.act = null; st.vx = 0; st.y = 0; st.vy = 0; st.grounded = true; st.ducking = false; st.hidden = false; st.face = 1; st.mode = 'idle';
+      held.l = held.r = held.u = held.d = false; st.eshots = []; st.shots = [];
+      st.guards.forEach(o => { if (!o.boss && active(o) && Math.abs(o.x - st.x) < 700) { o.state = 'gone'; } }); // the floor clears out for the boss
+    }
+    if (B.phase !== 'intro') return false;
+    B.t += dt; st.t += 0; st.mode = 'idle';
+    if (g) {
+      if (B.t < 2.2) { g.dir = -1; if (B.t > 0.3) { g.say = 'Looking for these?'; g.sayT = 0.2; } }
+      else if (B.t < 3.0) { g.sayT = 0; g.dir = 1; B.fold = (B.t - 2.2) / 0.8; } // hands the designs over
+      else if (B.t < 4.4) { g.sayT = 0; g.dir = 1; B.fold = 1; B.mqx += 560 * dt; if (B.t - dt < 3.0) { pop(B.mqx, GROUND - 180, 'RUN!', '#ffd21f', 26); sfx('whoosh'); } }
+      else { g.dir = -1; g.say = 'If you want the designs back,\nyou gotta go through me.'; g.sayT = 0.2; }
+    }
+    if (B.t >= 7.4) {
+      B.phase = 'fight'; if (g) { g.state = 'alert'; g.cd = 0.8; g.specT = 4; g.sayT = 0; }
+      pop(BOSS_X, GROUND - 260, 'BOSS FIGHT!', '#e0201b', 38); sfx('alarm');
+      tip('boss', 'Boss fight! When he <b>charges</b>, step up or down. When he <b>slams the floor</b>, jump');
+    }
+    return true;
+  }
+  function bossAct(g, dt) { // returns true while a special move is running
+    const dist = Math.abs(st.x - g.x), frac = g.hp / BOSS_HP;
+    // calls for help at 60% and 30%
+    if (g.sum < 1 && frac <= 0.6) { g.sum = 1; st.guards.push(newMinion(ARENA_L + 10, false), newMinion(ARENA_R - 10, false)); g.say = 'Get him!'; g.sayT = 1.8; pop(g.x, GROUND - 250, 'BACKUP!', '#e0201b', 28); sfx('alarm'); }
+    if (g.sum < 2 && frac <= 0.3) { g.sum = 2; st.guards.push(newMinion(ARENA_L + 10, true), newMinion(ARENA_R - 10, false)); g.say = 'Somebody stop him!'; g.sayT = 1.8; pop(g.x, GROUND - 250, 'MORE BACKUP!', '#e0201b', 28); sfx('alarm'); }
+    if (g.hurt) { g.sp = null; return false; }
+    const sp = g.sp;
+    if (!sp) {
+      if (g.wind > 0) return false;
+      g.specT -= dt * (frac < 0.5 ? 1.35 : 1);
+      if (g.specT > 0) return false;
+      g.specT = (4.5 + Math.random() * 2.5) * cdK;
+      g.dir = st.x >= g.x ? 1 : -1;
+      g.sp = { type: dist > 170 || Math.random() < 0.45 ? 'charge' : 'slam', t: 0, hit: false };
+      if (g.sp.type === 'charge') pop(g.x, GROUND - 250, 'CHARGE!', '#ff9f43', 26); else pop(g.x, GROUND - 250, 'JUMP!', '#ff9f43', 26);
+      sfx('growl'); return true;
+    }
+    sp.t += dt;
+    const wu = 0.75 * windK;
+    if (sp.type === 'charge') {
+      if (sp.t < wu) return true; // winding up: step out of his lane!
+      g.x += g.dir * 600 * dt; g.atkT = 0.2;
+      if (!sp.hit && Math.abs(g.x - st.x) < 60 && lane(g, 30) && st.y < 60 && !st.inv && !st.dead && st.superT < 0) {
+        sp.hit = true; st.hp -= 24 * dmgK; st.vx = g.dir * 460; st.act = 'hurt'; st.actT = 0; st.inv = 0.9; st.shake = 0.35; st.ducking = false;
+        pop(st.x, GROUND - 170, 'SLAM!', '#ff6a4d', 30); sfx('hurt');
+      }
+      if (sp.t > wu + 1.1 || g.x <= ARENA_L || g.x >= ARENA_R) { g.sp = null; g.cd = 0.9; g.hurt = sp.hit ? 0 : 0.7; if (!sp.hit) pop(g.x, GROUND - 200, 'MISSED! HIT HIM!', '#c8f031', 22); }
+      return true;
+    }
+    // ground slam: a shockwave rolls out both ways along the floor
+    if (sp.t >= wu && !sp.hit) { sp.hit = true; st.waves.push({ x: g.x, d: 1, t: 0 }, { x: g.x, d: -1, t: 0 }); st.shake = 0.45; sfx('boom'); }
+    if (sp.t > wu + 0.5) { g.sp = null; g.cd = 0.6; }
+    return true;
+  }
+  function updWaves(dt) {
+    st.waves = st.waves.filter(w => {
+      w.t += dt; w.x += w.d * 400 * dt;
+      if (!w.hit && Math.abs(w.x - st.x) < 30 && st.y < 22 && !st.inv && !st.dead && st.superT < 0) {
+        w.hit = true; st.hp -= 17 * dmgK; st.vx = w.d * 300; st.act = 'hurt'; st.actT = 0; st.inv = 0.7; st.shake = 0.25; pop(st.x, GROUND - 160, 'SHOCKWAVE!', '#ff6a4d', 24);
+      }
+      return w.t < 2 && w.x > ARENA_L - 100 && w.x < ARENA_R + 100;
+    });
+  }
   function updGuard(g, dt, saw) {
     g.x += g.vx * dt; g.vx *= Math.pow(0.01, dt);
     if (g.sayT > 0) g.sayT -= dt;
     g.hurt = Math.max(0, g.hurt - dt); g.armor = Math.max(0, (g.armor || 0) - dt); g.heat = Math.max(0, (g.heat || 0) - dt * 0.8);
     if (g.state === 'tied' || g.state === 'gone') return;
+    if (g.boss) { if (g.state !== 'alert') return; g.x = Math.max(ARENA_L, Math.min(ARENA_R, g.x)); if (bossAct(g, dt)) return; }
+    if (g.minion) g.x = Math.max(ARENA_L - 40, Math.min(ARENA_R + 40, g.x));
     if (g.bum && g.state !== 'alert') return updBum(g, dt);
     if (g.dog && g.state !== 'alert') return updDog(g, dt);
     if (g.worker && g.state !== 'alert' && g.state !== 'ko') return updWorker(g, dt); // knocked out: wakes up unless you tie him up
@@ -865,7 +949,7 @@
           if (dist < reach && dodged) { pop(st.x, GROUND - 150, 'MISS', '#ffffff', 22); g.whiff++; }
           else if (dist < reach && !st.inv && !st.dead && st.superT < 0) {
             const big = g.atk === 'swing' || g.flurry === 0; // only the last punch of a burst (or a smash) knocks you back
-            st.hp -= (g.dog ? 13 : g.atk === 'swing' ? 22 : 13) * dmgK; st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
+            st.hp -= (g.dog ? 13 : g.atk === 'swing' ? 22 : 13) * dmgK * (g.boss ? 1.25 : 1); st.ducking = false; st.vx = big ? g.dir * 320 : g.dir * 60;
             st.act = 'hurt'; st.actT = big ? 0 : 0.2; st.hidden = false; st.inv = big ? 0.85 : 0.12; st.shake = big ? 0.25 : 0.12;
             pop(st.x, GROUND - 170, g.atk === 'swing' ? 'CRACK!' : 'OOF!', '#ff6a4d', 26);
           }
@@ -1206,7 +1290,7 @@
     cx.save(); cx.font = '600 15px Inter, system-ui, sans-serif';
     const lines = text.split('\n'), pad = 10, lh = 19;
     const w = Math.max(...lines.map(l => cx.measureText(l).width)) + pad * 2, h = lines.length * lh + pad * 2 - 4;
-    const bx = Math.max(st.cam + 8, x - w / 2), by = y - h;
+    const bx = Math.max(st.cam + 8, Math.min(st.cam + view().vw - w - 8, x - w / 2)), by = y - h;
     cx.fillStyle = '#fff'; cx.strokeStyle = '#111'; cx.lineWidth = 2;
     cx.beginPath(); if (cx.roundRect) cx.roundRect(bx, by, w, h, 12); else cx.rect(bx, by, w, h); cx.fill(); cx.stroke();
     cx.beginPath(); cx.moveTo(x - 6, by + h - 1); cx.lineTo(x + 2, by + h + 12); cx.lineTo(x + 10, by + h - 1); cx.fill();
@@ -1234,7 +1318,30 @@
   function label(text, x, y, color, size) {
     cx.save(); cx.font = `400 ${size}px Anton, Impact, sans-serif`; cx.textAlign = 'center'; cx.fillStyle = color; cx.fillText(text, x, y); cx.restore();
   }
+  function drawFolder(x, y) { cx.save(); cx.fillStyle = '#d8b56a'; cx.strokeStyle = '#3a2a12'; cx.lineWidth = 2; cx.fillRect(x - 15, y - 11, 30, 22); cx.strokeRect(x - 15, y - 11, 30, 22);
+    cx.fillStyle = '#f4efe2'; cx.fillRect(x - 11, y - 15, 22, 5); cx.restore(); }
+  function drawBoss(g, time) {
+    const flip = g.dir < 0, o = { s: BOSS_S };
+    if (g.state === 'beaten') { spr(img.gf_ko, g.x, flip, { s: BOSS_S, y: 8 }); if (g.sayT > 0) bubble(g.x, GROUND - 110, g.say); return; }
+    let im = img.gf_stance;
+    if (g.state === 'wait') im = img.gf_stance;
+    else if (g.hurt) im = img.gf_hurt;
+    else if (g.sp) im = g.sp.type === 'slam' ? img.gf_swing : (g.sp.t < 0.75 * windK ? img.gf_stance : img.gf_punch);
+    else if (g.wind > 0) im = g.atk === 'swing' ? img.gf_swing : img.gf_stance;
+    else if (g.atkT > 0) im = g.atk === 'swing' ? img.gf_swing : img.gf_punch;
+    if (g.sp && g.sp.t < 0.75 * windK) { cx.save(); cx.globalAlpha = 0.35 + Math.sin(time * 30) * 0.25; cx.fillStyle = '#e0201b'; cx.beginPath(); cx.ellipse(g.x, GROUND + 4, 70, 12, 0, 0, 7); cx.fill(); cx.restore();
+      label('!!', g.x, GROUND - 250, '#e0201b', 32); }
+    if (g.sp && g.sp.type === 'charge' && g.sp.t >= 0.75 * windK) { cx.save(); cx.strokeStyle = '#ffffff88'; cx.lineWidth = 4; for (let i = 0; i < 4; i++) { const yy = GROUND - 40 - i * 40; cx.beginPath(); cx.moveTo(g.x - g.dir * 60, yy); cx.lineTo(g.x - g.dir * (130 + i * 15), yy); cx.stroke(); } cx.restore(); }
+    spr(im, g.x, flip, o);
+    if (st.boss.phase === 'wait' || (st.boss.phase === 'intro' && st.boss.fold < 1)) { // he's holding the designs
+      const f = st.boss.fold || 0, hx = g.x + g.dir * 34, mx = st.boss.mqx - 30;
+      drawFolder(hx + (mx - hx) * f, GROUND - 120 - Math.sin(f * Math.PI) * 30);
+    }
+    if (!(g.sayT > 0) && g.state === 'wait') label('MANAGER', g.x, GROUND - 228, '#ffffff', 16);
+    if (g.sayT > 0) bubble(g.x, GROUND - 240, g.say);
+  }
   function drawGuard(g, time) {
+    if (g.boss) return drawBoss(g, time);
     if (g.bum) { if (g.state !== 'lurk' && g.state !== 'gone') drawBum(g, time); return; }
     if (g.dog) return drawDog(g, time);
     if (g.worker) return drawWorker(g, time);
@@ -1324,6 +1431,10 @@
     cx.fillStyle = '#fff'; cx.fillText('LIVES', mx - 8, top + 24); cx.textAlign = 'left';
     for (let i = 0; i < LIVES; i++) { cx.fillStyle = i < left ? (left === 1 ? '#e0201b' : '#c8f031') : '#ffffff33'; cx.save(); cx.font = '18px sans-serif'; cx.fillText('\u2665', mx + i * 22, top + 25); cx.restore(); }
     cx.restore();
+    const bg = st.boss.phase === 'fight' && st.guards.find(g => g.boss);
+    if (bg && bg.state === 'alert') { const bw = Math.min(360, W - 160), bx = (W - bw) / 2, yy = v.barY - 72;
+      cx.save(); cx.font = '400 15px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText('VENEER HOUSE MANAGER', W / 2, yy - 8);
+      cx.fillStyle = '#000a'; cx.fillRect(bx - 2, yy - 2, bw + 4, 14); cx.fillStyle = '#e0201b'; cx.fillRect(bx, yy, bw * Math.max(0, bg.hp / BOSS_HP), 10); cx.restore(); }
     const span = FINISH_X - CHECKPOINTS[0], p = Math.min(1, (st.x - CHECKPOINTS[0]) / span), by = v.barY;
     cx.fillStyle = '#ffffff22'; cx.fillRect(20, by, W - 40, 4); cx.fillStyle = '#c8f031'; cx.fillRect(20, by, (W - 40) * p, 4);
     CHECKPOINTS.slice(1).forEach(c => { cx.fillStyle = '#fff'; cx.fillRect(20 + (W - 40) * (c - CHECKPOINTS[0]) / span - 1, by - 3, 3, 10); });
@@ -1401,7 +1512,14 @@
     if (st.miaT < 1) L.push([8, 300, () => { spr(img.m_talk, 300, true, { a: 1 - st.miaT, s: 0.98 }); if (st.miaT < 0.3) bubble(300, GROUND - 178, 'Want them back? Follow me.\nStay out of the light.'); }]);
     { const mx = ROOM_X + 640; // Mia waits in the back room
       if (mx > st.cam - 200 && mx < st.cam + vw + 200) L.push([40, mx, () => { spr(img.m_talk, mx, st.x < mx); if (st.x > ROOM_X + 120 && st.x < SEW_X - 150) bubble(mx, GROUND - 178, 'Now we\'re about to go into the\nVeneer House warehouse. Be ready.'); }]); }
-    L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true); if (st.x > LEVEL_W - 700) bubble(LEVEL_W - 110, GROUND - 178, 'Over here. Quiet.'); }]);
+    if (st.boss.phase === 'won') L.push([50, LEVEL_W - 110, () => { spr(img.mf_wave, LEVEL_W - 110, true, { a: Math.min(1, st.boss.t / 0.8) }); if (st.boss.t > 1.5) bubble(LEVEL_W - 110, GROUND - 178, 'The mannequin ran this way.\nCome on, let\'s go!'); }]);
+    if ((st.boss.phase === 'wait' || st.boss.phase === 'intro') && st.boss.mqx < st.cam + vw + 200) L.push([52, st.boss.mqx, () => { // the mannequin that runs off with the designs
+      const B = st.boss, running = B.phase === 'intro' && B.t >= 3.0;
+      if (running) spr(img['q_walk' + (Math.floor(B.mqx / 18) % 8)], B.mqx, false, { y: 7 }); else spr(img.q_still, B.mqx, true);
+      if (B.phase === 'intro' && B.fold >= 1) drawFolder(B.mqx + 26, GROUND - 120);
+    }]);
+    st.waves.forEach(w => L.push([50, w.x, () => { cx.save(); cx.globalAlpha = Math.max(0, 1 - w.t / 2); cx.fillStyle = '#ff9f43'; cx.shadowColor = '#ff6a00'; cx.shadowBlur = 16;
+      cx.beginPath(); cx.ellipse(w.x, GROUND - 6, 26, 22, 0, Math.PI, 0); cx.fill(); cx.fillStyle = '#ffe0a0'; cx.beginPath(); cx.ellipse(w.x, GROUND - 4, 14, 12, 0, Math.PI, 0); cx.fill(); cx.restore(); }]));
     DUMPS.forEach(dx => { if (dx > st.cam - 200 && dx < st.cam + vw + 200) L.push([2, dx, () => spr(img.b_dump, dx, false, { s: BUM_S })]); });
     st.guards.forEach(g => L.push([g.z - (active(g) ? 0 : 0.5), g.x, () => drawGuard(g, time)]));
     L.push([st.z + 0.1, st.x, () => {
@@ -1458,7 +1576,7 @@ ${(() => {
 <span style="color:#b5b5b5;font-size:12px">${practice() ? 'Practice run: bests and challenges don\'t count.' : `Best time ${fmt(bt)}${nb && b ? ' \u2014 NEW BEST!' : ''} \u00b7 Fewest deaths ${b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0)}${nd && b && !nb ? ' \u2014 NEW BEST!' : ''}`} \u00b7 Sketches ${st.sketchesFound.length}/${SKETCHES.length}</span></div>
 ${allSk ? '<div class="tod-tok" style="text-align:left;background:#ffffff10;border-color:#ffffff40"><b style="font-size:15px;font-family:Inter,sans-serif;color:#fff">\u270E All 6 stolen sketches found</b><br><span style="color:#d0d0d0;font-size:13px">Ethan lays them out on the floor. They\'re not just designs, they\'re the whole next Veneer House collection, line for line. Mia: "They didn\'t steal a hoodie. They stole your whole season." To be continued in Level 2.</span></div>' : ''}`;
 })()}
-<p>Mia: "${ghost ? 'Not one of them saw you. Impressive.' : 'Loud, but it worked. The next stretch has more of them.'}"</p>
+<p>Mia: "${ghost ? 'Not one of them saw you, and you took down the manager. Impressive.' : 'You took down the manager. Now let\'s catch that mannequin.'}"</p>
 <div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div class="wide"><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
 <p style="font-size:13px;margin:0">\u2605 Finish · \u2605 Every fabric roll · \u2605 Never spotted. The story opening comes next.</p><button class="p" data-e="again">Play again</button><button class="s" data-e="exit">Exit</button></div>`;
     box.addEventListener('click', e => { const a = e.target.dataset.e; if (!a) return; box.remove(); if (a === 'exit') stop(); else { reset(); last = performance.now(); } });
