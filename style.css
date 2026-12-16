@@ -514,3 +514,23 @@ body.fsopen .toast{z-index:60;bottom:140px}
   body[data-page="home"] main{padding-left:194px}
   body[data-page="home"] main>.adspot{width:150px;font-size:24px!important}
 }
+
+/* Game "Play now" box: banner near the top of Home (phone), tall sign on the right (big desktop) */
+.gamead{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(120deg,#1B2A8A,#D81E6C);border:2px solid #F3E3B5;box-shadow:0 0 22px rgba(216,30,108,.35)}
+.gamead img{width:78px;height:78px;border-radius:10px;object-fit:cover;flex:none;display:block}
+.gamead .gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gamead .gnew{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#F3E3B5}
+.gamead .gplay{font:400 30px/1 Anton,Impact,sans-serif;letter-spacing:1px}
+.gamead .gname{font-size:12px;font-weight:600;opacity:.9}
+.gamead .gbtn{flex:none;background:#F3E3B5;color:#0B0B0B;font-weight:900;font-size:13px;padding:10px 12px;border-radius:999px;white-space:nowrap}
+.gamead:hover{filter:brightness(1.08)}
+@media (min-width:1024px){body[data-page="home"] main>.gamead{grid-column:1/-1}}
+@media (min-width:1280px){
+  body[data-page="home"] main{padding-right:224px}
+  body[data-page="home"] main>.gamead{position:fixed;top:80px;right:calc(max(0px,(100vw - 1280px)/2) + 24px);width:180px;height:min(620px,calc(100vh - 104px));margin:0!important;z-index:4;
+    flex-direction:column;justify-content:center;gap:14px;padding:16px!important;text-align:center;background:linear-gradient(180deg,#1B2A8A,#D81E6C)}
+  body[data-page="home"] main>.gamead img{width:100%;height:auto;aspect-ratio:1}
+  body[data-page="home"] main>.gamead .gt{flex:none;align-items:center;gap:6px}
+  body[data-page="home"] main>.gamead .gplay{font-size:34px}
+  body[data-page="home"] main>.gamead .gbtn{width:100%}
+}

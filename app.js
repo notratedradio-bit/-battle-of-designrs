@@ -180,7 +180,8 @@ function viewHome() {
     <p class="tksub" style="margin:0">Spend them on real clothes in the Viewer Store.</p>
     <a class="btn full tkbtn" href="#/me">Sign up &amp; get ◎ ${FOUNDING_BONUS}</a>${prize}</div>`;
   const opener = `<div class="adstage"><div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=3" poster="img/ad-poster.jpg?v=2" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div></div><button class="btn full whatbtn" data-act="whatis">What is Battle of Designrs? ↓</button>`;
-  return `${opener}${spots}${tokBox}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
+  const gameAd = `<a class="gamead" href="#/games"><img src="game/cover.jpg?v=3" alt="Threads of Deception, Level 1"><span class="gt"><span class="gnew">New game · Free</span><b class="gplay">PLAY NOW</b><span class="gname">Threads of Deception · Level 1</span></span><span class="gbtn">▶ Click here</span></a>`;
+  return `${opener}${gameAd}${spots}${tokBox}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
 }
 
 function sampleRecap() {
