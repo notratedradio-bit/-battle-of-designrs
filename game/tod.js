@@ -96,9 +96,11 @@
     pipe: { name: 'STEEL PIPE', uses: 3, reach: 120, dmg: 3.5, len: 0.55, tip: 'Steel pipe! Slow, but it hits <b>really hard</b>' },
     arm: { name: 'MANNEQUIN ARM', uses: 4, reach: 120, dmg: 2.5, len: 0.38, tip: 'A mannequin arm! Swing it like a club' },
     spool: { name: 'SPOOLS', uses: 5, reach: 0, dmg: 1.6, len: 0.26, tip: 'Thread spools! <b>ATTACK</b> throws one' },
+    mtape: { name: 'MEASURING TAPE', uses: 4, reach: 0, dmg: 0.5, len: 0.26, tip: 'Measuring tape! <b>THROW</b> it to trip an enemy. Hit him while he\'s down' },
+    cloth: { name: 'FABRIC', uses: 3, reach: 0, dmg: 0, len: 0.26, tip: 'Fabric! <b>THROW</b> it over an enemy\'s head. He can\'t see you, so grab him and throw him' },
     tag: { name: 'TAG GUN', uses: 8, reach: 0, dmg: 0.5, len: 0.2, tip: 'Price tag gun! <b>SHOOT</b> to stun enemies for a few seconds' },
   };
-  const WPICKS = [[1250, 8, 'whip'], [2950, 8, 'spool'], [4850, 95, 'pipe'], [6650, 30, 'spool'], [8100, 70, 'whip'], [9900, 80, 'spool'], [10750, 40, 'pipe'], [11500, 100, 'whip'], [5100, 60, 'tag'], [9550, 70, 'tag'], [12700, 60, 'tag']];
+  const WPICKS = [[1250, 8, 'whip'], [2950, 8, 'spool'], [4850, 95, 'pipe'], [6650, 30, 'spool'], [8100, 70, 'whip'], [9900, 80, 'spool'], [10750, 40, 'pipe'], [11500, 100, 'whip'], [5100, 60, 'tag'], [9550, 70, 'tag'], [12700, 60, 'tag'], [2300, 8, 'cloth'], [6100, 40, 'mtape'], [8900, 60, 'cloth'], [10300, 60, 'mtape'], [11800, 80, 'cloth']];
   // Ethan's stolen design sketches, hidden in hard-to-reach spots. Found ones stay found on this device (across runs).
   const SKETCHES = [[1880, 8], [3480, 8], [5320, 0], [7350, 120], [9480, 0], [11320, 120]];
   // security cameras on the wall: a sweeping light; stand in it too long and every guard nearby comes running
@@ -465,7 +467,7 @@
     root.addEventListener('contextmenu', e => e.preventDefault());
     const stick = root.querySelector('.tod-stick'), knob = stick.querySelector('.tod-knob');
     let sid = null;
-    let calmT = 0, upFired = false, flickT = -9999; // calmT: last time the stick was near the middle vertically
+    let calmT = 0, upFired = false, flickT = -9999, sideOn = 0, sideT = { '-1': -9999, '1': -9999 }; // calmT: last time the stick was near the middle vertically
     const steer = e => {
       const r = stick.getBoundingClientRect(), R = r.width * 0.36, now = performance.now();
       let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
@@ -474,6 +476,9 @@
       knob.style.transform = `translate(${dx}px,${dy}px)`;
       if (!held || !st) return;
       held.l = dx < -R * 0.3; held.r = dx > R * 0.3;
+      const side = dx < -R * 0.55 ? -1 : dx > R * 0.55 ? 1 : 0; // double-tap left or right = roll
+      if (side && side !== sideOn) { if (now - sideT[side] < 300) { roll(side); sideT[side] = -9999; } else sideT[side] = now; }
+      if (Math.abs(dx) < R * 0.25 || side) sideOn = side;
       const lanes = st.x >= RAMP, ny = dy / R;
       if (Math.abs(ny) < 0.35) { upFired = false; calmT = now; }
       if (!lanes) { // alley: up jumps, down ducks
@@ -484,7 +489,7 @@
       if (st.ducking && (lanes || ny < 0.45)) duck(false);
       held.u = lanes && ny < -0.4 && now - flickT > 400; held.d = lanes && ny > 0.4; // a slow push up/down walks the floor
     };
-    const release = () => { sid = null; knob.style.transform = ''; upFired = false; duck(false); if (held) held.l = held.r = held.u = held.d = false; };
+    const release = () => { sideOn = 0; sid = null; knob.style.transform = ''; upFired = false; duck(false); if (held) held.l = held.r = held.u = held.d = false; };
     stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; calmT = performance.now(); try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
     stick.addEventListener('pointermove', e => { if (e.pointerId === sid) steer(e); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, e => { if (e.pointerId === sid) release(); }));
@@ -506,9 +511,11 @@
     if (k === 'super') superPunch();
     if (k === 'spin') spinAttack();
   }
+  const kdTap = {};
   function kd(e) {
     if (!st) return;
     const k = e.key.toLowerCase();
+    if (['arrowleft', 'a', 'arrowright', 'd'].includes(k) && !e.repeat) { const d = ['arrowleft', 'a'].includes(k) ? -1 : 1, now = performance.now(); if (now - (kdTap[d] || -9999) < 280) { roll(d); kdTap[d] = -9999; } else kdTap[d] = now; }
     if (['arrowleft', 'a'].includes(k)) held.l = true;
     else if (['arrowright', 'd'].includes(k)) held.r = true;
     else if (['arrowup', 'w'].includes(k)) { if (st.x >= RAMP) held.u = true; else if (!e.repeat) jump(); }
@@ -631,7 +638,8 @@
     tip('tie', 'Knocked out! Tap <b>TIE UP</b> next to him so he stays down');
   }
   function hitGuard(g, dmg, dir, unblockable) {
-    if (!unblockable && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < blockP) {
+    const helpless = g.daze > 0 || g.blind > 0 || g.trip > 0; if (g.trip > 0) dmg *= 1.6;
+    if (!unblockable && !helpless && !g.dog && g.state === 'alert' && g.dir === -dir && Math.random() < blockP) {
       pop(g.x, GROUND - 170, 'BLOCK!', '#9fd0ff', 24); g.cd = 0; g.flurry = Math.max(g.flurry, 1); g.vx = dir * 60; return; // blocks, then punches right back
     }
     g.hp -= dmg * heroK; g.vx = dir * 140;
@@ -640,7 +648,7 @@
     if (g.heat >= 3 && !tough) { g.armor = 1.0; g.heat = 0; }
     if (tough) pop(g.x, GROUND - 170, 'TOUGH!', '#ff9f43', 22); // took the hit without flinching
     else if (g.dog) { g.hurt = 0.3; g.wind = 0; g.cd = 0.5; pop(g.x, GROUND - 110, 'YELP!', '#ffd21f', 24); }
-    else { g.hurt = 0.22; g.wind = 0; g.cd = 0; g.flurry = 1; pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); } // flinches, then counters
+    else { g.hurt = helpless ? Math.max(g.hurt, 0.1) : 0.22; g.wind = 0; g.cd = 0; g.flurry = 1; pop(g.x, GROUND - 170, WORDS[(Math.random() * WORDS.length) | 0]); } // flinches, then counters
     st.shake = 0.18;
     addPower(5);
     if (g.boss && g.hp > 0 && Math.random() < 0.18 && !(g.sayT > 0)) { g.say = pick(BOSS_HIT); g.sayT = 1.6; }
@@ -677,13 +685,27 @@
   }
   function attack() {
     if (st.act) { // mid-punch: remember one tap and throw it the moment this punch ends (not while hurt, grabbing or tying)
-      if (st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'throw') st.buf = 0.25;
+      if (['punch', 'lowpunch', 'kick', 'upper', 'swing', 'throw'].includes(st.act)) st.buf = 0.25;
       return;
     }
     st.buf = 0;
     const di = nearDoor(); if (di >= 0) { st.doorT[di] = 0; pop(DOORS[di], GROUND - 220, 'CLICK…', '#ffffff', 22); return; } // push the door open
     if (st.ducking) { st.act = 'lowpunch'; st.actT = 0; st.hit = false; return; } // punch from a crouch
     if (!st.grounded) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
+    const ct = counterTarget();
+    if (ct) { // tapped right before his hit lands: catch it and slam him
+      const d = ct.x >= st.x ? 1 : -1; st.face = d; st.act = 'counter'; st.actT = 0; st.hit = true; st.inv = Math.max(st.inv, 0.45); st.slow = 0.35; st.hidden = false;
+      ct.wind = 0; ct.atkT = 0; ct.flurry = 0; hitGuard(ct, 2.5, d, true); if (ct.hp > 0) { ct.vx = d * 420; ct.hurt = 0.7; if (!ct.boss && !ct.dog) ct.daze = 1.2; }
+      pop(st.x, GROUND - 230, 'COUNTER!', '#ffd21f', 34); sfx('boom'); addPower(12); return;
+    }
+    const gt = grabTarget();
+    if (gt) { // grab a dizzy / blinded enemy and throw him into his friends
+      st.face = gt.x >= st.x ? 1 : -1; st.act = 'heave'; st.actT = 0; st.hit = true; st.hidden = false;
+      gt.daze = 0; gt.blind = 0; gt.trip = 0; gt.thrown = { vx: st.face * 620, t: 0, hits: 0 }; gt.ay = 40; gt.x = st.x + st.face * 50;
+      pop(st.x, GROUND - 220, 'THROW!', '#c8f031', 30); sfx('whoosh'); addPower(10); return;
+    }
+    const sm = fighting() || !tieTarget() ? stompTarget() : null;
+    if (sm) { st.face = sm.x >= st.x ? 1 : -1; st.act = 'stomp'; st.actT = 0; st.hit = true; sm.wake = Math.max(sm.wake, 10); st.shake = 0.2; pop(sm.x, GROUND - 90, 'STOMP!', '#ff9f43', 26); sfx('block'); addPower(6); return; }
     const td = takedownTarget();
     st.hidden = false;
     if (td) { // silent takedown from behind
@@ -694,14 +716,39 @@
     }
     const tie = tieTarget();
     if (tie) { st.act = 'tie'; st.actT = 0; st.face = tie.x > st.x ? 1 : -1; tie.state = 'tied'; st.ties++; addPower(6); pop(tie.x, GROUND - 120, 'TIED UP', '#c8f031', 22); return; }
-    if (st.weapon > 0 && (st.wtype === 'spool' || st.wtype === 'tag')) { // throw a spool / shoot a price tag
-      const tg = st.wtype === 'tag'; st.act = 'throw'; st.weapon--; st.actT = 0; st.comboT = 0; st.hit = true;
-      st.shots.push({ x: st.x + st.face * 40, y: GROUND - (tg ? 128 : 120), z: st.z, vx: st.face * (tg ? 950 : 620), t: 0, tag: tg }); sfx(tg ? 'crack' : 'whoosh');
-      if (!st.weapon) pop(st.x, GROUND - 200, tg ? 'OUT OF TAGS' : 'OUT OF SPOOLS', '#b5b5b5', 18); return;
+    if (st.weapon > 0 && (st.wtype === 'spool' || st.wtype === 'tag' || st.wtype === 'mtape' || st.wtype === 'cloth')) { // throw a spool / tape / fabric, or shoot a price tag
+      const tg = st.wtype === 'tag', kind = st.wtype; st.act = 'throw'; st.weapon--; st.actT = 0; st.comboT = 0; st.hit = true;
+      st.shots.push({ x: st.x + st.face * 40, y: GROUND - (tg ? 128 : 120), z: st.z, vx: st.face * (tg ? 950 : kind === 'cloth' ? 520 : 620), t: 0, tag: tg, kind }); sfx(tg ? 'crack' : 'whoosh');
+      if (!st.weapon) pop(st.x, GROUND - 200, tg ? 'OUT OF TAGS' : 'OUT OF ' + WEAPON[kind].name + (kind === 'spool' ? 'S' : ''), '#b5b5b5', 18); return;
     }
     if (st.weapon > 0) { st.act = 'swing'; st.weapon--; if (!st.weapon) pop(st.x, GROUND - 200, WEAPON[st.wtype].name + ' BROKE', '#b5b5b5', 18); }
-    else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; st.act = st.combo === 2 ? 'kick' : 'punch'; }
+    else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; if (st.combo === 2) { st.fin = !st.fin; st.act = st.fin ? 'upper' : 'kick'; } else st.act = 'punch'; } // every other combo ends in an uppercut
     st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
+  }
+  const statusOk = g => !g.boss && active(g) && !g.thrown;
+  function counterTarget() {
+    if (!st.grounded || st.ducking) return null;
+    return st.guards.find(g => g.state === 'alert' && !g.thrower && g.wind > 0 && g.wind < 0.34 && !(g.sp) && lane(g, 40) && Math.abs(g.x - st.x) < 125) || null;
+  }
+  function grabTarget() {
+    if (!st.grounded) return null;
+    return st.guards.find(g => statusOk(g) && !g.dog && (g.daze > 0 || g.blind > 0 || g.trip > 0) && lane(g, 40) && Math.abs(g.x - st.x) < 95) || null;
+  }
+  function stompTarget() {
+    if (!st.grounded) return null;
+    return st.guards.find(g => g.state === 'ko' && !g.boss && lane(g, 40) && Math.abs(g.x - st.x) < 80 && g.wake < 9) || null;
+  }
+  function moveName() {
+    if (!st) return 'ATTACK';
+    if (counterTarget()) return 'COUNTER';
+    if (grabTarget()) return 'GRAB';
+    if (fighting() && stompTarget()) return 'STOMP';
+    return 'ATTACK';
+  }
+  function roll(dir) { // dodge roll: quick, can't be hit, goes right past enemies
+    if (!st || st.act || !st.grounded || st.dodgeCd > 0 || st.hidden || st.dead || st.done) return;
+    st.act = 'roll'; st.actT = 0; st.face = dir; st.vx = dir * 640; st.inv = Math.max(st.inv, 0.42); st.dodgeCd = 0.7; st.ducking = false; sfx('whoosh');
+    tip('roll', 'Nice roll! <b>Double-tap</b> left or right any time to roll past enemies');
   }
   const SPIN_CD = () => easy ? 4 : api.modeName === 'hard' ? 7 : 6;
   function spinAttack() { // knock back everyone around you
@@ -781,6 +828,11 @@
     st.shots = st.shots.filter(sh => {
       sh.t += dt; sh.x += sh.vx * dt; if (sh.t > 1.2) return false;
       const g = st.guards.find(g => active(g) && Math.abs(g.x - sh.x) < 40 && Math.abs(g.z - sh.z) < 40);
+      if (g && (sh.kind === 'mtape' || sh.kind === 'cloth')) { const d = Math.sign(sh.vx);
+        if (g.boss) { hitGuard(g, 0.5, d, true); pop(g.x, GROUND - 240, 'TOO BIG!', '#ff9f43', 22); return false; }
+        if (sh.kind === 'mtape') { hitGuard(g, 0.5, d, true); if (g.hp > 0) { g.trip = 2.2; g.wind = 0; g.daze = 0; g.blind = 0; pop(g.x, GROUND - 150, 'TRIPPED!', '#ffd21f', 26); tip('tripped', 'He\'s down! Hit him now, it does <b>extra damage</b>'); } }
+        else { alertGuard(g, true); g.blind = 4; g.bdir = d; g.wind = 0; g.trip = 0; pop(g.x, GROUND - 200, 'CAN\'T SEE!', '#ffd21f', 24); tip('blind', 'He can\'t see! Walk up and tap <b>ATTACK</b> to <b>grab and throw</b> him'); }
+        return false; }
       if (g) { if (sh.tag) { hitGuard(g, WEAPON.tag.dmg, Math.sign(sh.vx), true); if (g.state === 'alert' || g.state === 'patrol' || g.state === 'sus') { g.hurt = g.boss ? 0.8 : 2.2; g.wind = 0; g.sp = null; g.stun = g.hurt; pop(g.x, GROUND - 200, 'TAGGED!', '#ffffff', 24); } } else hitGuard(g, WEAPON.spool.dmg, Math.sign(sh.vx), true); return false; }
       return true;
     });
@@ -788,12 +840,13 @@
     st.spinCd = Math.max(0, (st.spinCd || 0) - dt); st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
     if (st.act) {
       st.actT += dt;
-      const len = { lowpunch: 0.2, punch: 0.22, kick: 0.3, swing: WEAPON[st.wtype].len, throw: 0.26, spin: 0.5, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
-      if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
+      const len = { lowpunch: 0.2, punch: 0.22, kick: 0.3, upper: 0.34, counter: 0.4, heave: 0.42, stomp: 0.34, roll: 0.4, swing: WEAPON[st.wtype].len, throw: 0.26, spin: 0.5, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
+      if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'upper' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
-        const W = WEAPON[st.wtype], reach = { punch: 90, lowpunch: 85, kick: 110, swing: W.reach, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, swing: W.dmg, airkick: 2 }[st.act];
+        const W = WEAPON[st.wtype], reach = { punch: 90, lowpunch: 85, kick: 110, upper: 95, swing: W.reach, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, upper: 1.5, swing: W.dmg, airkick: 2 }[st.act];
         if (st.act === 'swing' && st.wtype === 'pipe') st.shake = 0.12;
-        st.guards.forEach(g => { if (active(g) && !(st.time - (g.lastHit || -9) < 0.1) && lane(g, 44) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) { g.lastHit = st.time; hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); } });
+        st.guards.forEach(g => { if (active(g) && !(st.time - (g.lastHit || -9) < 0.1) && lane(g, 44) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) { g.lastHit = st.time; hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch' || st.act === 'upper');
+          if (st.act === 'upper' && g.hp > 0 && statusOk(g) && !g.dog) { g.ay = 1; g.avy = 560; g.vx = st.face * 120; g.wind = 0; pop(g.x, GROUND - 230, 'UPPERCUT!', '#ffd21f', 28); } } });
       }
       if (st.act === 'spin' && !st.hit && st.actT > 0.12) { st.hit = true; let n = 0; st.shake = 0.15;
         st.guards.forEach(g => { if (active(g) && lane(g, 60) && Math.abs(g.x - st.x) < 165) { const d = g.x >= st.x ? 1 : -1; n++; hitGuard(g, 1.5, d, true); if (g.hp > 0) { g.vx = d * 420; g.hurt = Math.max(g.hurt, 0.5); g.wind = 0; if (g.sp && !g.boss) g.sp = null; } } });
@@ -859,8 +912,8 @@
     });
     if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Tap <b>HIDE</b> to duck behind the cover');
     if (st.x >= DOCK_X - 170) tip('lanes', 'Push the joystick <b>up and down</b> slowly to move around the floor. <b>Flick up</b> fast for a jump kick');
-    if (!st.hidden) st.guards.forEach(g => {
-      if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
+    if (!st.hidden && st.act !== 'roll') st.guards.forEach(g => { // you roll right past them
+      if (!active(g) || g.trip > 0 || g.thrown || g.ay > 0 || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
       const side = prevX - g.x >= 0 ? 1 : -1;
       st.x = g.x + side * 46;
       if (dir && !st.tips.solid) tip('solid', 'You can\'t get past him. <b>Take him down</b> or fight him');
@@ -908,7 +961,7 @@
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
     const dr = nearDoor() >= 0;
-    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? (st.wtype === 'spool' ? 'THROW' : st.wtype === 'tag' ? 'SHOOT' : 'SWING') : 'ATTACK';
+    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? (st.wtype === 'tag' ? 'SHOOT' : ['spool', 'mtape', 'cloth'].includes(st.wtype) ? 'THROW' : 'SWING') : moveName();
     btn.atk.classList.toggle('ready', !!(td || tie || dr));
     btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
     const crowd = st.guards.filter(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320).length;
@@ -986,6 +1039,20 @@
       return w.t < 2 && w.x > ARENA_L - 100 && w.x < ARENA_R + 100;
     });
   }
+  function enemyStatus(g, dt) { // true while something has him helpless
+    if (g.boss || g.state === 'gone' || g.state === 'tied') return false;
+    if (g.ay > 0) { g.ay += g.avy * dt; g.avy -= 1900 * dt; g.x += g.vx * dt * 0.5; if (g.ay <= 0) { g.ay = 0; if (g.state === 'alert' && !g.thrown) { g.daze = 1.4; pop(g.x, GROUND - 190, 'DIZZY!', '#ffd21f', 22); tip('grab', 'He\'s dizzy! Tap <b>GRAB</b> next to him to throw him into the others'); } st.shake = Math.max(st.shake, 0.1); } if (!g.thrown) return true; }
+    if (g.thrown) { const T = g.thrown; T.t += dt; g.x += T.vx * dt; g.dir = Math.sign(T.vx);
+      st.guards.forEach(o => { if (o !== g && active(o) && !o.thrown && Math.abs(o.x - g.x) < 60 && Math.abs(o.z - g.z) < 50 && !(o.tHit === g)) { o.tHit = g; T.hits++; hitGuard(o, 2, Math.sign(T.vx), true); if (o.hp > 0 && !o.boss) { o.vx = Math.sign(T.vx) * 380; o.trip = 1.4; o.wind = 0; } pop(o.x, GROUND - 200, 'CRASH!', '#ff9f43', 28); st.shake = 0.25; } });
+      if (T.t > 0.5 || g.x < 40 || g.x > LEVEL_W - 40) { g.thrown = null; g.ay = 0; g.hp -= 2.5 * heroK; if (T.hits > 1) pop(g.x, GROUND - 240, 'STRIKE x' + T.hits + '!', '#c8f031', 30); sfx('boom');
+        if (g.hp <= 0) knockOut(g, Math.sign(T.vx), 200); else { g.trip = 1.6; } }
+      return true; }
+    if (g.state !== 'alert') return false;
+    if (g.trip > 0) { g.trip -= dt; g.vx *= Math.pow(0.02, dt); g.x += g.vx * dt; if (g.trip <= 0) { g.cd = 0.6; g.daze = 0; } return true; }
+    if (g.blind > 0) { g.blind -= dt; if (Math.random() < dt * 1.2) g.bdir = -(g.bdir || 1); g.dir = g.bdir || 1; g.x += g.dir * 55 * dt; g.atkT = 0; if (g.blind <= 0) { g.cd = 0.8; pop(g.x, GROUND - 200, 'HEY!', '#e0201b', 22); } return true; }
+    if (g.daze > 0) { g.daze -= dt; g.vx *= Math.pow(0.02, dt); g.x += g.vx * dt; g.atkT = 0; return true; }
+    return false;
+  }
   function updGuard(g, dt, saw) {
     g.x += g.vx * dt; g.vx *= Math.pow(0.01, dt);
     if (g.sayT > 0) g.sayT -= dt;
@@ -997,6 +1064,7 @@
     if (g.dog && g.state !== 'alert') return updDog(g, dt);
     if (g.worker && g.state !== 'alert' && g.state !== 'ko') return updWorker(g, dt); // knocked out: wakes up unless you tie him up
     if (g.mq && g.state !== 'alert') return updMq(g, dt);
+    if (enemyStatus(g, dt)) return;
     if (g.state === 'ko') {
       g.wake -= dt;
       if (g.wake <= 0) { g.state = 'alert'; g.hp = 4; g.cd = 1; pop(g.x, GROUND - (g.worker ? 170 : 200), g.worker ? 'YOU AGAIN?!' : 'GRRR!', '#e0201b', 26); }
@@ -1417,6 +1485,18 @@
   }
   function drawGuard(g, time) {
     if (g.boss) return drawBoss(g, time);
+    const lie = g.trip > 0 && g.state === 'alert', air = g.ay > 0 || g.thrown, hy = g.dog ? 95 : 185;
+    if (!lie && !air) { drawGuardBase(g, time); }
+    else { cx.save(); cx.translate(g.x, GROUND - (g.ay || 0));
+      if (g.thrown) cx.rotate(g.thrown.t * 14 * Math.sign(g.thrown.vx)); else if (lie) { cx.translate(0, -18); cx.rotate(-(g.dir || 1) * 1.45); } else cx.rotate(-(g.dir || 1) * 0.35);
+      cx.translate(-g.x, -GROUND); drawGuardBase(g, time); cx.restore(); }
+    if (g.state !== 'alert') return;
+    if (g.blind > 0) { cx.save(); cx.translate(g.x, GROUND - hy + 10 + Math.sin(time * 9) * 2); cx.fillStyle = '#c8202a'; cx.strokeStyle = '#5a0c10'; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(-34, -22); cx.quadraticCurveTo(0, -42, 34, -22); cx.lineTo(30, 30); cx.quadraticCurveTo(0, 22 + Math.sin(time * 12) * 6, -30, 32); cx.closePath(); cx.fill(); cx.stroke(); cx.restore(); }
+    if (g.daze > 0 || lie) for (let i = 0; i < 3; i++) { const an = time * 5 + i * 2.1; label('★', g.x + Math.cos(an) * 26 + (lie ? -(g.dir || 1) * 70 : 0), GROUND - (lie ? 40 : hy + 8) + Math.sin(an) * 7, '#ffd21f', 16); }
+    if (g.wind > 0 && g.wind < 0.34 && !g.thrower && !g.sp && Math.abs(g.x - st.x) < 160) label('COUNTER!', g.x, GROUND - hy - 50, '#ffd21f', 16);
+  }
+  function drawGuardBase(g, time) {
     if (g.bum) { if (g.state !== 'lurk' && g.state !== 'gone') drawBum(g, time); return; }
     if (g.dog) return drawDog(g, time);
     if (g.worker) return drawWorker(g, time);
@@ -1449,7 +1529,11 @@
     if (st.act === 'spin') { // spins around with a kick, a blue swoosh around him
       const k = st.actT / 0.5; cx.save(); cx.globalAlpha = 0.6 * (1 - k); cx.strokeStyle = '#9fd0ff'; cx.lineWidth = 8; cx.beginPath(); cx.ellipse(st.x, GROUND - 70, 60 + k * 110, 22 + k * 30, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
       return spr(img.f_kick, st.x, Math.floor(st.actT / 0.08) % 2 ? !flip : flip, { a }); }
-    const A = { punch: img.f_punch, throw: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: st.wtype === 'whip' ? img.f_punch : img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
+    if (st.act === 'roll') { const k = st.actT / 0.4, im = img.e_roll || img.f_duck; cx.save(); cx.translate(st.x, GROUND - 50); cx.rotate(st.face * k * Math.PI * 2); cx.scale(0.8, 0.8); cx.translate(-st.x, -GROUND + 30); spr(im, st.x, flip, { a: 1 }); cx.restore(); return; }
+    if (st.act === 'upper' && !img.e_upper) { cx.save(); cx.translate(st.x, GROUND); cx.rotate(-st.face * 0.28); cx.scale(1, 1.08); cx.translate(-st.x, -GROUND); spr(img.f_punch, st.x, flip, { a }); cx.restore(); return; }
+    if (st.act === 'stomp' && !img.e_stomp) { cx.save(); cx.translate(st.x, GROUND); cx.scale(1, 0.86); cx.translate(-st.x, -GROUND); spr(img.f_kick, st.x, flip, { a }); cx.restore(); return; }
+    if (st.act === 'counter' && st.actT < 0.12) { cx.save(); cx.globalAlpha = 0.5 * (1 - st.actT / 0.12); cx.fillStyle = '#ffd21f'; cx.beginPath(); cx.arc(st.x + st.face * 50, GROUND - 130, 70, 0, 7); cx.fill(); cx.restore(); }
+    const A = { upper: img.e_upper, stomp: img.e_stomp, counter: img.e_counter || img.f_punch, heave: img.e_throw || img.f_grab, punch: img.f_punch, throw: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: st.wtype === 'whip' ? img.f_punch : img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
     if (st.act === 'swing' && st.wtype === 'whip') { // the tape lashes out
       const k = Math.min(1, st.actT / 0.14), len = 190 * k, y0 = GROUND - 128;
       cx.save(); cx.strokeStyle = '#e8c33a'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(st.x + st.face * 30, y0);
@@ -1475,6 +1559,14 @@
     cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 1; for (let i = -6; i < 9; i += 4) { cx.beginPath(); cx.moveTo(-7, i); cx.lineTo(7, i + 2); cx.stroke(); }
     cx.restore();
   }
+  function drawMTape(x, y, r) { // a yellow measuring tape case with the tape whipping out behind
+    cx.save(); cx.translate(x, y); cx.rotate(r || 0); cx.fillStyle = '#ffd21f'; cx.strokeStyle = '#111'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, 0, 12, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(0, 0, 4, 0, 7); cx.fill(); cx.strokeStyle = '#f4e3b0'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(12, 0); cx.quadraticCurveTo(30, 14, 44, 2); cx.stroke(); cx.restore();
+  }
+  function drawCloth(x, y, t, d) { // a sheet of red fabric flapping through the air
+    cx.save(); cx.translate(x, y); cx.fillStyle = '#c8202a'; cx.strokeStyle = '#5a0c10'; cx.lineWidth = 2; const w = Math.sin(t * 22) * 8;
+    cx.beginPath(); cx.moveTo(-26 * d, -14); cx.quadraticCurveTo(0, -24 + w, 26 * d, -10); cx.lineTo(22 * d, 16); cx.quadraticCurveTo(0, 6 - w, -24 * d, 18); cx.closePath(); cx.fill(); cx.stroke(); cx.restore();
+  }
   function drawTag(x, y, r) { // a little white price tag on a plastic string
     cx.save(); cx.translate(x, y); cx.rotate(r || 0); cx.fillStyle = '#ffffff'; cx.strokeStyle = '#111'; cx.lineWidth = 1.5;
     cx.beginPath(); cx.moveTo(-10, -6); cx.lineTo(6, -6); cx.lineTo(12, 0); cx.lineTo(6, 6); cx.lineTo(-10, 6); cx.closePath(); cx.fill(); cx.stroke();
@@ -1486,6 +1578,8 @@
     if (w === 'spool') { drawSpool(x - 14, y - 2, 0); drawSpool(x + 8, y - 4, 0.3); }
     else if (w === 'whip') { cx.strokeStyle = '#e8c33a'; cx.lineWidth = 6; cx.beginPath(); cx.arc(x, y - 6, 14, 0, Math.PI * 1.8); cx.stroke(); cx.strokeStyle = '#2b2116'; cx.lineWidth = 1.5; for (let a = 0; a < 5.6; a += 0.5) { cx.beginPath(); cx.moveTo(x + Math.cos(a) * 11, y - 6 + Math.sin(a) * 11); cx.lineTo(x + Math.cos(a) * 17, y - 6 + Math.sin(a) * 17); cx.stroke(); } cx.fillStyle = '#e8c33a'; cx.fillRect(x + 10, y - 2, 22, 6); }
     else if (w === 'pipe') { cx.translate(x, y); cx.rotate(-0.15); const g2 = cx.createLinearGradient(0, -6, 0, 6); g2.addColorStop(0, '#9aa2aa'); g2.addColorStop(1, '#4a5057'); cx.fillStyle = g2; cx.fillRect(-36, -6, 72, 12); cx.strokeStyle = '#1b1d20'; cx.lineWidth = 2; cx.strokeRect(-36, -6, 72, 12); cx.fillStyle = '#5a6168'; cx.fillRect(-40, -8, 8, 16); }
+    else if (w === 'mtape') { cx.translate(x, y - 8); drawMTape(0, 0, 0); }
+    else if (w === 'cloth') { cx.translate(x, y - 4); cx.fillStyle = '#c8202a'; cx.strokeStyle = '#5a0c10'; cx.lineWidth = 2; for (let i = 0; i < 3; i++) { cx.fillRect(-22, -6 - i * 7, 44, 7); cx.strokeRect(-22, -6 - i * 7, 44, 7); } }
     else if (w === 'tag') { cx.translate(x, y); cx.fillStyle = '#e8e8e8'; cx.strokeStyle = '#1b1d20'; cx.lineWidth = 2; cx.beginPath(); if (cx.roundRect) cx.roundRect(-22, -16, 40, 16, 5); else cx.rect(-22, -16, 40, 16); cx.fill(); cx.stroke();
       cx.fillStyle = '#e0201b'; cx.fillRect(-14, 0, 10, 16); cx.strokeRect(-14, 0, 10, 16); cx.fillStyle = '#ff8a1f'; cx.fillRect(-2, 0, 6, 9); cx.fillStyle = '#555'; cx.fillRect(18, -12, 8, 6); drawTag(30, -9, 0); }
     else if (w === 'arm') { cx.translate(x, y); cx.rotate(-0.2); cx.fillStyle = '#c99556'; cx.strokeStyle = '#2b1a12'; cx.lineWidth = 2; cx.beginPath(); if (cx.roundRect) cx.roundRect(-34, -6, 44, 12, 6); else cx.rect(-34, -6, 44, 12); cx.fill(); cx.stroke(); cx.beginPath(); cx.arc(14, 0, 7, 0, 7); cx.fillStyle = '#555'; cx.fill(); cx.stroke(); cx.fillStyle = '#c99556'; cx.beginPath(); cx.ellipse(28, 0, 9, 7, 0, 0, 7); cx.fill(); cx.stroke(); }
@@ -1507,7 +1601,7 @@
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
     cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
     cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
-    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
+    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS', mtape: 'TAPE', cloth: 'FABRIC' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
     if (false) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
@@ -1585,7 +1679,7 @@
       cx.restore(); }]); });
     st.rolls.forEach(r => { if (!r.got) L.push([r.z, r.x, () => { const y = Math.sin(time * 3 + r.x) * 4; cx.save(); cx.shadowColor = '#c8f031'; cx.shadowBlur = 18; cx.drawImage(img.roll, r.x - 22, GROUND - 52 + y, 44, 38); cx.restore(); }]); });
     st.bolts.forEach(b => { if (!b.got) L.push([b.z, b.x, () => b.w === 'bat' ? drawBolt(b.x, time) : drawPickup(b.w, b.x, time)]); });
-    st.shots.forEach(sh => L.push([sh.z, sh.x, () => sh.tag ? drawTag(sh.x, sh.y, sh.t * 10) : drawSpool(sh.x, sh.y, sh.t * 18)]));
+    st.shots.forEach(sh => L.push([sh.z, sh.x, () => sh.tag ? drawTag(sh.x, sh.y, sh.t * 10) : sh.kind === 'mtape' ? drawMTape(sh.x, sh.y, sh.t * 14) : sh.kind === 'cloth' ? drawCloth(sh.x, sh.y, sh.t, Math.sign(sh.vx)) : drawSpool(sh.x, sh.y, sh.t * 18)]));
     st.eshots.forEach(sh => L.push([sh.z, sh.x, () => drawSpool(sh.x, sh.y, -sh.t * 18)]));
     st.packs.forEach(k => { if (!k.got) L.push([k.z, k.x, () => { // white case with a red cross, glowing
       const y = GROUND - 44 + Math.sin(time * 3 + k.x) * 4;
