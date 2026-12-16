@@ -472,16 +472,17 @@
     window.addEventListener('resize', resize); window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); document.addEventListener('visibilitychange', vis);
     root.addEventListener('contextmenu', e => e.preventDefault());
     const stick = root.querySelector('.tod-stick'), knob = stick.querySelector('.tod-knob');
-    let sid = null;
+    let sid = null, ox = 0, oy = 0; // ox/oy: where the thumb first landed: the stick's center follows your thumb
     let calmT = 0, upFired = false, flickT = -9999, sideOn = 0, sideT = { '-1': -9999, '1': -9999 }; // calmT: last time the stick was near the middle vertically
     const steer = e => {
       const r = stick.getBoundingClientRect(), R = r.width * 0.36, now = performance.now();
-      let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      let dx = e.clientX - ox, dy = e.clientY - oy;
       if (rot) [dx, dy] = [dy, -dx]; // screen is turned: the player's right is the screen's down
       const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
       knob.style.transform = `translate(${dx}px,${dy}px)`;
       if (!held || !st) return;
-      held.l = dx < -R * 0.3; held.r = dx > R * 0.3;
+      held.l = dx < -R * 0.22; held.r = dx > R * 0.22;
+      held.mx = Math.min(1, 0.45 + Math.abs(dx) / R * 0.7); held.mz = Math.min(1, 0.45 + Math.abs(dy) / R * 0.7); // push a little = walk slow, push all the way = full speed
       const side = dx < -R * 0.55 ? -1 : dx > R * 0.55 ? 1 : 0; // double-tap left or right = roll
       if (side && side !== sideOn) { if (now - sideT[side] < 300) { roll(side); sideT[side] = -9999; } else sideT[side] = now; }
       if (Math.abs(dx) < R * 0.25 || side) sideOn = side;
@@ -496,8 +497,10 @@
       held.u = lanes && ny < -0.4 && now - flickT > 400; held.d = lanes && ny > 0.4; // a slow push up/down walks the floor
     };
     const release = () => { sideOn = 0; sid = null; knob.style.transform = ''; upFired = false; duck(false); if (held) held.l = held.r = held.u = held.d = false; };
-    stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; calmT = performance.now(); try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
-    stick.addEventListener('pointermove', e => { if (e.pointerId === sid) steer(e); });
+    stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; calmT = performance.now();
+      { const r = stick.getBoundingClientRect(), cxp = r.left + r.width / 2, cyp = r.top + r.height / 2, lim = r.width * 0.22; // a thumb that lands off-center doesn't jerk Ethan around
+        ox = cxp + Math.max(-lim, Math.min(lim, e.clientX - cxp)); oy = cyp + Math.max(-lim, Math.min(lim, e.clientY - cyp)); } try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
+    stick.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : null; steer(ev && ev.length ? ev[ev.length - 1] : e); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, e => { if (e.pointerId === sid) release(); }));
     root.querySelectorAll('.tod-b, .tod-x').forEach(b => {
       const k = b.dataset.k;
@@ -522,6 +525,7 @@
     if (!st) return;
     const k = e.key.toLowerCase();
     if (['arrowleft', 'a', 'arrowright', 'd'].includes(k) && !e.repeat) { const d = ['arrowleft', 'a'].includes(k) ? -1 : 1, now = performance.now(); if (now - (kdTap[d] || -9999) < 280) { roll(d); kdTap[d] = -9999; } else kdTap[d] = now; }
+    held.mx = held.mz = 1; // keyboard is always full speed
     if (['arrowleft', 'a'].includes(k)) held.l = true;
     else if (['arrowright', 'd'].includes(k)) held.r = true;
     else if (['arrowup', 'w'].includes(k)) { if (st.x >= RAMP) held.u = true; else if (!e.repeat) jump(); }
@@ -910,10 +914,10 @@
     const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
     const canMove = !st.ducking && (!st.act || (st.act === 'punch' && st.actT > 0.18) || st.act === 'airkick');
     const zdir = (held.d ? 1 : 0) - (held.u ? 1 : 0), prevZ = st.z;
-    if (zdir && canMove) { if (st.hidden) hideOrDodge(); st.z += zdir * (st.sneak ? 60 : 120) * dt; st.walkDist = (st.walkDist || 0) + 120 * dt; }
+    if (zdir && canMove) { if (st.hidden) hideOrDodge(); st.z += zdir * (st.sneak ? 60 : 120) * (held.mz || 1) * dt; st.walkDist = (st.walkDist || 0) + 120 * dt; }
     if (dir && canMove) {
       if (st.hidden) hideOrDodge();
-      st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * dt; if (!st.sneak) st.walkDist = (st.walkDist || 0) + WALK * dt; st.step += dt * (st.sneak ? 5 : 9);
+      st.face = dir; st.x += dir * (st.sneak ? SNEAK : WALK) * (held.mx || 1) * dt; if (!st.sneak) st.walkDist = (st.walkDist || 0) + WALK * dt; st.step += dt * (st.sneak ? 5 : 9);
       st.mode = st.sneak ? 'sneak' : 'walk';
     } else if (zdir && canMove) st.mode = st.sneak ? 'sneak' : 'walk';
     else st.mode = st.hidden ? 'hide' : (fighting() ? 'fight' : st.sneak ? 'sneak' : 'idle');
