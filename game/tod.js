@@ -465,7 +465,7 @@
     root.addEventListener('contextmenu', e => e.preventDefault());
     const stick = root.querySelector('.tod-stick'), knob = stick.querySelector('.tod-knob');
     let sid = null;
-    let calmT = 0, upFired = false; // calmT: last time the stick was near the middle vertically
+    let calmT = 0, upFired = false, flickT = -9999; // calmT: last time the stick was near the middle vertically
     const steer = e => {
       const r = stick.getBoundingClientRect(), R = r.width * 0.36, now = performance.now();
       let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
@@ -475,16 +475,17 @@
       if (!held || !st) return;
       held.l = dx < -R * 0.3; held.r = dx > R * 0.3;
       const lanes = st.x >= RAMP, ny = dy / R;
-      if (Math.abs(ny) < 0.35) upFired = false;
+      if (Math.abs(ny) < 0.35) { upFired = false; calmT = now; }
       if (!lanes) { // alley: up jumps, down ducks
         if (ny < -0.6 && !upFired) { upFired = true; jump(); }
         if (ny > 0.6 && !st.ducking) duck(true);
       }
+      else if (ny < -0.8 && !upFired && now - calmT < 180) { upFired = true; flickT = now; jumpKick(); } // dock + factory: a quick FLICK up = flying jump kick
       if (st.ducking && (lanes || ny < 0.45)) duck(false);
-      held.u = lanes && ny < -0.4; held.d = lanes && ny > 0.4; // dock: up/down walk the floor
+      held.u = lanes && ny < -0.4 && now - flickT > 400; held.d = lanes && ny > 0.4; // a slow push up/down walks the floor
     };
     const release = () => { sid = null; knob.style.transform = ''; upFired = false; duck(false); if (held) held.l = held.r = held.u = held.d = false; };
-    stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
+    stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; calmT = performance.now(); try { stick.setPointerCapture(sid); } catch (_) {} steer(e); });
     stick.addEventListener('pointermove', e => { if (e.pointerId === sid) steer(e); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, e => { if (e.pointerId === sid) release(); }));
     root.querySelectorAll('.tod-b, .tod-x').forEach(b => {
@@ -663,6 +664,11 @@
     if (!st || st.done || st.dead || !st.grounded || (st.act && st.act !== 'punch')) return;
     sfx('jump');
     st.vy = JUMP_V; st.y += 0.01; st.grounded = false; st.hidden = false; st.act = null;
+  }
+  function jumpKick() { // flick up on the floor: jump and kick in one move
+    if (!st || st.done || st.dead || !st.grounded || st.hidden) return;
+    jump(); if (st.grounded) return;
+    st.act = 'airkick'; st.actT = 0; st.hit = false; st.vx = st.face * 160;
   }
   function duck(on) {
     if (!st || st.done) return;
@@ -852,7 +858,7 @@
       } else st.z = prevZ; // stepping up/down into it
     });
     if (st.hides > 0 && frontOfProp() && !behindProp()) tip('cover', 'Tap <b>HIDE</b> to duck behind the cover');
-    if (st.x >= DOCK_X - 170) tip('lanes', 'Push the joystick <b>up and down</b> to move around the floor');
+    if (st.x >= DOCK_X - 170) tip('lanes', 'Push the joystick <b>up and down</b> slowly to move around the floor. <b>Flick up</b> fast for a jump kick');
     if (!st.hidden) st.guards.forEach(g => {
       if (!active(g) || Math.abs(st.x - g.x) >= 46 || !lane(g, 22)) return;
       const side = prevX - g.x >= 0 ? 1 : -1;
