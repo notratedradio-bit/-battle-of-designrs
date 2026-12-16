@@ -461,8 +461,15 @@
     window.addEventListener('resize', fit);
     root.appendChild(box); fit(); next();
   }
+  const SHORT = { move: 'Joystick to move. Up to jump', lastlife: '<b>Last life</b>', super: '<b>SUPER</b> ready', fight: 'Spotted! Fight back',
+    tieworker: 'Tap <b>TIE UP</b> or he wakes up', tie: 'Tap <b>TIE UP</b> so he stays down', moves: 'Hide to heal', hidden: 'Hidden. Healing', loud: 'Landings are loud',
+    fork: 'Walk around it', prop: null, cover: null, solid: 'Take him down to pass', pack: null, cam: 'Stay out of the camera light', guard: 'Stay out of the light. Sneak up behind',
+    workers: 'Workers fight too', mq: 'Some mannequins are alive', dogs: 'Dogs! Punch or sidestep', bum: null, lanes: 'Up/down walks. <b>Flick up</b> to jump kick',
+    boss: '<b>CHARGE</b>: step aside. <b>JUMP</b>: jump', blind: 'He can\'t see. <b>GRAB</b> him', grab: 'Dizzy. <b>GRAB</b> him', tripped: 'He\'s down. Hit him', intern: 'Someone needs help',
+    spin: null, roll: null, sketch: null, door: null };
   function tip(id, html) {
     if (!st || st.tips[id]) return;
+    if (id in SHORT) { if (SHORT[id] === null) { st.tips[id] = 1; return; } html = SHORT[id]; }
     st.tips[id] = 1; st.tipT = 4.5;
     const el = root.querySelector('#tod-tip'); el.innerHTML = html; el.style.opacity = 1;
   }
@@ -742,16 +749,16 @@
     st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
   }
   // ---- Ethan learns moves as he earns XP (Dec 16): knockouts, tie-ups, fabric rolls and checkpoints all count ----
-  const MOVES = [['roll', 25, 'DODGE ROLL', '<b>Double-tap</b> left or right to roll right past enemies'], ['counter', 70, 'COUNTER', 'When <b>COUNTER!</b> shows over an enemy, tap ATTACK right then'],
-    ['upper', 130, 'UPPERCUT', 'Every other combo now ends in an <b>uppercut</b> that makes enemies dizzy'], ['grab', 200, 'GRAB & THROW', 'Walk up to a dizzy, blind or tripped enemy and tap <b>GRAB</b>'],
-    ['spin', 290, 'SPIN ATTACK', 'Surrounded? Tap <b>SPIN</b> to knock back everyone around you']];
+  const MOVES = [['roll', 25, 'DODGE ROLL', '<b>Double-tap</b> left or right'], ['counter', 70, 'COUNTER', 'Tap when you see <b>COUNTER!</b>'],
+    ['upper', 130, 'UPPERCUT', 'Finish combos with it'], ['grab', 200, 'GRAB & THROW', 'Tap <b>GRAB</b> on dizzy enemies'],
+    ['spin', 290, 'SPIN ATTACK', 'Tap <b>SPIN</b> when surrounded']];
   const xp = () => st.kos * 10 + st.ties * 6 + st.got * 8 + st.cp * 12 + (st.xpBase || 0) + (st.xpBonus || 0);
   const has = m => { const d = MOVES.find(v => v[0] === m); return !d || xp() >= d[1]; };
   function learnMoves() {
     if (!st.learned) { st.learned = MOVES.filter(m => has(m[0])).map(m => m[0]); return; } // a loaded save: no fanfare for moves he already had
     MOVES.forEach(([m, , name, how]) => { if (!st.learned.includes(m) && has(m)) {
       st.learned.push(m); st.slow = Math.max(st.slow, 0.7); st.flash = Math.max(st.flash, 0.35); sfx('heal');
-      pop(st.cam + view().vw / 2, GROUND - 250, 'NEW MOVE: ' + name, '#c8f031', 34); st.tips['learn_' + m] = 0; tip('learn_' + m, '<b>NEW MOVE: ' + name + '.</b> ' + how);
+      pop(st.cam + view().vw / 2, GROUND - 250, 'NEW MOVE: ' + name, '#c8f031', 34); st.tips['learn_' + m] = 0; tip('learn_' + m, '<b>' + name + ':</b> ' + how);
     } });
   }
   const statusOk = g => !g.boss && active(g) && !g.thrown;
@@ -855,7 +862,7 @@
     st.fx.forEach(f => { f.t += dt; f.y -= dt * 40; }); st.fx = st.fx.filter(f => f.t < 0.9);
     if (st.dead) { st.dead -= dt; if (st.dead <= 0) respawn(); camera(dt); return; }
     if (bossScene(dt)) { camera(dt); return; }
-    learnMoves(); updInterns(dt);
+    learnMoves(); updInterns(dt); if (st.hudT > 0) st.hudT -= dt;
 
     if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
 
@@ -1638,14 +1645,17 @@
     cx.save(); cx.font = '400 13px Anton, Impact, sans-serif'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
     cx.fillText('HEALTH', x0, top + 6); bar(x0 + 58, top + 1, 104, st.hp / HP_MAX, st.hp > 35 ? '#c8f031' : '#e0201b');
     cx.fillStyle = '#fff'; cx.fillText('SUPER', x0, top + 24); bar(x0 + 58, top + 19, 104, st.power / 100, st.power >= 100 ? '#ffffff' : '#9aa3ad');
+    const sig = [st.got, st.sketchesFound.length, st.interns.filter(v => v.s !== 'tied').length, (MOVES.find(m => !has(m[0])) || [''])[0], st.weapon ? st.wtype + st.weapon : ''].join('|');
+    if (sig !== st.hudSig) { if (st.hudSig != null) st.hudT = 3; st.hudSig = sig; }
+    const hudA = Math.max(0, Math.min(1, (st.hudT || 0) / 0.5));
+    if (hudA <= 0) { cx.globalAlpha = 1; } else { cx.globalAlpha = hudA;
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
-    cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
     cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
     { const fN = st.interns.filter(v => v.s !== 'tied').length; cx.fillStyle = fN === 3 ? '#c8f031' : '#ffd21f'; cx.fillText(`INTERNS ${fN}/3`, x0 + 168, top + 66); }
     { const nx = MOVES.find(m => !has(m[0])); if (nx) { const prev = (MOVES[MOVES.indexOf(nx) - 1] || [0, 0])[1], k = Math.max(0, Math.min(1, (xp() - prev) / (nx[1] - prev)));
       cx.fillStyle = '#9fd0ff'; cx.fillText('NEXT MOVE', x0, top + 84); bar(x0 + 74, top + 79, 88, k, '#9fd0ff'); cx.fillStyle = '#b5b5b5'; cx.font = '400 11px Anton, Impact, sans-serif'; cx.fillText(nx[2], x0 + 168, top + 84); cx.font = '400 13px Anton, Impact, sans-serif'; } }
-    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS', mtape: 'TAPE', cloth: 'FABRIC' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
-    if (false) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
+    cx.globalAlpha = 1; }
+    if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS', mtape: 'TAPE', cloth: 'FABRIC' })[st.wtype]} x${st.weapon}`, x0, top + (hudA > 0 ? 102 : 44)); } // what you're holding always shows
     const mw = 104, mx = W - 16 - mw;
     cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(st.meter >= 1 ? 'SPOTTED' : 'STEALTH', mx - 8, top + 6);
     bar(mx, top + 1, mw, st.meter, st.meter >= 1 ? '#e0201b' : st.meter > 0.45 ? '#ffd21f' : '#c8f031');
