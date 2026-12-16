@@ -146,7 +146,7 @@
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['k_stand.webp', 'k_folder.webp', 'k_point.webp', 'k_swing.webp', 'k_charge.webp', 'k_slam.webp', 'k_hurt.webp', 'k_ko.webp', 'k_fists.webp', 'k_walk0.webp', 'k_walk1.webp', 'k_walk2.webp', 'k_walk3.webp', 'k_walk4.webp', 'k_walk5.webp', 'k_walk6.webp', 'k_walk7.webp', 'alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'comic1.jpg', 'comic2.jpg', 'comic3.jpg',
+  const IMGS = ['k_stand.webp', 'k_folder.webp', 'k_point.webp', 'k_swing.webp', 'k_charge.webp', 'k_slam.webp', 'k_hurt.webp', 'k_ko.webp', 'k_fists.webp', 'k_walk0.webp', 'k_walk1.webp', 'k_walk2.webp', 'k_walk3.webp', 'k_walk4.webp', 'k_walk5.webp', 'k_walk6.webp', 'k_walk7.webp', 'alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'intro1.jpg', 'intro2.jpg', 'intro3.jpg', 'intro4.jpg', 'intro5.jpg', 'intro6.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -190,6 +190,21 @@
 .tod-comic{position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
 .tod-comic img{max-width:100%;max-height:70vh;border:3px solid #fff;border-radius:6px;box-shadow:0 10px 40px #000;animation:todin .45s ease-out}
 .tod-comic p{margin:0;color:#b5b5b5;font:600 14px Inter,sans-serif}
+.tod-mc{position:absolute;inset:0;z-index:5;background:#000;overflow:hidden;cursor:pointer}
+.tod-mc .stg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.tod-mc .lyr{position:absolute;inset:0;will-change:transform,opacity}
+.tod-mc .lyr img{width:100%;height:100%;display:block}
+.tod-mc .bub,.tod-mc .cap{position:absolute;opacity:0;transform:scale(.6);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1)}
+.tod-mc .bub.on,.tod-mc .cap.on{opacity:1;transform:none}
+.tod-mc .bub{background:#fff;color:#111;border:3px solid #111;border-radius:22px;padding:.55em .9em;font:800 var(--fs) Inter,system-ui,sans-serif;line-height:1.25;max-width:34%;box-shadow:4px 5px 0 #0006}
+.tod-mc .bub::after{content:'';position:absolute;bottom:-16px;left:var(--tx,30%);border:9px solid transparent;border-top:16px solid #111}
+.tod-mc .bub.think{border-radius:40px;font-style:italic}.tod-mc .bub.think::after{border:none;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #111;bottom:-20px}
+.tod-mc .cap{background:#ffd21f;color:#111;border:3px solid #111;padding:.4em .8em;font:400 calc(var(--fs) * 1.1) Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;box-shadow:4px 5px 0 #0006;max-width:46%}
+.tod-mc .ui{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.tod-mc .ui p{margin:0;color:#ffffffaa;font:600 12px Inter,sans-serif;text-shadow:0 1px 3px #000}
+.tod-mc .ov{position:absolute;inset:0;pointer-events:none}
+.tod-mc .tod-skip{left:auto;right:14px;width:auto;height:auto;bottom:auto;z-index:2}
+.tod-mc .fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
 .tod-skip{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;background:#0008;border:1px solid #fff4;color:#fff;border-radius:999px;padding:8px 14px;font:700 14px Inter,sans-serif;cursor:pointer}
 .tod-dots{display:flex;gap:8px}.tod-dots i{width:8px;height:8px;border-radius:50%;background:#fff3}.tod-dots i.on{background:#c8f031}
 @keyframes todin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
@@ -397,18 +412,46 @@
     call('onExit');
   }
   function vis() { if (document.hidden && raf) { saveRun(); track(true); } if (mus) { if (document.hidden) mus.pause(); else musicPlay(); } }
+  // ---------- the intro: a motion comic (Jay's 6 panels, Dec 15). Each panel slowly moves; bubbles pop in on cue ----------
+  // cam: [scale from, scale to, x% from, x% to, y% from, y% to]; bubbles: [delay s, left%, top%, text, kind, tail%]
+  const INTRO = [
+    { im: 'intro1', d: 6.5, cam: [1, 1.14, 0, 3, 4, 6], b: [[0.4, 3, 66, 'Every night, Ethan poured everything he had into his designs.', 'cap'], [2.8, 50, 13, 'This collection is the one. I can feel it.', 'think', 8]] },
+    { im: 'intro2', d: 7, cam: [1.12, 1.12, 5, -5, 0, 0], b: [[0.6, 4, 13, 'Two years of work. Every piece is one of a kind.', 'say', 62], [3.4, 52, 13, 'These are... very interesting. We\'ll be in touch.', 'say', 72]] },
+    { im: 'intro3', d: 6.5, cam: [1, 1.2, 0, -6, 0, -2], b: [[0.3, 3, 13, 'Three weeks later...', 'cap'], [3, 8, 30, 'No... no way.', 'say', 55]] },
+    { im: 'intro4', d: 5, cam: [1.3, 1.1, 0, 2, 0, 0], hit: 1, b: [[1.2, 60, 24, 'Those are MY designs.', 'think', 14]] },
+    { im: 'intro5', d: 8, cam: [1.14, 1.14, 6, -6, 0, 0], b: [[0.8, 6, 13, 'Who are you?', 'say', 60], [3, 34, 30, 'Someone they stole from too. I know where they keep the sketches.', 'say', 92]] },
+    { im: 'intro6', d: 7, cam: [1, 1.16, 0, 5, 0, -2], b: [[0.8, 6, 16, 'Want them back? Follow me.', 'say', 92], [3.4, 6, 38, 'And stay out of the light.', 'say', 92]] },
+  ];
   function comic(done) {
-    const box = document.createElement('div'); box.className = 'tod-comic';
-    let i = 0, timer;
-    const show = () => {
-      if (i > 2) { clearTimeout(timer); box.remove(); done(); return; }
-      box.innerHTML = `<button class="tod-skip" data-c="skip">Skip ›</button><img src="${img['comic' + (i + 1)].src}" alt="Comic panel ${i + 1} of 3"><div class="tod-dots">${[0, 1, 2].map(j => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><p>Tap to continue</p>`;
-      clearTimeout(timer);
-      const tick = () => { if (paused) { timer = setTimeout(tick, 500); return; } i++; show(); };
-      timer = setTimeout(tick, 4500);
+    const box = document.createElement('div'); box.className = 'tod-mc';
+    box.innerHTML = `<div class="stg"></div><div class="ov"></div><div class="ui"><div class="tod-dots">${INTRO.map(() => '<i></i>').join('')}</div><p>Tap to continue</p></div><button class="tod-skip" data-c="skip">Skip ›</button><div class="fade"></div>`;
+    const stg = box.querySelector('.stg'), ov = box.querySelector('.ov'), fade = box.querySelector('.fade');
+    let i = -1, timers = [], finished = false;
+    const fit = () => { const w = Math.max(root.clientWidth, root.clientHeight * 16 / 9) * 1.02, h = w * 9 / 16; Object.assign(stg.style, { width: w + 'px', height: h + 'px' }); box.style.setProperty('--fs', Math.max(13, Math.min(22, root.clientWidth / 46)) + 'px'); };
+    const clear = () => { timers.forEach(clearTimeout); timers = []; };
+    const later = (fn, ms) => { const go = () => { if (paused) { timers.push(setTimeout(go, 300)); return; } fn(); }; timers.push(setTimeout(go, ms)); };
+    const end = () => { if (finished) return; finished = true; clear(); fade.style.opacity = 1; setTimeout(() => { box.remove(); window.removeEventListener('resize', fit); done(); }, 600); };
+    const next = () => {
+      clear(); i++;
+      if (i >= INTRO.length) return end();
+      const P = INTRO[i], c = P.cam, old = stg.querySelector('.lyr');
+      const lyr = document.createElement('div'); lyr.className = 'lyr';
+      lyr.innerHTML = `<img src="${img[P.im].src}" alt="Story panel ${i + 1} of ${INTRO.length}">`;
+      ov.innerHTML = P.b.map(([, x, y, t, k, tx]) => `<div class="${k === 'cap' ? 'cap' : 'bub' + (k === 'think' ? ' think' : '')}" style="left:${x}%;top:${y}%;--tx:${tx || 30}%"></div>`).join('');
+      P.b.forEach((bb, j) => { ov.children[j].textContent = bb[3]; });
+      stg.appendChild(lyr);
+      lyr.animate([{ transform: `translate(${c[2]}%,${c[4]}%) scale(${c[0]})` }, { transform: `translate(${c[3]}%,${c[5]}%) scale(${c[1]})` }], { duration: P.d * 1000 + 800, easing: 'ease-out', fill: 'forwards' });
+      lyr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: P.hit ? 120 : 600, fill: 'forwards' });
+      if (old) { old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' }); setTimeout(() => old.remove(), 650); }
+      if (P.hit) { sfx('boom'); stg.animate([{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(calc(-50% - 14px),calc(-50% + 8px))' }, { transform: 'translate(calc(-50% + 12px),calc(-50% - 6px))' }, { transform: 'translate(calc(-50% - 6px),calc(-50% + 4px))' }, { transform: 'translate(-50%,-50%)' }], { duration: 380 }); }
+      else sfx('whoosh');
+      P.b.forEach(([t], j) => later(() => { const el = ov.children[j]; if (el) { el.classList.add('on'); sfx('pickup'); } }, t * 1000));
+      box.querySelectorAll('.tod-dots i').forEach((d, j) => d.classList.toggle('on', j === i));
+      later(next, P.d * 1000);
     };
-    box.addEventListener('click', e => { if (e.target.dataset.c === 'skip') i = 3; else i++; show(); });
-    root.appendChild(box); show();
+    box.addEventListener('click', e => { if (e.target.dataset.c === 'skip') return end(); next(); });
+    window.addEventListener('resize', fit);
+    root.appendChild(box); fit(); next();
   }
   function tip(id, html) {
     if (!st || st.tips[id]) return;
