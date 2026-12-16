@@ -148,7 +148,7 @@
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['k_stand.webp', 'k_folder.webp', 'k_point.webp', 'k_swing.webp', 'k_charge.webp', 'k_slam.webp', 'k_hurt.webp', 'k_ko.webp', 'k_fists.webp', 'k_walk0.webp', 'k_walk1.webp', 'k_walk2.webp', 'k_walk3.webp', 'k_walk4.webp', 'k_walk5.webp', 'k_walk6.webp', 'k_walk7.webp', 'alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'intro1.jpg', 'intro2.jpg', 'intro3.jpg', 'intro4.jpg', 'intro5.jpg', 'intro6.jpg',
+  const IMGS = ['e_upper.webp', 'e_counter.webp', 'e_throw.webp', 'e_roll.webp', 'e_stomp.webp', 'e_toss.webp', 'k_stand.webp', 'k_folder.webp', 'k_point.webp', 'k_swing.webp', 'k_charge.webp', 'k_slam.webp', 'k_hurt.webp', 'k_ko.webp', 'k_fists.webp', 'k_walk0.webp', 'k_walk1.webp', 'k_walk2.webp', 'k_walk3.webp', 'k_walk4.webp', 'k_walk5.webp', 'k_walk6.webp', 'k_walk7.webp', 'alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'intro1.jpg', 'intro2.jpg', 'intro3.jpg', 'intro4.jpg', 'intro5.jpg', 'intro6.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -1512,7 +1512,7 @@
     else if (g.state === 'sus' || g.pause > 0) im = img.g_sus;
     else if (Math.floor(time * 3.2 + g.home) % 2) im = img.g_sus;
     spr(im, g.x, flip, { y });
-    if (g.state === 'alert') {
+    if (g.state === 'alert' && !(g.ay > 0 || g.thrown || g.trip > 0)) { // no floating health bar while he's flying or on the floor
       if (g.wind > 0) label('!', g.x, GROUND - 212, '#e0201b', 26);
       cx.fillStyle = '#0009'; cx.fillRect(g.x - 26, GROUND - 205, 52, 6);
       cx.fillStyle = '#e0201b'; cx.fillRect(g.x - 26, GROUND - 205, 52 * Math.max(0, g.hp) / 6, 6);
@@ -1529,11 +1529,11 @@
     if (st.act === 'spin') { // spins around with a kick, a blue swoosh around him
       const k = st.actT / 0.5; cx.save(); cx.globalAlpha = 0.6 * (1 - k); cx.strokeStyle = '#9fd0ff'; cx.lineWidth = 8; cx.beginPath(); cx.ellipse(st.x, GROUND - 70, 60 + k * 110, 22 + k * 30, 0, 0, Math.PI * 2); cx.stroke(); cx.restore();
       return spr(img.f_kick, st.x, Math.floor(st.actT / 0.08) % 2 ? !flip : flip, { a }); }
-    if (st.act === 'roll') { const k = st.actT / 0.4, im = img.e_roll || img.f_duck; cx.save(); cx.translate(st.x, GROUND - 50); cx.rotate(st.face * k * Math.PI * 2); cx.scale(0.8, 0.8); cx.translate(-st.x, -GROUND + 30); spr(im, st.x, flip, { a: 1 }); cx.restore(); return; }
+    if (st.act === 'roll') { const k = st.actT / 0.4; cx.save(); cx.translate(st.x, GROUND - 46); cx.rotate(st.face * k * Math.PI * 2); cx.translate(-st.x, -(GROUND - 46)); spr(img.e_roll, st.x, flip, { a: 1 }); cx.restore(); return; }
     if (st.act === 'upper' && !img.e_upper) { cx.save(); cx.translate(st.x, GROUND); cx.rotate(-st.face * 0.28); cx.scale(1, 1.08); cx.translate(-st.x, -GROUND); spr(img.f_punch, st.x, flip, { a }); cx.restore(); return; }
     if (st.act === 'stomp' && !img.e_stomp) { cx.save(); cx.translate(st.x, GROUND); cx.scale(1, 0.86); cx.translate(-st.x, -GROUND); spr(img.f_kick, st.x, flip, { a }); cx.restore(); return; }
     if (st.act === 'counter' && st.actT < 0.12) { cx.save(); cx.globalAlpha = 0.5 * (1 - st.actT / 0.12); cx.fillStyle = '#ffd21f'; cx.beginPath(); cx.arc(st.x + st.face * 50, GROUND - 130, 70, 0, 7); cx.fill(); cx.restore(); }
-    const A = { upper: img.e_upper, stomp: img.e_stomp, counter: img.e_counter || img.f_punch, heave: img.e_throw || img.f_grab, punch: img.f_punch, throw: img.f_punch, kick: img.f_kick, airkick: img.f_kick, swing: st.wtype === 'whip' ? img.f_punch : img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
+    const A = { upper: img.e_upper, stomp: img.e_stomp, counter: img.e_counter || img.f_punch, heave: img.e_throw || img.f_grab, punch: img.f_punch, throw: img.e_toss, kick: img.f_kick, airkick: img.f_kick, swing: st.wtype === 'whip' ? img.f_punch : img.f_swing, grab: img.f_grab, tie: img.f_grab, hurt: img.f_hurt }[st.act];
     if (st.act === 'swing' && st.wtype === 'whip') { // the tape lashes out
       const k = Math.min(1, st.actT / 0.14), len = 190 * k, y0 = GROUND - 128;
       cx.save(); cx.strokeStyle = '#e8c33a'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(st.x + st.face * 30, y0);
