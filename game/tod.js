@@ -384,7 +384,7 @@
     if (saved && (saved.v !== LAYOUT || easy)) saved = null;
     const at = { dock: DOCK_X + 80, sew: SEW_X + 80 }[api.startAt];
     if (at) { // jump straight to a later part of the level (practice)
-      st.cp = CHECKPOINTS.filter(c => c <= at).length - 1;
+      st.cp = CHECKPOINTS.filter(c => c <= at).length - 1; st.xpBase = api.startAt === 'sew' ? 220 : 40;
       Object.assign(st, { x: at, z: 60, miaT: 1, tips: { move: 1 }, doorOpen: DOORS.map(x => at > x), doorT: [null, null], doorPass: DOORS.map(x => at > x), doorC: DOORS.map(x => at > x ? 9 : null) });
       st.guards.forEach((g, i) => { if (g.bum || (GUARDS[i] && GUARDS[i].b < at)) g.state = 'gone'; });
       st.rolls.forEach(r => { if (r.x < at) r.got = true; }); st.got = 0;
@@ -722,20 +722,33 @@
       if (!st.weapon) pop(st.x, GROUND - 200, tg ? 'OUT OF TAGS' : 'OUT OF ' + WEAPON[kind].name + (kind === 'spool' ? 'S' : ''), '#b5b5b5', 18); return;
     }
     if (st.weapon > 0) { st.act = 'swing'; st.weapon--; if (!st.weapon) pop(st.x, GROUND - 200, WEAPON[st.wtype].name + ' BROKE', '#b5b5b5', 18); }
-    else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; if (st.combo === 2) { st.fin = !st.fin; st.act = st.fin ? 'upper' : 'kick'; } else st.act = 'punch'; } // every other combo ends in an uppercut
+    else { st.combo = st.comboT > 0 ? (st.combo + 1) % 3 : 0; if (st.combo === 2) { st.fin = has('upper') ? !st.fin : false; st.act = st.fin ? 'upper' : 'kick'; } else st.act = 'punch'; } // every other combo ends in an uppercut
     st.actT = 0; st.comboT = 0.65; st.hit = false; st.sneak = false;
+  }
+  // ---- Ethan learns moves as he earns XP (Dec 16): knockouts, tie-ups, fabric rolls and checkpoints all count ----
+  const MOVES = [['roll', 25, 'DODGE ROLL', '<b>Double-tap</b> left or right to roll right past enemies'], ['counter', 70, 'COUNTER', 'When <b>COUNTER!</b> shows over an enemy, tap ATTACK right then'],
+    ['upper', 130, 'UPPERCUT', 'Every other combo now ends in an <b>uppercut</b> that makes enemies dizzy'], ['grab', 200, 'GRAB & THROW', 'Walk up to a dizzy, blind or tripped enemy and tap <b>GRAB</b>'],
+    ['spin', 290, 'SPIN ATTACK', 'Surrounded? Tap <b>SPIN</b> to knock back everyone around you']];
+  const xp = () => st.kos * 10 + st.ties * 6 + st.got * 8 + st.cp * 12 + (st.xpBase || 0) + (st.xpBonus || 0);
+  const has = m => { const d = MOVES.find(v => v[0] === m); return !d || xp() >= d[1]; };
+  function learnMoves() {
+    if (!st.learned) { st.learned = MOVES.filter(m => has(m[0])).map(m => m[0]); return; } // a loaded save: no fanfare for moves he already had
+    MOVES.forEach(([m, , name, how]) => { if (!st.learned.includes(m) && has(m)) {
+      st.learned.push(m); st.slow = Math.max(st.slow, 0.7); st.flash = Math.max(st.flash, 0.35); sfx('heal');
+      pop(st.cam + view().vw / 2, GROUND - 250, 'NEW MOVE: ' + name, '#c8f031', 34); st.tips['learn_' + m] = 0; tip('learn_' + m, '<b>NEW MOVE: ' + name + '.</b> ' + how);
+    } });
   }
   const statusOk = g => !g.boss && active(g) && !g.thrown;
   function counterTarget() {
-    if (!st.grounded || st.ducking) return null;
+    if (!st.grounded || st.ducking || !has('counter')) return null;
     return st.guards.find(g => g.state === 'alert' && !g.thrower && g.wind > 0 && g.wind < 0.34 && !(g.sp) && lane(g, 40) && Math.abs(g.x - st.x) < 125) || null;
   }
   function grabTarget() {
-    if (!st.grounded) return null;
+    if (!st.grounded || !has('grab')) return null;
     return st.guards.find(g => statusOk(g) && !g.dog && (g.daze > 0 || g.blind > 0 || g.trip > 0) && lane(g, 40) && Math.abs(g.x - st.x) < 95) || null;
   }
   function stompTarget() {
-    if (!st.grounded) return null;
+    if (!st.grounded || !has('grab')) return null;
     return st.guards.find(g => g.state === 'ko' && !g.boss && lane(g, 40) && Math.abs(g.x - st.x) < 80 && g.wake < 9) || null;
   }
   function moveName() {
@@ -746,13 +759,13 @@
     return 'ATTACK';
   }
   function roll(dir) { // dodge roll: quick, can't be hit, goes right past enemies
-    if (!st || st.act || !st.grounded || st.dodgeCd > 0 || st.hidden || st.dead || st.done) return;
+    if (!st || st.act || !st.grounded || st.dodgeCd > 0 || st.hidden || st.dead || st.done || !has('roll')) return;
     st.act = 'roll'; st.actT = 0; st.face = dir; st.vx = dir * 640; st.inv = Math.max(st.inv, 0.42); st.dodgeCd = 0.7; st.ducking = false; sfx('whoosh');
     tip('roll', 'Nice roll! <b>Double-tap</b> left or right any time to roll past enemies');
   }
   const SPIN_CD = () => easy ? 4 : api.modeName === 'hard' ? 7 : 6;
   function spinAttack() { // knock back everyone around you
-    if (st.act || (st.spinCd || 0) > 0 || st.hidden || !st.grounded) return;
+    if (st.act || (st.spinCd || 0) > 0 || st.hidden || !st.grounded || !has('spin')) return;
     st.act = 'spin'; st.actT = 0; st.hit = false; st.spinCd = SPIN_CD(); st.inv = Math.max(st.inv, 0.45); sfx('whoosh');
   }
   function superPunch() {
@@ -816,6 +829,7 @@
     st.fx.forEach(f => { f.t += dt; f.y -= dt * 40; }); st.fx = st.fx.filter(f => f.t < 0.9);
     if (st.dead) { st.dead -= dt; if (st.dead <= 0) respawn(); camera(dt); return; }
     if (bossScene(dt)) { camera(dt); return; }
+    learnMoves();
 
     if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
 
@@ -965,8 +979,8 @@
     btn.atk.classList.toggle('ready', !!(td || tie || dr));
     btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
     const crowd = st.guards.filter(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320).length;
-    btn.spin.classList.toggle('show', crowd >= 1 && !(st.spinCd > 0));
-    if (crowd >= 2 && !(st.spinCd > 0)) tip('spin', 'Surrounded? Tap <b>SPIN</b> to knock back everyone around you');
+    btn.spin.classList.toggle('show', crowd >= 1 && !(st.spinCd > 0) && has('spin'));
+    if (crowd >= 2 && !(st.spinCd > 0) && has('spin')) tip('spin', 'Surrounded? Tap <b>SPIN</b> to knock back everyone around you');
 
     if (st.hp <= 0 && !st.dead) { st.dead = 1.6; st.act = null; st.hp = 0; pop(st.x, GROUND - 200, 'CAUGHT!', '#e0201b', 36); }
     camera(dt);
@@ -1601,6 +1615,8 @@
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
     cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
     cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
+    { const nx = MOVES.find(m => !has(m[0])); if (nx) { const prev = (MOVES[MOVES.indexOf(nx) - 1] || [0, 0])[1], k = Math.max(0, Math.min(1, (xp() - prev) / (nx[1] - prev)));
+      cx.fillStyle = '#9fd0ff'; cx.fillText('NEXT MOVE', x0, top + 84); bar(x0 + 74, top + 79, 88, k, '#9fd0ff'); cx.fillStyle = '#b5b5b5'; cx.font = '400 11px Anton, Impact, sans-serif'; cx.fillText(nx[2], x0 + 168, top + 84); cx.font = '400 13px Anton, Impact, sans-serif'; } }
     if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS', mtape: 'TAPE', cloth: 'FABRIC' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
     if (false) { cx.fillStyle = '#c8f031'; cx.fillText(`\u25ce ${st.earned}`, x0 + (st.weapon ? 196 : 136), top + 48); }
     const mw = 104, mx = W - 16 - mw;
