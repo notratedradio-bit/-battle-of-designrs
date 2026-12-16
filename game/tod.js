@@ -670,9 +670,9 @@
     if (!on) st.ducking = false;
   }
   function attack() {
-    if (st.act) { // mid-move: once the hit has landed, a punch can flow straight into the next one; otherwise remember the tap
-      if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick') && st.hit && st.actT > 0.12) st.act = null;
-      else { st.buf = 0.4; return; }
+    if (st.act) { // mid-punch: remember one tap and throw it the moment this punch ends (not while hurt, grabbing or tying)
+      if (st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'throw') st.buf = 0.25;
+      return;
     }
     st.buf = 0;
     const di = nearDoor(); if (di >= 0) { st.doorT[di] = 0; pop(DOORS[di], GROUND - 220, 'CLICK…', '#ffffff', 22); return; } // push the door open
