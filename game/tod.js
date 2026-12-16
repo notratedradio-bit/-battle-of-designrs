@@ -102,6 +102,11 @@
   };
   const WPICKS = [[1250, 8, 'whip'], [2950, 8, 'spool'], [4850, 95, 'pipe'], [6650, 30, 'spool'], [8100, 70, 'whip'], [9900, 80, 'spool'], [10750, 40, 'pipe'], [11500, 100, 'whip'], [5100, 60, 'tag'], [9550, 70, 'tag'], [12700, 60, 'tag'], [2300, 8, 'cloth'], [6100, 40, 'mtape'], [8900, 60, 'cloth'], [10300, 60, 'mtape'], [11800, 80, 'cloth']];
   // Ethan's stolen design sketches, hidden in hard-to-reach spots. Found ones stay found on this device (across runs).
+  // ---- side mission (Dec 16): 3 interns tied up in hidden corners. Free them for a reward ----
+  const INTERNS = [
+    { x: 2350, z: 8, line: 'Thank you! They tied me up\nfor seeing too much.', reward: 'FULL HEALTH' },
+    { x: 7150, z: 120, line: 'You saved me! The manager\nhas your sketches upstairs.', reward: 'EXTRA LIFE' },
+    { x: 12420, z: 40, line: 'Tip: when the boss yells,\nget out of his way!', reward: 'SUPER READY' }];
   const SKETCHES = [[1880, 8], [3480, 8], [5320, 0], [7350, 120], [9480, 0], [11320, 120]];
   // security cameras on the wall: a sweeping light; stand in it too long and every guard nearby comes running
   const CAMS = [5300, 7000, 9300, 10500];
@@ -148,7 +153,7 @@
   const pick = a => a[(Math.random() * a.length) | 0];
   // in the loading dock the flashlight fans out across the floor, so you can't just walk up or down past a guard
   const inDock = g => g.x >= DOCK_X - 170, coneZ = (g, d) => inDock(g) ? 42 + d * 0.32 : 42;
-  const IMGS = ['e_upper.webp', 'e_counter.webp', 'e_throw.webp', 'e_roll.webp', 'e_stomp.webp', 'e_toss.webp', 'k_stand.webp', 'k_folder.webp', 'k_point.webp', 'k_swing.webp', 'k_charge.webp', 'k_slam.webp', 'k_hurt.webp', 'k_ko.webp', 'k_fists.webp', 'k_walk0.webp', 'k_walk1.webp', 'k_walk2.webp', 'k_walk3.webp', 'k_walk4.webp', 'k_walk5.webp', 'k_walk6.webp', 'k_walk7.webp', 'alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'intro1.jpg', 'intro2.jpg', 'intro3.jpg', 'intro4.jpg', 'intro5.jpg', 'intro6.jpg',
+  const IMGS = ['n1_tied.webp', 'n1_free.webp', 'n1_thumb.webp', 'n1_run.webp', 'n2_tied.webp', 'n2_free.webp', 'n2_thumb.webp', 'n2_run.webp', 'n3_tied.webp', 'n3_free.webp', 'n3_thumb.webp', 'n3_run.webp', 'e_upper.webp', 'e_counter.webp', 'e_throw.webp', 'e_roll.webp', 'e_stomp.webp', 'e_toss.webp', 'k_stand.webp', 'k_folder.webp', 'k_point.webp', 'k_swing.webp', 'k_charge.webp', 'k_slam.webp', 'k_hurt.webp', 'k_ko.webp', 'k_fists.webp', 'k_walk0.webp', 'k_walk1.webp', 'k_walk2.webp', 'k_walk3.webp', 'k_walk4.webp', 'k_walk5.webp', 'k_walk6.webp', 'k_walk7.webp', 'alley.jpg', 'dock.jpg', 'room.jpg', 'sew.jpg', 'bb_frame.webp', 'ad3.jpg', 'w_sew.webp', 'w_look.webp', 'w_point.webp', 'w_stance.webp', 'w_swing.webp', 'w_whip.webp', 'w_walk0.webp', 'w_walk1.webp', 'w_walk2.webp', 'w_walk3.webp', 'w_walk4.webp', 'w_walk5.webp', 'w_walk6.webp', 'w_walk7.webp', 'q_still.webp', 'q_twitch.webp', 'q_brace.webp', 'q_stance.webp', 'q_aggro.webp', 'q_punch.webp', 'q_walk0.webp', 'q_walk1.webp', 'q_walk2.webp', 'q_walk3.webp', 'q_walk4.webp', 'q_walk5.webp', 'q_walk6.webp', 'q_walk7.webp', 'roll.webp', 'b_pop.webp', 'b_stance.webp', 'b_stance2.webp', 'b_punch.webp', 'b_dump.webp', 'd_bark.webp', 'd_ready.webp', 'd_pounce.webp', 'p_boxes.webp', 'p_crates.webp', 'p_pallet.webp', 'p_rack.webp', 'p_cart.webp', 'p_barrels.webp', 'p_wrapped.webp', 'p_bin.webp', 'intro1.jpg', 'intro2.jpg', 'intro3.jpg', 'intro4.jpg', 'intro5.jpg', 'intro6.jpg',
     'e_stand.webp', 'e_walk.webp', 'e_walkcycle.webp', 'e_sneak.webp', 'e_hide.webp',
     'f_stance.webp', 'f_punch.webp', 'f_kick.webp', 'f_duck.webp', 'f_grab.webp', 'f_swing.webp', 'f_hurt.webp', 'f_down.webp',
     'g_walk.webp', 'g_sus.webp', 'gf_stance.webp', 'gf_punch.webp', 'gf_swing.webp', 'gf_hurt.webp', 'gf_ko.webp', 'gf_tied.webp',
@@ -264,7 +269,7 @@
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
       hp: HP_MAX, meter: 0, power: 0, grounded: true, hides: 1, rollsToHide: 0, y: 0, vy: 0, ducking: false, duckT: 0, part: 0, act: null, actT: 0, hit: false, combo: 0, comboT: 0, inv: 0, vx: 0, weapon: 0, dodgeCd: 0,
-      guards: markThrowers([...GUARDS.map(newGuard), newBum(), newBoss()]), boss: { phase: 'wait', t: 0, mqx: BOSS_X + 95, fold: 0 }, waves: [], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false, w: 'bat' })).concat(WPICKS.map(([x, z, w]) => ({ x, z, got: false, w }))), shots: [], eshots: [], wtype: 'bat', sketchesFound: store.get('sketches', []), ghostAlley: true, mqBroken: 0, cams: CAMS.map(() => ({ cd: 0 })), z: 8,
+      guards: markThrowers([...GUARDS.map(newGuard), newBum(), newBoss()]), boss: { phase: 'wait', t: 0, mqx: BOSS_X + 95, fold: 0 }, waves: [], rolls: ROLLS.map(([x, z]) => ({ x, z, got: false })), packs: PACKS.map(([x, z]) => ({ x, z, got: false })), bolts: BOLTS.map(([x, z]) => ({ x, z, got: false, w: 'bat' })).concat(WPICKS.map(([x, z, w]) => ({ x, z, got: false, w }))), shots: [], eshots: [], wtype: 'bat', sketchesFound: store.get('sketches', []), interns: INTERNS.map(() => ({ s: 'tied', t: 0, x: 0 })), ghostAlley: true, mqBroken: 0, cams: CAMS.map(() => ({ cd: 0 })), z: 8,
       cp: 0, tries: 1, spotted: 0, kos: 0, ties: 0, got: 0, fx: [], shake: 0, slow: 0, flash: 0, superT: -1, dead: 0,
       miaT: 0, tips: {}, tipT: 0, time: 0, earned: 0, dogT: 4, deaths: 0, doorOpen: [false, false], doorT: [null, null], doorPass: [false, false], doorC: [null, null],
     };
@@ -309,7 +314,7 @@
   const practice = () => easy || !!api.startAt; // practice runs don't save
   function saveRun() {
     if (!st || st.done || practice()) return;
-    call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned, deaths: st.deaths, v: LAYOUT });
+    call('save', { cp: st.cp, rolls: st.rolls.map((r, i) => r.got ? i : -1).filter(i => i >= 0), tries: st.tries, spotted: st.spotted, kos: st.kos, ties: st.ties, time: Math.round(st.time), hides: st.hides, rth: st.rollsToHide, earned: st.earned, deaths: st.deaths, fr: st.interns.map((n, i) => n.s !== 'tied' ? i : -1).filter(i => i >= 0), v: LAYOUT });
   }
   function restore(s) {
     const cp = Math.max(0, Math.min(CHECKPOINTS.length - 1, s.cp | 0)), cpx = CHECKPOINTS[cp];
@@ -318,6 +323,7 @@
     DOORS.forEach((x, i) => { if (cpx > x) { st.doorOpen[i] = true; st.doorPass[i] = true; st.doorC[i] = 9; } });
     const bm = st.guards.find(g => g.bum); if (bm) { bm.at = DUMPS.findIndex(d => d > cpx + 200); if (bm.at < 0) bm.state = 'gone'; }
     Object.assign(st, { cp, x: cpx, z: cpx >= DOCK_X ? 60 : 8, got: st.rolls.filter(r => r.got).length, tries: Math.max(1, s.tries | 0), spotted: s.spotted | 0, kos: s.kos | 0, ties: s.ties | 0, time: +s.time || 0, hides: s.hides ? 1 : 0, rollsToHide: s.rth | 0, earned: s.earned | 0, deaths: Math.min(LIVES - 1, s.deaths | 0), inv: 1.2 });
+    (s.fr || []).forEach(i => { if (st.interns[i]) st.interns[i].s = 'gone'; });
     st.miaT = 1; st.tips.move = 1;
   }
   function gotRoll(i, r) { pop(r.x, GROUND - 100, 'FABRIC ROLL', '#c8f031', 20); }
@@ -692,6 +698,12 @@
     const di = nearDoor(); if (di >= 0) { st.doorT[di] = 0; pop(DOORS[di], GROUND - 220, 'CLICK…', '#ffffff', 22); return; } // push the door open
     if (st.ducking) { st.act = 'lowpunch'; st.actT = 0; st.hit = false; return; } // punch from a crouch
     if (!st.grounded) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
+    const fi = freeTarget();
+    if (fi >= 0) { const n = st.interns[fi], I = INTERNS[fi]; st.act = 'tie'; st.actT = 0; st.face = I.x > st.x ? 1 : -1; n.s = 'free'; n.t = 0; n.x = I.x; st.freed = (st.freed || 0) + 1;
+      st.xpBonus = (st.xpBonus || 0) + 40; sfx('heal'); pop(I.x, GROUND - 230, `INTERN FREED ${st.interns.filter(v => v.s !== 'tied').length}/3`, '#c8f031', 28);
+      setTimeout(() => { if (!st) return; pop(I.x, GROUND - 270, I.reward + '!', '#ffffff', 26);
+        if (fi === 0) st.hp = HP_MAX; else if (fi === 1) { if (st.deaths > 0) st.deaths--; else st.hp = HP_MAX; } else st.power = 100; }, 1100);
+      saveRun(); return; }
     const ct = counterTarget();
     if (ct) { // tapped right before his hit lands: catch it and slam him
       const d = ct.x >= st.x ? 1 : -1; st.face = d; st.act = 'counter'; st.actT = 0; st.hit = true; st.inv = Math.max(st.inv, 0.45); st.slow = 0.35; st.hidden = false;
@@ -739,6 +751,16 @@
     } });
   }
   const statusOk = g => !g.boss && active(g) && !g.thrown;
+  function freeTarget() {
+    if (!st.grounded || fighting()) return -1;
+    return st.interns.findIndex((n, i) => n.s === 'tied' && Math.abs(INTERNS[i].x - st.x) < 80 && Math.abs(INTERNS[i].z - st.z) < 34);
+  }
+  function updInterns(dt) {
+    st.interns.forEach((n, i) => { const I = INTERNS[i];
+      if (n.s === 'tied' && Math.abs(I.x - st.x) < 420 && !st.tips.intern) tip('intern', 'Someone\'s tied up! Walk up and tap <b>FREE</b> to cut them loose');
+      if (n.s === 'free') { n.t += dt; if (n.t > 3.6) { n.s = 'run'; n.t = 0; } }
+      if (n.s === 'run') { n.t += dt; n.x += 420 * dt; if (n.t > 3) n.s = 'gone'; } });
+  }
   function counterTarget() {
     if (!st.grounded || st.ducking || !has('counter')) return null;
     return st.guards.find(g => g.state === 'alert' && !g.thrower && g.wind > 0 && g.wind < 0.34 && !(g.sp) && lane(g, 40) && Math.abs(g.x - st.x) < 125) || null;
@@ -829,7 +851,7 @@
     st.fx.forEach(f => { f.t += dt; f.y -= dt * 40; }); st.fx = st.fx.filter(f => f.t < 0.9);
     if (st.dead) { st.dead -= dt; if (st.dead <= 0) respawn(); camera(dt); return; }
     if (bossScene(dt)) { camera(dt); return; }
-    learnMoves();
+    learnMoves(); updInterns(dt);
 
     if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
 
@@ -974,8 +996,8 @@
    
     btn.hide.classList.toggle('ready', hideNow && !st.hidden);
     btn.hide.classList.toggle('on', st.hidden);
-    const dr = nearDoor() >= 0;
-    btn.atk.querySelector('span').textContent = dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? (st.wtype === 'tag' ? 'SHOOT' : ['spool', 'mtape', 'cloth'].includes(st.wtype) ? 'THROW' : 'SWING') : moveName();
+    const dr = nearDoor() >= 0, fr = freeTarget() >= 0;
+    btn.atk.querySelector('span').textContent = fr ? 'FREE' : dr ? 'OPEN' : td ? 'TAKEDOWN' : tie ? 'TIE UP' : st.weapon ? (st.wtype === 'tag' ? 'SHOOT' : ['spool', 'mtape', 'cloth'].includes(st.wtype) ? 'THROW' : 'SWING') : moveName();
     btn.atk.classList.toggle('ready', !!(td || tie || dr));
     btn.super.classList.toggle('show', st.power >= 100 && st.superT < 0);
     const crowd = st.guards.filter(g => g.state === 'alert' && Math.abs(g.x - st.x) < 320).length;
@@ -1615,6 +1637,7 @@
     cx.drawImage(img.roll, x0, top + 36, 26, 23); cx.fillStyle = '#c8f031'; cx.fillText(`${st.got}/${ROLLS.length}`, x0 + 32, top + 48);
     cx.fillStyle = st.hides ? '#c8f031' : '#b5b5b5'; cx.fillText(st.hides ? 'HIDE \u25cf' : `HIDE ${st.rollsToHide}/3`, x0 + 74, top + 48);
     cx.fillStyle = '#ffffff'; cx.fillText(`SKETCHES ${st.sketchesFound.length}/${SKETCHES.length}`, x0 + 74, top + 66);
+    { const fN = st.interns.filter(v => v.s !== 'tied').length; cx.fillStyle = fN === 3 ? '#c8f031' : '#ffd21f'; cx.fillText(`INTERNS ${fN}/3`, x0 + 168, top + 66); }
     { const nx = MOVES.find(m => !has(m[0])); if (nx) { const prev = (MOVES[MOVES.indexOf(nx) - 1] || [0, 0])[1], k = Math.max(0, Math.min(1, (xp() - prev) / (nx[1] - prev)));
       cx.fillStyle = '#9fd0ff'; cx.fillText('NEXT MOVE', x0, top + 84); bar(x0 + 74, top + 79, 88, k, '#9fd0ff'); cx.fillStyle = '#b5b5b5'; cx.font = '400 11px Anton, Impact, sans-serif'; cx.fillText(nx[2], x0 + 168, top + 84); cx.font = '400 13px Anton, Impact, sans-serif'; } }
     if (st.weapon) { cx.fillStyle = '#f4e3b0'; cx.fillText(`${({ bat: 'BAT', whip: 'WHIP', pipe: 'PIPE', arm: 'ARM', spool: 'SPOOL', tag: 'TAGS', mtape: 'TAPE', cloth: 'FABRIC' })[st.wtype]} x${st.weapon}`, x0 + 136, top + 48); }
@@ -1687,6 +1710,11 @@
     });
     st.guards.forEach(g => beam(g, time));
     const L = [];
+    st.interns.forEach((n, i) => { const I = INTERNS[i], k = 'n' + (i + 1) + '_';
+      if (n.s === 'tied') L.push([I.z, I.x, () => { spr(img[k + 'tied'], I.x, true, { y: 2 }); if (Math.abs(I.x - st.x) < 500) bubble(I.x, GROUND - 150, 'Help!'); }]);
+      else if (n.s === 'free') L.push([I.z, n.x, () => { const thumb = n.t > 1.2; spr(img[k + (thumb ? 'thumb' : 'free')], n.x, !thumb && st.x < n.x); if (n.t > 0.3 && Math.abs(n.x - st.x) < 450) bubble(n.x, GROUND - 175, I.line); }]);
+      else if (n.s === 'run') L.push([I.z, n.x, () => spr(img[k + 'run'], n.x, false)]);
+    });
     SKETCHES.forEach(([kx, kz], i) => { if (!st.sketchesFound.includes(i)) L.push([kz, kx, () => { // a sketch page on the floor
       const y = GROUND - 10 + Math.sin(time * 2.5 + kx) * 2;
       cx.save(); cx.translate(kx, y); cx.rotate(-0.12); cx.shadowColor = '#ffffff'; cx.shadowBlur = 12 + Math.sin(time * 4) * 5;
@@ -1768,7 +1796,7 @@ ${(() => {
   const bt = b ? Math.min(b.time, secs) : secs, fmt = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   const allSk = st.sketchesFound.length === SKETCHES.length;
   return `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:${done ? '#c8f031' : '#b5b5b5'}">${done ? '\u2714' : '\u2716'} Daily challenge</b> <span style="color:#d0d0d0">${c.text}</span>${first ? ' <b style="font-size:14px;font-family:Inter,sans-serif;color:#c8f031">DONE!</b>' : ''}<br>
-<span style="color:#b5b5b5;font-size:12px">${practice() ? 'Practice run: bests and challenges don\'t count.' : `Best time ${fmt(bt)}${nb && b ? ' \u2014 NEW BEST!' : ''} \u00b7 Fewest deaths ${b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0)}${nd && b && !nb ? ' \u2014 NEW BEST!' : ''}`} \u00b7 Sketches ${st.sketchesFound.length}/${SKETCHES.length}</span></div>
+<span style="color:#b5b5b5;font-size:12px">${practice() ? 'Practice run: bests and challenges don\'t count.' : `Best time ${fmt(bt)}${nb && b ? ' \u2014 NEW BEST!' : ''} \u00b7 Fewest deaths ${b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0)}${nd && b && !nb ? ' \u2014 NEW BEST!' : ''}`} \u00b7 Sketches ${st.sketchesFound.length}/${SKETCHES.length} \u00b7 Interns freed ${st.interns.filter(v => v.s !== 'tied').length}/3</span></div>
 ${allSk ? '<div class="tod-tok" style="text-align:left;background:#ffffff10;border-color:#ffffff40"><b style="font-size:15px;font-family:Inter,sans-serif;color:#fff">\u270E All 6 stolen sketches found</b><br><span style="color:#d0d0d0;font-size:13px">Ethan lays them out on the floor. They\'re not just designs, they\'re the whole next Veneer House collection, line for line. Mia: "They didn\'t steal a hoodie. They stole your whole season." To be continued in Level 2.</span></div>' : ''}`;
 })()}
 <p>Mia: "${ghost ? 'Not one of them saw you, and you took down the manager. Impressive.' : 'You took down the manager. Now let\'s catch that mannequin.'}"</p>
