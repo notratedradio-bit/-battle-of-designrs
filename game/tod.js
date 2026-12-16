@@ -1741,7 +1741,11 @@
     st.interns.forEach((n, i) => { const I = INTERNS[i], k = 'n' + (i + 1) + '_';
       if (n.s === 'tied') L.push([I.z, I.x, () => { spr(img[k + 'tied'], I.x, true, { y: 2 }); if (Math.abs(I.x - st.x) < 500) bubble(I.x, GROUND - 150, 'Help!'); }]);
       else if (n.s === 'free') L.push([I.z, n.x, () => { const thumb = n.t > 1.2; spr(img[k + (thumb ? 'thumb' : 'free')], n.x, !thumb && st.x < n.x); if (n.t > 0.3 && Math.abs(n.x - st.x) < 450) bubble(n.x, GROUND - 175, I.line); }]);
-      else if (n.s === 'run') L.push([I.z, n.x, () => spr(img[k + 'run'], n.x, false)]);
+      else if (n.s === 'run') L.push([I.z, n.x, () => { // runs off: uses her run-cycle frames once they exist (n1_run0..7), until then the run pose bounces with each stride
+        const ph = n.t * 9, fr = img[k + 'run' + (Math.floor(ph * 1.4) % 8)];
+        if (fr) { spr(fr, n.x, false, { y: 4 }); return; }
+        const b = Math.abs(Math.sin(ph * Math.PI / 2)) * 10; cx.save(); cx.translate(n.x, GROUND); cx.rotate(0.05 + Math.sin(ph * Math.PI) * 0.03); cx.scale(1, 1 - (1 - b / 10) * 0.04); cx.translate(-n.x, -GROUND);
+        spr(img[k + 'run'], n.x, false, { y: -b }); cx.restore(); }]);
     });
     SKETCHES.forEach(([kx, kz], i) => { if (!st.sketchesFound.includes(i)) L.push([kz, kx, () => { // a sketch page on the floor
       const y = GROUND - 10 + Math.sin(time * 2.5 + kx) * 2;
