@@ -670,7 +670,11 @@
     if (!on) st.ducking = false;
   }
   function attack() {
-    if (st.act) return;
+    if (st.act) { // mid-move: once the hit has landed, a punch can flow straight into the next one; otherwise remember the tap
+      if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick') && st.hit && st.actT > 0.12) st.act = null;
+      else { st.buf = 0.4; return; }
+    }
+    st.buf = 0;
     const di = nearDoor(); if (di >= 0) { st.doorT[di] = 0; pop(DOORS[di], GROUND - 220, 'CLICK…', '#ffffff', 22); return; } // push the door open
     if (st.ducking) { st.act = 'lowpunch'; st.actT = 0; st.hit = false; return; } // punch from a crouch
     if (!st.grounded) { st.act = 'airkick'; st.actT = 0; st.hit = false; return; }
@@ -778,18 +782,19 @@
     st.spinCd = Math.max(0, (st.spinCd || 0) - dt); st.inv = Math.max(0, st.inv - dt); st.comboT = Math.max(0, st.comboT - dt); st.dodgeCd = Math.max(0, st.dodgeCd - dt);
     if (st.act) {
       st.actT += dt;
-      const len = { lowpunch: 0.24, punch: 0.26, kick: 0.34, swing: WEAPON[st.wtype].len, throw: 0.26, spin: 0.5, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
+      const len = { lowpunch: 0.2, punch: 0.22, kick: 0.3, swing: WEAPON[st.wtype].len, throw: 0.26, spin: 0.5, airkick: 0.4, grab: 0.45, tie: 0.6, hurt: 0.35 }[st.act];
       if ((st.act === 'punch' || st.act === 'lowpunch' || st.act === 'kick' || st.act === 'swing' || st.act === 'airkick') && !st.hit && st.actT > 0.08) {
         st.hit = true;
         const W = WEAPON[st.wtype], reach = { punch: 90, lowpunch: 85, kick: 110, swing: W.reach, airkick: 125 }[st.act], dmg = { punch: 1, lowpunch: 1, kick: 1.5, swing: W.dmg, airkick: 2 }[st.act];
         if (st.act === 'swing' && st.wtype === 'pipe') st.shake = 0.12;
-        st.guards.forEach(g => { if (active(g) && !g.hurt && lane(g, 44) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); });
+        st.guards.forEach(g => { if (active(g) && !(st.time - (g.lastHit || -9) < 0.1) && lane(g, 44) && (g.x - st.x) * st.face > -20 && Math.abs(g.x - st.x) < reach) { g.lastHit = st.time; hitGuard(g, dmg, st.face, st.act === 'swing' || st.act === 'airkick' || st.act === 'lowpunch'); } });
       }
       if (st.act === 'spin' && !st.hit && st.actT > 0.12) { st.hit = true; let n = 0; st.shake = 0.15;
         st.guards.forEach(g => { if (active(g) && lane(g, 60) && Math.abs(g.x - st.x) < 165) { const d = g.x >= st.x ? 1 : -1; n++; hitGuard(g, 1.5, d, true); if (g.hp > 0) { g.vx = d * 420; g.hurt = Math.max(g.hurt, 0.5); g.wind = 0; if (g.sp && !g.boss) g.sp = null; } } });
         if (n) pop(st.x, GROUND - 220, n > 1 ? 'SPIN x' + n + '!' : 'SPIN!', '#9fd0ff', 30); }
       if (st.actT >= len || (st.act === 'airkick' && st.grounded && st.actT > 0.15)) st.act = null;
     }
+    if (st.buf > 0) { st.buf -= dt; if (!st.act && !st.dead && !st.done) attack(); } // a tap made during the last move fires now
     const prevX = st.x;
     st.x += st.vx * dt; st.vx *= Math.pow(0.02, dt);
     const top = propTop();
