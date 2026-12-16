@@ -125,6 +125,19 @@
     { id: 'nodeath', text: 'Beat Level 1 without dying', test: s => !s.deathsAll },
     { id: 'mq', text: 'Break 3 mannequins', test: s => (s.mqBroken || 0) >= 3 },
   ];
+  // ---- coins (Dec 16): goals pay coins once each; the daily challenge pays every day; a 7-day streak pays a bonus.
+  // Coins save on this phone (preview). In the app, api.coins / api.addCoins hook them to the player's account and the Viewer Store.
+  const COIN_GOALS = [
+    ['fast6', 'Beat Level 1 in under 6 minutes', 300, s => s.time < 360],
+    ['fast4', 'Beat Level 1 in under 4 minutes', 500, s => s.time < 240],
+    ['bossclean', 'Beat the boss without getting hit', 400, s => !s.bossHurt],
+    ['ghost', 'Never get spotted in the alley', 200, s => s.ghostAlley],
+    ['sketches', 'Find all 6 sketches', 250, s => s.sketchesFound.length === SKETCHES.length],
+    ['interns', 'Free all 3 interns', 200, s => s.interns.every(v => v.s !== 'tied')],
+    ['full', '100%: every roll, sketch and intern', 1000, s => s.got === ROLLS.length && s.sketchesFound.length === SKETCHES.length && s.interns.every(v => v.s !== 'tied')]];
+  const DAILY_COINS = 100, STREAK_DAYS = 7, STREAK_COINS = 500, CONTINUE_COINS = 500; // 500 coins = 5 tokens
+  const coins = () => api.coins ? api.coins() : store.get('coins', 0);
+  const addCoins = n => { if (api.addCoins) api.addCoins(n); else store.set('coins', coins() + n); };
   const dayNum = () => Math.floor((Date.now() - 8 * 3600e3) / 86400e3);
   const todayChallenge = () => CHALLENGES[dayNum() % CHALLENGES.length];
   const store = { get(k, d) { try { const v = localStorage.getItem('tod_' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem('tod_' + k, JSON.stringify(v)); } catch (_) {} } };
@@ -271,6 +284,13 @@
   function newBoss() { return Object.assign(newGuard({ a: BOSS_X, b: BOSS_X, x: BOSS_X, z: 50, dir: -1 }), { boss: true, state: 'wait', hp: BOSS_HP * (api.modeName === 'hard' ? 1.2 : 1), specT: 4, sp: null, sum: 0 }); }
   function newMinion(x, thrower) { const g = Object.assign(newGuard({ worker: 1, a: x, b: x, x, z: 20 + Math.random() * 90, dir: x < st.x ? 1 : -1 }), { state: 'alert', cd: 1, minion: true }); if (thrower) g.thrower = true; return g; }
   function newGuard(g) { if (g.mq) return Object.assign(newGuard(Object.assign({}, g, { mq: 0 })), { mq: true, state: 'still', hp: 4, pt: 0, alive: Math.random() < 0.45, trig: 80 + Math.random() * 180 }); if (g.worker) return Object.assign(newGuard(Object.assign({}, g, { worker: 0 })), { worker: true, state: 'sew', hp: 4, pt: 0 }); return { a: g.a, b: g.b, x: g.x, z: g.z, home: g.x, dir: g.dir, state: 'patrol', hp: 6, armor: 0, heat: 0, whiff: 0, flurry: 0, lastDist: 999, vx: 0, pause: 0, wind: 0, cd: 0, atk: '', atkT: 0, hurt: 0, wake: 0, turnRoll: 2.5 }; }
+  function streakDay() { // counts days played in a row; day 7 pays a bonus once per streak
+    const d = dayNum(), k = store.get('streak', { d: -9, n: 0, paid: false });
+    if (k.d === d) return null;
+    if (k.d === d - 1) k.n++; else { k.n = 1; k.paid = false; }
+    k.d = d; let pay = 0; if (k.n >= STREAK_DAYS && !k.paid) { k.paid = true; pay = STREAK_COINS; addCoins(pay); }
+    store.set('streak', k); return pay ? k.n : null;
+  }
   function reset() {
     st = {
       x: CHECKPOINTS[0], face: 1, mode: 'idle', sneak: false, hidden: false, t: 0, step: 0, cam: 0, done: false,
@@ -284,7 +304,7 @@
   const LIVES = 3; // die this many times without reaching a new checkpoint and you start the level over
   function respawn() {
     st.deaths = (st.deaths || 0) + 1; st.deathsAll = (st.deathsAll || 0) + 1; track(true);
-    if (st.deaths >= LIVES && !easy) return startOver();
+    if (st.deaths >= LIVES && !easy) return practice() ? startOver() : askContinue();
     if (easy) st.deaths = Math.min(st.deaths, LIVES - 1);
     const cpx = CHECKPOINTS[st.cp];
     const oldBoss = st.guards.find(g => g.boss);
@@ -391,7 +411,7 @@
     let saved = await call('load');
     if (!root) return;
     reset(); resize();
-    const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); setTimeout(() => { if (st && !practice()) { const c = todayChallenge(); pop(st.x + 140, GROUND - 240, 'DAILY CHALLENGE', '#ffd21f', 22); st.tips.daily = 0; tip('daily', '<b>Today\'s challenge:</b> ' + c.text + (store.get('daily', -1) === dayNum() ? ' (done today \u2714)' : '')); } }, 4200); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
+    const go = () => { last = performance.now(); raf = requestAnimationFrame(loop); setTimeout(() => { if (st && !practice()) { const c = todayChallenge(), sk = streakDay(); st.tips.daily = 0; tip('daily', (sk ? '<b>' + sk + '-day streak! +' + STREAK_COINS + ' coins.</b> ' : '') + '<b>Today:</b> ' + c.text + (store.get('daily', -1) === dayNum() ? ' \u2714' : ' (+' + DAILY_COINS + ' coins)')); } }, 4200); tip('move', 'Joystick: move. Push <b>up</b> to jump, <b>down</b> to duck (you can punch while ducking)'); };
     const fresh = () => { call('save', null); reset(); comic(go); };
     if (saved && (saved.v !== LAYOUT || easy)) saved = null;
     const at = { dock: DOCK_X + 80, sew: SEW_X + 80 }[api.startAt];
@@ -417,6 +437,17 @@
     return c;
   }
   let menuOpen = false;
+  function askContinue() { // out of lives: spend coins (5 tokens) to keep going from the checkpoint, or start over
+    menuOpen = true; const have = coins(), can = have >= CONTINUE_COINS;
+    const m = document.createElement('div'); m.className = 'tod-menu';
+    m.innerHTML = `<div class="card"><h3>OUT OF LIVES</h3><p style="margin:0 0 10px;color:#d0d0d0;text-align:center">Keep going from the last checkpoint?</p>
+      <button data-m="cont"${can ? '' : ' disabled style="opacity:.45"'}>Continue \u00b7 5 tokens (${CONTINUE_COINS} coins)</button>
+      <p style="margin:6px 0 0;color:#b5b5b5;font-size:12px;text-align:center">You have ${have.toLocaleString()} coins${can ? '' : '. Earn more by beating goals'}</p>
+      <button data-m="over" class="q">Start over</button></div>`;
+    m.addEventListener('click', e => { const c = e.target.dataset.m; if (!c || e.target.disabled) return; menuOpen = false; m.remove();
+      if (c === 'cont') { addCoins(-CONTINUE_COINS); st.deaths = LIVES - 2; respawn(); pop(st.x, GROUND - 230, 'CONTINUE!', '#c8f031', 30); } else startOver(); });
+    root.appendChild(m);
+  }
   function openMenu() {
     if (!st || menuOpen) return; menuOpen = true; if (held) held.l = held.r = held.u = held.d = false;
     const fN = st.interns.filter(v => v.s !== 'tied').length, nx = MOVES.find(m => !has(m[0]));
@@ -426,6 +457,8 @@
       <div class="row"><span>Fabric rolls</span><b>${st.got}/${ROLLS.length}</b></div>
       <div class="row"><span>Sketches</span><b>${st.sketchesFound.length}/${SKETCHES.length}</b></div>
       <div class="row"><span>Interns freed</span><b>${fN}/3</b></div>
+      <div class="row"><span>Coins</span><b>${coins().toLocaleString()}</b></div>
+      <div class="row"><span>Coin goals done</span><b>${store.get('goals', []).length}/${COIN_GOALS.length}</b></div>
       <div class="row"><span>${nx ? 'Next move: ' + nx[2] : 'All moves learned'}</span></div><div class="xp"><i style="width:${Math.round(k * 100)}%"></i></div>
       <button data-m="go">Resume</button><button data-m="quit" class="q">Save &amp; quit</button></div>`;
     m.addEventListener('click', e => { const c = e.target.dataset.m; if (c === 'go') { menuOpen = false; m.remove(); } else if (c === 'quit') { menuOpen = false; m.remove(); stop(); } });
@@ -884,6 +917,7 @@
     st.fx.forEach(f => { f.t += dt; f.y -= dt * 40; }); st.fx = st.fx.filter(f => f.t < 0.9);
     if (st.dead) { st.dead -= dt; if (st.dead <= 0) respawn(); camera(dt); return; }
     if (bossScene(dt)) { camera(dt); return; }
+    if (st.boss.phase === 'fight' && st.hp < (st.lastHp == null ? st.hp : st.lastHp)) st.bossHurt = true; st.lastHp = st.hp;
     if (st.learnT > 0) st.learnT -= dt; learnMoves(); updInterns(dt);
 
     if (st.superT >= 0) { const was = st.superT; st.superT += dt; if (was < 0.35 && st.superT >= 0.35) superImpact(); if (st.superT > 1.1) st.superT = -1; }
@@ -1821,15 +1855,19 @@
 <p style="color:#fff;margin:0 0 6px"><b>You beat Level 1 in ${st.tries} ${st.tries === 1 ? 'try' : 'tries'}.</b></p>
 ${(() => {
   const c = todayChallenge(), done = !practice() && c.test(st), first = done && store.get('daily', -1) !== dayNum();
-  if (first) store.set('daily', dayNum());
+  if (first) { store.set('daily', dayNum()); addCoins(DAILY_COINS); }
+  const doneG = store.get('goals', []), newG = practice() ? [] : COIN_GOALS.filter(g => !doneG.includes(g[0]) && g[3](st));
+  if (newG.length) { store.set('goals', doneG.concat(newG.map(g => g[0]))); addCoins(newG.reduce((a, g) => a + g[2], 0)); }
+  const coinRows = (first ? [['', 'Daily challenge', DAILY_COINS]] : []).concat(newG);
+  const coinBox = `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:#ffd21f">\u25ce Coins</b>${coinRows.length ? coinRows.map(g => `<br><span style="color:#d0d0d0;font-size:13px">+${g[2]} \u00b7 ${g[1]}</span>`).join('') : `<br><span style="color:#b5b5b5;font-size:13px">${practice() ? 'Practice runs don\'t earn coins.' : 'No new goals this run. Check the goals in the pause menu.'}</span>`}<br><span style="color:#fff;font-size:13px">You have <b style="color:#ffd21f">${coins().toLocaleString()}</b> coins</span></div>`;
   const key = 'best_' + (api.modeName || 'hard'), b = store.get(key, null), secs = Math.round(st.time);
   const nb = !practice() && (!b || secs < b.time), nd = !practice() && (!b || (st.deathsAll || 0) < b.deaths);
   if (!practice()) store.set(key, { time: b ? Math.min(b.time, secs) : secs, deaths: b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0), stars: Math.max(b ? b.stars : 0, stars) });
   const bt = b ? Math.min(b.time, secs) : secs, fmt = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   const allSk = st.sketchesFound.length === SKETCHES.length;
-  return `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:${done ? '#c8f031' : '#b5b5b5'}">${done ? '\u2714' : '\u2716'} Daily challenge</b> <span style="color:#d0d0d0">${c.text}</span>${first ? ' <b style="font-size:14px;font-family:Inter,sans-serif;color:#c8f031">DONE!</b>' : ''}<br>
+  return `<div class="tod-tok" style="text-align:left"><b style="font-size:15px;font-family:Inter,sans-serif;color:${done ? '#c8f031' : '#b5b5b5'}">${done ? '\u2714' : '\u2716'} Daily challenge</b> <span style="color:#d0d0d0">${c.text}</span>${first ? ' <b style="font-size:14px;font-family:Inter,sans-serif;color:#ffd21f">+' + DAILY_COINS + ' coins</b>' : ''}<br>
 <span style="color:#b5b5b5;font-size:12px">${practice() ? 'Practice run: bests and challenges don\'t count.' : `Best time ${fmt(bt)}${nb && b ? ' \u2014 NEW BEST!' : ''} \u00b7 Fewest deaths ${b ? Math.min(b.deaths, st.deathsAll || 0) : (st.deathsAll || 0)}${nd && b && !nb ? ' \u2014 NEW BEST!' : ''}`} \u00b7 Sketches ${st.sketchesFound.length}/${SKETCHES.length} \u00b7 Interns freed ${st.interns.filter(v => v.s !== 'tied').length}/3</span></div>
-${allSk ? '<div class="tod-tok" style="text-align:left;background:#ffffff10;border-color:#ffffff40"><b style="font-size:15px;font-family:Inter,sans-serif;color:#fff">\u270E All 6 stolen sketches found</b><br><span style="color:#d0d0d0;font-size:13px">Ethan lays them out on the floor. They\'re not just designs, they\'re the whole next Veneer House collection, line for line. Mia: "They didn\'t steal a hoodie. They stole your whole season." To be continued in Level 2.</span></div>' : ''}`;
+${coinBox}${allSk ? '<div class="tod-tok" style="text-align:left;background:#ffffff10;border-color:#ffffff40"><b style="font-size:15px;font-family:Inter,sans-serif;color:#fff">\u270E All 6 stolen sketches found</b><br><span style="color:#d0d0d0;font-size:13px">Ethan lays them out on the floor. They\'re not just designs, they\'re the whole next Veneer House collection, line for line. Mia: "They didn\'t steal a hoodie. They stole your whole season." To be continued in Level 2.</span></div>' : ''}`;
 })()}
 <p>Mia: "${ghost ? 'Not one of them saw you, and you took down the manager. Impressive.' : 'You took down the manager. Now let\'s catch that mannequin.'}"</p>
 <div class="tod-stats"><div><b>${st.kos}</b><span>Guards down</span></div><div><b>${st.ties}</b><span>Tied up</span></div><div><b>${st.got}/${ROLLS.length}</b><span>Fabric rolls</span></div><div><b>${m}:${sec}</b><span>Time</span></div><div class="wide"><b>${ghost ? 'GHOST' : st.spotted}</b><span>${ghost ? 'Never spotted' : 'Times spotted'}</span></div></div>
