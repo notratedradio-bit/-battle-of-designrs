@@ -170,17 +170,17 @@ function viewHome() {
   const tokBox = S.user && S.wallet ? `<div class="tokhero"><div class="tkcoins" aria-hidden="true">${coins}</div>
     <p class="lbl" style="color:#0B0B0B;margin:0">Your tokens</p><div class="tkbig">◎ <span class="tkcount" data-to="${S.wallet.balance || 0}">${(S.wallet.balance || 0).toLocaleString()}</span></div>
     <p class="tksub">${S.checkin?.earns ? `🔥 ${S.checkin.streak || 1}-day streak · come back tomorrow for +10` : 'Keep earning in the app'}</p>
-    <div class="tkrows"><span>◎ +${FRIEND_REWARD} for every friend you bring</span><span>◎ +100 at a 7-day streak</span></div>
+    <div class="tkrows"><span>◎ +${FRIEND_REWARD} for every friend you bring</span><span>◎ +100 at a 7-day streak</span><span><a href="#/games" style="color:inherit;text-decoration:none;font-weight:inherit">🎮 Play the game · earn up to ◎ 100 a day ›</a></span></div>
     <a class="btn full tkbtn" href="#/me">Get more tokens · Invite friends</a>${prize}</div>`
   : `<div class="tokhero"><div class="tkcoins" aria-hidden="true">${coins}</div>
-    <p class="lbl" style="color:#0B0B0B;margin:0">Free tokens</p>
+    <p class="lbl" style="color:#0B0B0B;margin:0">Free tokens · Viewers only</p>
     <h2 class="tkhead">GET <span class="tkbig">◎ <span class="tkcount" data-to="${FOUNDING_BONUS}">${FOUNDING_BONUS}</span></span> FREE WHEN YOU SIGN UP</h2>
     <p class="tksub">Then keep earning:</p>
-    <div class="tkrows"><span>◎ +10 every day you open the app</span><span>◎ +100 for a 7-day streak</span><span>◎ +${FRIEND_REWARD} for every friend you bring</span></div>
+    <div class="tkrows"><span>◎ +10 every day you open the app</span><span>◎ +100 for a 7-day streak</span><span>◎ +${FRIEND_REWARD} for every friend you bring</span><span><a href="#/games" style="color:inherit;text-decoration:none;font-weight:inherit">🎮 Play the game · earn up to ◎ 100 a day ›</a></span></div>
     <p class="tksub" style="margin:0">Spend them on real clothes in the Viewer Store.</p>
     <a class="btn full tkbtn" href="#/me">Sign up &amp; get ◎ ${FOUNDING_BONUS}</a>${prize}</div>`;
   const opener = `<div class="adstage"><div class="adwrap"><video id="advid" class="advid" src="img/ad.mp4?v=3" poster="img/ad-poster.jpg?v=2" autoplay muted loop playsinline webkit-playsinline preload="auto"></video><button class="adsnd" data-act="adsound" aria-label="Turn sound on">🔇 Tap for sound</button></div></div><button class="btn full whatbtn" data-act="whatis">What is Battle of Designrs? ↓</button>`;
-  const gameAd = `<a class="gamead" href="#/games"><img src="game/cover.jpg?v=3" alt="Threads of Deception, Level 1"><span class="gt"><span class="gnew">New game</span><b class="gplay">PLAY NOW</b><span class="gname">Play for free and earn tokens to buy merch in the Battle of Designrs store</span></span><span class="gbtn">▶ Click here</span></a>`;
+  const gameAd = `<a class="gamead" href="#/games"><img src="game/cover.jpg?v=3" alt="Threads of Deception, Level 1"><span class="gt"><span class="gnew">New game</span><b class="gplay">PLAY NOW</b><span class="gname">Play for free and earn tokens to buy merch in the Battle of Designrs store. Viewers only.</span></span><span class="gbtn">▶ Click here</span></a>`;
   return `${opener}${gameAd}${spots}${tokBox}${liveCard}${hero}${what}${designers}${viewers}${hosts}${peek}${helpLink}`;
 }
 
@@ -1197,7 +1197,7 @@ function viewGames() {
   <p class="body" style="margin:0">Veneer House stole Ethan's designs. Sneak through Santee Alley with Mia to get them back. Stay out of the light.</p>
   <p class="small" style="margin:0">Sneak past the guards or fight them. Take them down from behind, tie them up, and save Mia's Super Punch for when you're cornered.</p>
   <p class="small" style="margin:0"><b class="tlime">Free to play.</b> Your run saves at every checkpoint.</p>
-  <p class="small" style="margin:0">◎ <b style="color:var(--ink)">Beat goals, earn coins.</b> ${S.user ? 'Coins turn into Viewer Store tokens (10 coins = 1 token, up to 100 tokens a day). Out of lives? Spend 5 tokens to keep going.' : '<a href="#/me">Sign in</a> so your coins turn into Viewer Store tokens.'}</p>
+  <p class="small" style="margin:0">◎ <b style="color:var(--ink)">Beat goals, earn coins.</b> ${S.user ? 'Coins turn into Viewer Store tokens (10 coins = 1 token, up to 100 tokens a day). Out of lives? Spend 5 tokens to keep going.' : '<a href="#/me">Sign in</a> so your coins turn into Viewer Store tokens.'} <b style="color:var(--ink)">Tokens are for viewers only.</b> Designer accounts can play but don't earn tokens.</p>
   <p class="small" style="margin:0">We keep anonymous play stats (time played, how far you got) to improve the game.</p>
   <p class="small" style="margin:0">📱 Turn your phone sideways to play.</p>
   <button class="btn full" onclick="playTOD(this)">▶ Play Level 1</button>
@@ -1308,11 +1308,12 @@ async function viewStore() {
     ${(w?.history || []).length ? `<details class="phasebox"><summary>How you earned it <span>See all ›</span></summary><div class="pts" style="margin-top:8px">${w.history.map(h => `<span>${esc(h.reason)} <span class="small">· ${new Date(h.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span></span><b>+${h.amount}</b>`).join('')}</div></details>` : ''}</div>`
     : `<div class="card lime" style="gap:8px"><b style="font-size:17px">Start earning today</b><p class="small" style="margin:0;color:var(--soft)">Sign up free. The first ${FAN_GOAL.toLocaleString()} get ${tk(FOUNDING_BONUS)} to start, then earn more every day.</p><a class="btn full" href="#/me">Sign up free</a></div>`;
   const live = '<span class="tag" style="font-size:10px;padding:2px 7px;border-color:var(--lime);color:var(--lime)">Live now</span>', later = '<span class="tag" style="font-size:10px;padding:2px 7px">With battles</span>';
-  const earn = `<div class="card"><p class="lbl lime">How to earn tokens</p><div class="pts">
+  const earn = `<div class="card"><p class="lbl lime">How to earn tokens · Viewers only</p><div class="pts">
     <span>Founding Viewer bonus (first ${FAN_GOAL.toLocaleString()}) ${live}</span><b>+${FOUNDING_BONUS}</b>
     <span>Open the app (once a day) ${live}</span><b>+10</b>
     <span>7-day streak bonus ${live}</span><b>+100</b>
     <span>Friend signs up with your link ${live}</span><b>+${FRIEND_REWARD}</b>
+    <span><a href="#/games" style="color:inherit">Play Threads of Deception</a> ${live}</span><b>up to +100/day</b>
     <span>Vote in a battle ${later}</span><b>+25</b>
     <span>Watch a battle live ${later}</span><b>+50</b></div>
     ${S.user ? '<a class="small" href="#/me" style="color:var(--lime);font-weight:800">Get your invite link ›</a>' : ''}</div>`;
