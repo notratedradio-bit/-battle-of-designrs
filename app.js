@@ -174,7 +174,7 @@ function viewHome() {
     <a class="btn full tkbtn" href="#/me">Get more tokens · Invite friends</a>${prize}</div>`
   : `<div class="tokhero"><div class="tkcoins" aria-hidden="true">${coins}</div>
     <p class="lbl" style="color:#0B0B0B;margin:0">Free tokens</p>
-    <h2 class="tkhead">GET <span class="tkbig">◎ <span class="tkcount" data-to="${FOUNDING_BONUS}">${FOUNDING_BONUS}</span></span> FREE WHEN YOU SIGN UP</h2>
+    <h2 class="tkhead">GET <span class="tkbig">◎ <span class="tkcount" data-to="${FOUNDING_BONUS}">${FOUNDING_BONUS}</span></span> FREE WHEN YOU <span style="white-space:nowrap">SIGN UP</span></h2>
     <p class="tksub">Then keep earning:</p>
     <div class="tkrows"><span>◎ +10 every day you open the app</span><span>◎ +100 for a 7-day streak</span><span>◎ +${FRIEND_REWARD} for every friend you bring</span></div>
     <p class="tksub" style="margin:0">Spend them on real clothes in the Viewer Store.</p>
@@ -656,7 +656,7 @@ const frameCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">
   <li><b>You,</b> if you add the sponsor frame to your event (extra).</li>
   <li>Otherwise, <b>a regional sponsor</b> for your city.</li>
   <li>Otherwise, <b>a national sponsor.</b></li>
-  <li>If no one has the spot, it shows "Your ad here."</li></ol></div>`;
+  <li>If no one has the spot, it shows our house sponsor.</li></ol></div>`;
 
 const whoHostCard = () => `<div class="card" style="gap:12px"><p class="lbl lime">Who can host</p>
   <div class="boost"><span><b>Free plan</b><br><span class="small">For verified stores with a physical location. Battles happen at your store.</span></span></div>
@@ -904,7 +904,7 @@ function lkPick() {
 }
 async function lkJoin(roomName, box, want) {
   await lkLeave();
-  box.innerHTML = `<div class="sframe"><div class="stage"><video id="lkpromo" src="promo.mp4" playsinline autoplay muted loop preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><video id="lkv" playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none"></video><div id="lkw" class="lkpill">Connecting…</div></div><a class="sbar" href="#/partner"><span>Want to be a sponsor?</span> <b>Your ad here</b></a></div><div class="wrap" id="lkctl" style="margin-top:10px"></div>`;
+  box.innerHTML = `<div class="sframe"><div class="stage"><video id="lkpromo" src="promo.mp4" playsinline autoplay muted loop preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><video id="lkv" playsinline autoplay muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none"></video><div id="lkw" class="lkpill">Connecting…</div></div><a class="sbar" ${HOUSE_LINK}>${houseBar()}</a></div><div class="wrap" id="lkctl" style="margin-top:10px"></div>`;
   try {
     await loadLK(); const t = await lkToken(roomName);
     if (!document.body.contains(box)) return;
@@ -970,7 +970,10 @@ function viewGoLive() {
 const isShow = () => true; // all battles stream in the app now (no YouTube)
 const SHOW_LIVE = ['greenroom', 'countdown', 'introA', 'introB', 'flip', 'round1', 'intermission', 'round2', 'faceoff'];
 const SHOW_MAP = { greenroom: 'upcoming', countdown: 'flip', introA: 'flip', introB: 'flip', flip: 'flip', round1: 'live1', intermission: 'live1', round2: 'live2', faceoff: 'live2' };
-const SPONSOR_DEFAULT = 'Your brand here · Sponsor this battle';
+// House sponsor: fills every open ad spot (top sign, stream frames, intermission, game billboards) until a paid sponsor takes it
+const HOUSE = { name: 'Gear Locker LA', where: 'West Hollywood, CA', logo: 'img/gearlocker.jpg', url: 'https://www.google.com/maps/search/?api=1&query=Gear+Locker+LA+West+Hollywood' };
+const HOUSE_LINK = `href="${HOUSE.url}" target="_blank" rel="noopener"`;
+const houseBar = () => `<img class="slogo" src="${HOUSE.logo}" alt=""><span>Sponsored by</span> <b>${HOUSE.name}</b>`;
 function showTimes(b) {
   const L = new Date(b.live_at || b.starts_at).getTime(), s = x => L + x * 1e3;
   const r1e = s(215) + (20 + (b.extra_live1 || 0)) * MIN, im = r1e + 120e3, r2e = im + (20 + (b.extra_live2 || 0)) * MIN;
@@ -984,9 +987,9 @@ function showStageOf(b, now = Date.now()) {
   return now < new Date(b.vote_closes_at).getTime() ? 'voting' : 'done';
 }
 function sponsorBar(b) {
-  return b.sponsor ? `<span>Sponsored by</span> <b>${esc(b.sponsor)}</b>` : `<b>${SPONSOR_DEFAULT}</b>`;
+  return b.sponsor ? `<span>Sponsored by</span> <b>${esc(b.sponsor)}</b>` : houseBar();
 }
-const sponsorHref = b => b.sponsor ? '' : 'href="#/partner"';
+const sponsorHref = b => b.sponsor ? '' : HOUSE_LINK;
 function showSlotIdx(b, id) { return id === b.designer_a ? 0 : id === b.designer_b ? 1 : -1; }
 function showActive(b, st, now = Date.now()) {
   const fi = b.first_slot === 1 ? 1 : 0, t = showTimes(b);
@@ -1067,7 +1070,7 @@ function renderShow(b) {
       <div class="wrap" id="sctl" style="margin-top:8px"></div><p class="small" id="snote" style="margin:6px 0 0"></p></div>`;
   }
   const bar = document.getElementById('sbar'), bk = b.sponsor || '';
-  if (bar.dataset.k !== bk || !bar.innerHTML) { bar.dataset.k = bk; bar.innerHTML = sponsorBar(b); if (b.sponsor) bar.removeAttribute('href'); else bar.setAttribute('href', '#/partner'); }
+  if (bar.dataset.k !== bk || !bar.innerHTML) { bar.dataset.k = bk; bar.innerHTML = sponsorBar(b); if (b.sponsor) { bar.removeAttribute('href'); bar.removeAttribute('target'); } else { bar.setAttribute('href', HOUSE.url); bar.setAttribute('target', '_blank'); bar.setAttribute('rel', 'noopener'); } }
   // layout
   const act = showActive(b, st, now);
   const layout = ['round1', 'round2'].includes(st) ? 'full-' + act : st === 'intermission' ? 'none' : 'split';
@@ -1091,7 +1094,7 @@ function renderShow(b) {
   } else if (st === 'round1' || st === 'round2') label = `${st === 'round1' ? 'Round 1' : 'Round 2'} · ${H(act)}`;
   else if (st === 'intermission') {
     label = 'Intermission';
-    over = `<div class="sbox wide"><p class="lbl">Up next</p><p class="big" style="font-size:30px;margin:2px 0">${H(1 - fi)}</p><p class="small" style="margin:0 0 10px">20 minutes</p><div class="spon">${b.sponsor ? `<span class="small">Brought to you by</span><b>${esc(b.sponsor)}</b>` : `<b>Your ad here</b><span class="small">Sponsor this intermission</span>`}</div></div>`;
+    over = `<div class="sbox wide"><p class="lbl">Up next</p><p class="big" style="font-size:30px;margin:2px 0">${H(1 - fi)}</p><p class="small" style="margin:0 0 10px">20 minutes</p><div class="spon">${b.sponsor ? `<span class="small">Brought to you by</span><b>${esc(b.sponsor)}</b>` : `<span class="small">Brought to you by</span><span class="sponrow"><img class="slogo lg" src="${HOUSE.logo}" alt=""><b>${HOUSE.name}</b></span>`}</div></div>`;
   } else if (st === 'faceoff') label = `Final word · ${H(act)}`;
   const so = document.getElementById('sover'); if (so.dataset.k !== over) { so.dataset.k = over; so.innerHTML = over; }
   document.getElementById('slabel').innerHTML = `<span class="dot"></span>${label}`;
@@ -1230,7 +1233,7 @@ function playTOD(btn) {
   const go = async () => { const api = Object.assign(todApi(), { track: todTrack }); if (api.refresh) { try { await api.refresh(); } catch {} if (!api.wallet) delete api.claimCoins; } window.TOD.start('game/', api); };
   if (window.TOD) return go();
   if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
-  const s = document.createElement('script'); s.src = 'game/tod.js?v=74';
+  const s = document.createElement('script'); s.src = 'game/tod.js?v=75';
   s.onload = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } go(); };
   s.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '▶ Play Level 1'; } toast('Could not load the game. Check your connection.'); };
   document.head.appendChild(s);
@@ -1246,7 +1249,7 @@ function viewHelp() {
   ${sec('Vote', ['Voting opens for <b>1 hour</b> after both designers finish, so you can vote even if you missed it live.', 'Sign in to vote. One vote per person per battle.', 'Results show when voting closes. Under 10 votes is a no contest, and a tie gets 10 more minutes.'])}
   ${sec('Rankings and points', ['Win <b>+3</b>, loss <b>+1</b>, no-show <b>−2</b>.', 'Each style has its own rankings: Streetwear, Avant-garde and Vintage / Thrift.', 'Seasons last 3 months. The #1 designer in each style holds the title.'])}
   ${sec('For designers', ['Sign up on the <b>Me</b> tab, then fill out the application with 4 pieces you made, your style, socials and city.', 'We review every application and will get back to you if you made it.', 'Once approved, you get your own page where you can post outfits.', 'Battle day: open your battle 15 minutes early, tap <b>Camera on + I\'m READY</b>, and stay on the screen for the whole show.', 'Use a tripod, good lighting and strong Wi-Fi. Use <b>Flip camera</b> to switch between your face and your pieces, and <b>Next look</b> as you show each piece.'])}
-  ${sec('For brands, sponsors and investors', ['Want to host battles, sponsor the stream or invest? Tap the red sponsor banner or <a href="#/partner">get in touch here</a>.', 'See how hosting will work: <a href="#/host">hosting plans</a>.'])}
+  ${sec('For brands, sponsors and investors', ['Want to host battles, sponsor the stream or invest? <a href="#/partner">Get in touch here</a>.', 'See how hosting will work: <a href="#/host">hosting plans</a>.'])}
   ${sec('Something not working?', ['<b>Page looks old or stuck:</b> close the app all the way and open it again.', '<b>No sign-in email:</b> check Spam or Junk, and wait a minute before asking for a new one.', '<b>No sound:</b> tap <b>Tap for sound</b> and turn your volume up.', '<b>Video won\'t load:</b> check your Wi-Fi, then pull down to refresh.', '<b>Camera blocked (designers):</b> on iPhone, go to Settings › Safari › Camera and Microphone, and set them to Allow.'])}
   <div class="card lime"><p class="lbl lime">Questions? Contact support</p>
   <p class="body" style="margin:0">We're here to help. Reach us anytime and we'll get back to you.</p>
@@ -1618,7 +1621,7 @@ async function route() {
   } catch (e) { console.error(e); html = `<p class="err">Something went wrong loading this page. Pull down to refresh.</p>`; }
   clearTimeout(slow); if (S.routeId !== myTurn) return;
   document.body.dataset.page = p || 'home';
-  main.innerHTML = (!p || p === 'golive' ? '<a class="adspot" href="#/partner">Your sponsor ad here<small>· Tap to get in touch</small></a>' : '') + html; setWho();
+  main.innerHTML = (!p || p === 'golive' ? `<a class="adspot gl" ${HOUSE_LINK} aria-label="Sponsor: ${HOUSE.name}"><span class="glk">Sponsored by</span><img src="${HOUSE.logo}" alt="${HOUSE.name} logo"><b>${HOUSE.name}</b><small>${HOUSE.where}</small></a>` : '') + html; setWho();
   bindPage(p, arg);
   if (p === 'flyer') drawFlyer();
   if (p === 'me') mountTurnstile('ts-box');

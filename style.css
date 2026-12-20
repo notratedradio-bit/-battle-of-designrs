@@ -534,3 +534,25 @@ body.fsopen .toast{z-index:60;bottom:140px}
   body[data-page="home"] main>.gamead .gplay{font-size:34px}
   body[data-page="home"] main>.gamead .gbtn{width:100%}
 }
+
+/* House sponsor (Gear Locker LA) in the open ad spots */
+.adspot.gl{background:#0c0b0b;border:1.5px solid #4ef03a;box-shadow:0 0 16px rgba(78,240,58,.28);color:#fff;gap:8px;flex-wrap:nowrap;min-height:40px!important;padding:5px 12px!important}
+.adspot.gl img{width:30px;height:30px;border-radius:50%;flex:none;display:block}
+.adspot.gl .glk{font-size:10px;font-weight:700;letter-spacing:.6px;opacity:.7}
+.adspot.gl b{color:#4ef03a;font-weight:900;letter-spacing:.8px;white-space:nowrap}
+@media (max-width:1023px){.adspot.gl .glk{display:none}.adspot.gl small::before{content:"· "}}
+.adspot.gl small{opacity:.7;white-space:nowrap}
+@media (max-width:340px){.adspot.gl small{display:none}}
+.slogo{width:24px;height:24px;border-radius:50%;display:inline-block;vertical-align:middle;border:1px solid rgba(255,255,255,.5);flex:none}
+.slogo.lg{width:44px;height:44px;border:1.5px solid #4ef03a}
+.sponrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px}
+.spon{border-color:#4ef03a}
+@media (min-width:1024px){
+  body[data-page="home"] main>.adspot.gl{background:radial-gradient(120% 70% at 50% 40%,#173d12,#0c0b0b 70%);border:2px solid #4ef03a;box-shadow:0 0 30px rgba(78,240,58,.35);gap:16px;padding:24px 14px!important}
+  body[data-page="home"] main>.adspot.gl img{width:100%;max-width:150px;height:auto;aspect-ratio:1;box-shadow:0 0 24px rgba(78,240,58,.45)}
+  body[data-page="home"] main>.adspot.gl .glk{font:800 11px/1 Inter,sans-serif;letter-spacing:1.5px;opacity:.75}
+  body[data-page="home"] main>.adspot.gl b{font:400 30px/1.05 Anton,Impact,sans-serif;letter-spacing:1px;color:#4ef03a;text-shadow:0 0 14px rgba(78,240,58,.5)}
+  body[data-page="home"] main>.adspot.gl small{white-space:normal;font:700 13px/1.3 Inter,sans-serif}
+  body[data-page="home"] .tkhead{font-size:50px}
+  body[data-page="home"] .livebox .livesub{white-space:normal}
+}
